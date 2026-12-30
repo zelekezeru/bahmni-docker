@@ -53,7 +53,7 @@
 </style>
 </head>
 <body>
-<header><div class="in"><a href="/bahmni/home/">Back to Bahmni</a><h1 data-k="UI_HUB_TITLE">Training hub</h1><p data-k="UI_HUB_SUB"></p></div></header>
+<header><div class="in"><a href="/bahmni/home/">Back</a><h1 data-k="UI_HUB_TITLE">Training hub</h1><p data-k="UI_HUB_SUB"></p></div></header>
 <div class="wrap">
   <div class="bar"><input id="q" type="search"><select id="lang"></select></div>
   <h2 data-k="UI_HUB_JOURNEY"></h2><div class="journey" id="journey"></div>
@@ -68,7 +68,7 @@
   var lang = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") || "en"; } catch(e){ return "en"; } })();
   function j(u){ return fetch(u, {credentials:"same-origin"}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }
   var facility = {};
-  function fname(){ return ((lang === "am" || lang === "ti") && facility.name_am) || facility.name || "Bahmni"; }
+  function fname(){ return ((lang === "am" || lang === "ti") && facility.name_am) || facility.name || "your hospital"; }
   function t(k){ return String(words[k] || k).replace(/\{facility\}/g, fname()); }
   function dname(d){ return (d.names && (d.names[lang] || d.names.en)) || d.name; }
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }

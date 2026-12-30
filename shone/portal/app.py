@@ -203,7 +203,7 @@ def signed_in(fn):
     def wrapper(*a, **kw):
         user = openmrs_session()
         if not user:
-            return jsonify(error="Please sign in to Bahmni first."), 401
+            return jsonify(error="Please sign in first."), 401
         g.user = user
         return fn(*a, **kw)
     return wrapper
@@ -1476,7 +1476,7 @@ def plan_gate():
 @app.get("/api/facility")
 def facility_info():
     f = _facility.load()
-    public = {k: f.get(k, "") for k in ("name", "name_am", "short_name", "address", "city", "region", "phone", "email", "logo", "plan", "type")}
+    public = {k: f.get(k, "") for k in ("system_name", "name", "name_am", "short_name", "address", "city", "region", "phone", "email", "logo", "plan", "type")}
     return jsonify({**public, "plan_label": _facility.plan_label(), "features": sorted(_facility.features())})
 
 

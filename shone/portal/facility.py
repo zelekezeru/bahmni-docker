@@ -14,7 +14,7 @@ DIR = os.path.join(CONFIG, "openmrs", "apps", "facility")
 PATH = os.path.join(DIR, "facility.json")
 PLANS = os.environ.get("PLANS_FILE", "/product/plans.json")
 WHITE_LABEL = os.path.join(CONFIG, "openmrs", "apps", "home", "whiteLabel.json")
-EDITABLE = ("name", "name_am", "short_name", "address", "city", "region", "phone", "email")
+EDITABLE = ("system_name", "name", "name_am", "short_name", "address", "city", "region", "phone", "email")
 ALL_FEATURES = {"guide", "languages", "patient_details", "record_pdf", "staff_profile", "backups", "billing", "prices",
                 "finance", "sales", "stock", "staff_reports", "cbhi", "dictionary", "pacs"}
 _cache = {"t": 0, "data": None}
@@ -35,6 +35,11 @@ def load():
 def name(lang="en"):
     f = load()
     return (lang in ("am", "ti") and f.get("name_am")) or f.get("name") or "Hospital"
+
+
+def system_name():
+    """What staff see wherever the software used to name itself. Falls back to the facility name."""
+    return load().get("system_name") or name()
 
 
 def features():
@@ -119,7 +124,8 @@ def update_white_label(data):
     if not os.path.exists(WHITE_LABEL + ".before-facility"):
         shutil.copy2(WHITE_LABEL, WHITE_LABEL + ".before-facility")
     home = wl.setdefault("homePage", {})
-    home["header_text"] = f"<b>{data.get('name', '')}</b>" + (f"<br />{data['name_am']}" if data.get("name_am") else "")
+    wl.pop("helpLink", None)  # the footer link to the software maker's website
+    home["header_text"] = f"<b>{data.get('system_name') or data.get('name', '')}</b>" + (f"<br />{data['name_am']}" if data.get("name_am") else "")
     if data.get("logo"):
         home["logo"] = data["logo"]
         wl.setdefault("loginPage", {})["logo"] = data["logo"]

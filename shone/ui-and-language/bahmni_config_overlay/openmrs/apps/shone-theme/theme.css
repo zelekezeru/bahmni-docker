@@ -273,3 +273,6 @@ html[data-shg-mode=dark] section ul > li { background-color: transparent !import
 header .dialog-button-group, .opd-header-bottom .dialog-button-group { background: var(--shone-card) !important; color: var(--shone-text) !important; }
 html[data-shg-mode=dark] ul.hidden-mobile > li { color: var(--shone-text) !important; }
 span.fr:has(> i.fa-tasks) { background: var(--shone-card) !important; }
+
+/* the maker's logo and help link under the login box */
+.power-by { display: none !important; }

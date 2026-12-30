@@ -189,7 +189,7 @@ def history_pdf(rec, made_by):
                                    ("VALIGN", (0, 0), (-1, -1), "TOP"), ("FONTSIZE", (0, 0), (-1, -1), 8)]))
             block.append(t)
         story += [KeepTogether(block[:2]), *block[2:], Spacer(1, 6)]
-    story.append(Paragraph("<font size=7 color='#607d8b'>Printed from Bahmni. Check with the treating clinician before acting on it. "
+    story.append(Paragraph("<font size=7 color='#607d8b'>Printed from the hospital record system. Check with the treating clinician before acting on it. "
                            "This record is confidential: share it only with the patient or with people the patient allows.</font>", st["Normal"]))
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     return buf.getvalue()

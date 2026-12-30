@@ -100,7 +100,7 @@ BY_TYPE_SQL = {
         WHERE o.voided=0 AND o.order_action='NEW' AND o.date_activated>=%s AND o.date_activated<%s
         GROUP BY u.user_id, ot.name""",
 }
-LABELS = [("days_active", "Days on Bahmni"), ("patients_registered", "Patients registered"), ("visits_opened", "Visits opened"),
+LABELS = [("days_active", "Days in the system"), ("patients_registered", "Patients registered"), ("visits_opened", "Visits opened"),
           ("patients_seen", "Patients seen"), ("records_entered", "Records entered"),
           ("observations", "Observations"), ("orders_total", "Orders placed"),
           ("lab_orders", "Lab orders"), ("radiology_orders", "Imaging orders"), ("drug_orders", "Prescriptions"),
@@ -169,7 +169,7 @@ def staff_summary(start, end, role=""):
             if username in by_username:
                 by_username[username]["counts"]["lab_results"] = n
             else:
-                notes.append(f"OpenELIS user '{username}' has {n} results but no Bahmni account with the same username")
+                notes.append(f"OpenELIS user '{username}' has {n} results but no staff account with the same username")
     except Exception as exc:
         notes.append(f"Lab results per technician: not available ({exc})")
     rows = add_role_standard([st for st in staff.values() if not role or role in (st["roles"] or "")])
@@ -286,7 +286,7 @@ def _table(data, widths=None):
 
 def _footer(made_by):
     stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-    return f"Made {stamp} by {made_by} from the Bahmni database. Counts include only records that were not deleted."
+    return f"Made {stamp} by {made_by} from the hospital database. Counts include only records that were not deleted."
 
 
 PRIMARY = [("Cashier", "amount_collected"), ("Surgeon", "surgeries_main"), ("Theatre", "surgeries_team"), ("Lab", "lab_results"),
@@ -341,7 +341,7 @@ def summary_pdf(data, made_by):
                     key=lambda m: -m["counts"]["days_active"])[:40]
     if active:
         story += [bar_chart([chart_name(m) for m in active], [m["counts"]["days_active"] for m in active],
-                            "Days each person worked on Bahmni (top 40)", width=760), Spacer(1, 6)]
+                            "Days each person worked in the system (top 40)", width=760), Spacer(1, 6)]
     for role in sorted(groups):
         members = groups[role]
         keys = [(k, l) for k, l in LABELS if any(m["counts"].get(k) for m in members)] or LABELS[:1]

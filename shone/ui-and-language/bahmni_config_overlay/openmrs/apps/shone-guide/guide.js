@@ -491,6 +491,54 @@
     show();
   }
 
+  /* ---------- the hospital's own name in place of the software's ---------- */
+  // Set in the portal: Settings > System name. Only text people read is changed: never web
+  // addresses, form values or anything being typed.
+  var OLD_NAME = /(?:\bbahmni(?:\s+emr)?\b|ባህምኒ|ባሕምኒ)/gi;
+  function systemName() { return facility.system_name || facilityName(); }
+  function renamed(text) { OLD_NAME.lastIndex = 0; return OLD_NAME.test(text) ? text.replace(OLD_NAME, systemName()) : text; }
+  function renameIn(node) {
+    if (node.nodeType === 3) {
+      var p = node.parentNode;
+      if (p && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) && !p.isContentEditable) {
+        var v = renamed(node.nodeValue);
+        if (v !== node.nodeValue) { node.nodeValue = v; }
+      }
+      return;
+    }
+    if (node.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(node.nodeName)) { return; }
+    if (node.nodeName === "IMG") { swapLogo(node); }
+    ["title", "alt", "placeholder", "aria-label"].forEach(function (a) {
+      var old = node.getAttribute(a);
+      if (old) { var v = renamed(old); if (v !== old) { node.setAttribute(a, v); } }
+    });
+    for (var c = node.firstChild; c; c = c.nextSibling) { renameIn(c); }
+  }
+  // the maker's logo becomes the hospital's, or goes if no logo has been uploaded yet
+  function swapLogo(img) {
+    var src = img.getAttribute("src") || "";
+    if (!/bahmni[^\/]*logo|logo[^\/]*bahmni|bahmni(full)?\.(png|svg)|apps\/home\/logo\.png/i.test(src)) { return; }
+    if (facility.logo) { img.src = facility.logo; } else { img.style.setProperty("display", "none", "important"); }
+  }
+  function renameSoftware() {
+    function title() { var v = renamed(document.title); if (v !== document.title) { document.title = v; } }
+    renameIn(document.body);
+    title();
+    new MutationObserver(function (changes) {
+      changes.forEach(function (m) {
+        if (m.type === "characterData") { renameIn(m.target); }
+        else if (m.type === "attributes") { if (m.attributeName === "src") { swapLogo(m.target); } else { renameIn(m.target); } }
+        else { Array.prototype.forEach.call(m.addedNodes, renameIn); }
+      });
+      title();
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ["src", "title", "alt", "placeholder", "aria-label"] });
+    if (facility.logo) {
+      var icon = document.querySelector("link[rel*='icon']") || document.head.appendChild(el("link"));
+      icon.rel = "icon"; icon.href = facility.logo;
+    }
+  }
+
   /* ---------- start ---------- */
   function loadWords() {
     lang = store("NG_TRANSLATE_LANG_KEY") || "en";
@@ -507,6 +555,7 @@
     Promise.all([loadWords(), getJSON(BASE + "/apps/shone-guide/content.json"), getJSON(BASE + "/apps/facility/facility.json")]).then(function (r) {
       content = r[1];
       if (r[2]) { facility = r[2]; }
+      renameSoftware();
       if (!content) { return; }
       build();
       buildCalendarChip();

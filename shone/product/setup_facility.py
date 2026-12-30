@@ -66,6 +66,7 @@ def main():
         data["name"] = ask("Name in English", current.get("name", ""))
         data["name_am"] = ask("Name in Amharic", current.get("name_am", ""))
         data["short_name"] = ask("Short name", current.get("short_name", data["name"]))
+        data["system_name"] = ask("System name shown on every screen", current.get("system_name", data["name"]))
         print("Type of facility:")
         data["type"] = choose("Type", TYPES, current.get("type", "general-hospital"))
         print("Subscription plan:")
@@ -110,7 +111,7 @@ def main():
         w = json.load(open(wl, encoding="utf-8"))
         if not os.path.exists(wl + ".before-facility"):
             shutil.copy2(wl, wl + ".before-facility")
-        w.setdefault("homePage", {})["header_text"] = "<b>{}</b>{}".format(data["name"], "<br />" + data["name_am"] if data.get("name_am") else "")
+        w.setdefault("homePage", {})["header_text"] = "<b>{}</b>{}".format(data.get("system_name") or data["name"], "<br />" + data["name_am"] if data.get("name_am") else "")
         if data.get("logo"):
             w["homePage"]["logo"] = data["logo"]
             w.setdefault("loginPage", {})["logo"] = data["logo"]
