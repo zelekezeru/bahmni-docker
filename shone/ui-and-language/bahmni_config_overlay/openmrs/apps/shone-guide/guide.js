@@ -110,13 +110,14 @@
       "<button type='button' class='shg-x' aria-label='" + esc(t("UI_CLOSE")) + "'>×</button></header>";
     html += "<div class='shg-body'>";
     html += current ? stepsHtml(current) : "<p>" + esc(t("UI_TOUR_HELP")) + "</p>";
-    html += "<div class='shg-patient'></div>";
+    html += "<div class='shg-patient'></div><div class='shg-stock'></div>";
     html += "<div class='shg-ask'><input type='search' placeholder='" + esc(t("UI_ASK")) + "'><div class='shg-answers'></div></div>";
     html += "<div class='shg-links'>" +
       "<a class='shg-btn' href='" + BASE + "/apps/shone-guide/hub.html'>" + esc(t("UI_TRAINING_HUB")) + "</a>" +
       "<button type='button' class='shg-btn ghost' data-act='tour'>" + esc(t("UI_TOUR_AGAIN")) + "</button>" +
       "<button type='button' class='shg-btn ghost' data-act='profile'>" + esc(t("UI_MY_PROFILE")) + "</button>" +
-      (me && (me.is_admin || hasPriv("Shone Staff Reports")) ? "<a class='shg-btn ghost' href='/openmrs/shone-portal/'>" + esc(t("UI_PORTAL")) + "</a>" : "") +
+      (me && (me.is_admin || hasPriv("Shone Staff Reports") || hasPriv("Shone Finance Reports")) ? "<a class='shg-btn ghost' href='/openmrs/shone-portal/'>" + esc(t("UI_PORTAL")) + "</a>" : "") +
+      (usesOdoo() ? "<a class='shg-btn ghost' target='_blank' rel='noopener' href='" + odooUrl() + "'>" + esc(t("UI_OPEN_BILLING")) + "</a>" : "") +
       "</div>";
     if (me && me.roles.length) {
       html += "<p class='shg-muted'>" + esc(t("UI_YOUR_ROLES")) + ": " + me.roles.filter(function (r) { return r.indexOf("Shone ") === 0; })
@@ -130,6 +131,25 @@
     var input = panel.querySelector(".shg-ask input");
     input.oninput = function () { answer(input.value, panel.querySelector(".shg-answers")); };
     renderPatient(panel.querySelector(".shg-patient"));
+    renderStock(panel.querySelector(".shg-stock"));
+  }
+
+  /* ---------- billing link and low stock ---------- */
+  var ODOO_ROLES = ["Shone Cashier", "Shone Pharmacist", "Shone Store Keeper", "Shone Auditor", "Shone Management", "Shone Super Admin"];
+  var STOCK_ROLES = ["Shone Pharmacist", "Shone Store Keeper", "Shone Management", "Shone Auditor", "Shone Super Admin"];
+  function anyRole(list) { return myRoles().some(function (r) { return list.indexOf(r) >= 0; }); }
+  function usesOdoo() { return me && (me.is_admin || anyRole(ODOO_ROLES)); }
+  function odooUrl() { return window.SHONE_ODOO_URL || ("http://" + location.hostname + ":8069/web"); }
+  function renderStock(box) {
+    if (!me || !(me.is_admin || anyRole(STOCK_ROLES))) { return; }
+    getJSON(PORTAL + "/stock/low").then(function (d) {
+      if (!d || !d.items) { return; }
+      if (!d.items.length) { box.innerHTML = "<p class='shg-muted'>" + esc(t("UI_LOW_STOCK_NONE")) + "</p>"; return; }
+      box.innerHTML = "<div class='shg-warn'><b>" + esc(t("UI_LOW_STOCK")) + " (" + d.items.length + ")</b>" +
+        d.items.slice(0, 12).map(function (i) {
+          return "<span>" + esc(i.item) + " — " + esc(t("UI_ON_HAND")) + " " + i.on_hand + ", " + esc(t("UI_MINIMUM")) + " " + i.minimum + "</span>";
+        }).join("") + "</div>";
+    });
   }
 
   function roleCfg(name) {
@@ -269,7 +289,7 @@
   function start() {
     if (!document.body) { return setTimeout(start, 100); }
     var css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=3";
+    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=4";
     document.head.appendChild(css);
     Promise.all([loadWords(), getJSON(BASE + "/apps/shone-guide/content.json")]).then(function (r) {
       content = r[1];

@@ -374,6 +374,7 @@ services:
     volumes:
       - "${CONFIG_VOLUME:?}:/config"
       - "../shone/roles-and-access:/setup"
+      - "../shone/finance:/finance"
       - "/opt/shone-bahmni/secrets:/secrets"
       - "shone-portal-data:/data"
     depends_on:

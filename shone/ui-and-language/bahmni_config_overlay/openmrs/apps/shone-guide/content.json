@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "screens": [
   {
    "id": "login",
@@ -344,6 +344,56 @@
     "Shone Lab Head"
    ],
    "lesson": "lab"
+  },
+  {
+   "id": "odoo-cashier",
+   "pattern": "^/never-matches-odoo-cashier$",
+   "title": "S_ODOO_CASHIER_TITLE",
+   "steps": [
+    "S_ODOO_CASHIER_STEP1",
+    "S_ODOO_CASHIER_STEP2",
+    "S_ODOO_CASHIER_STEP3",
+    "S_ODOO_CASHIER_STEP4"
+   ],
+   "next": "S_ODOO_CASHIER_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Cashier"
+   ],
+   "lesson": "billing"
+  },
+  {
+   "id": "odoo-dispense",
+   "pattern": "^/never-matches-odoo-dispense$",
+   "title": "S_ODOO_DISPENSE_TITLE",
+   "steps": [
+    "S_ODOO_DISPENSE_STEP1",
+    "S_ODOO_DISPENSE_STEP2",
+    "S_ODOO_DISPENSE_STEP3"
+   ],
+   "next": "S_ODOO_DISPENSE_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Pharmacist"
+   ],
+   "lesson": "pharmacy"
+  },
+  {
+   "id": "odoo-stock",
+   "pattern": "^/never-matches-odoo-stock$",
+   "title": "S_ODOO_STOCK_TITLE",
+   "steps": [
+    "S_ODOO_STOCK_STEP1",
+    "S_ODOO_STOCK_STEP2",
+    "S_ODOO_STOCK_STEP3",
+    "S_ODOO_STOCK_STEP4"
+   ],
+   "next": "S_ODOO_STOCK_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Store Keeper"
+   ],
+   "lesson": "stock"
   }
  ],
  "journey": [
@@ -378,6 +428,10 @@
   {
    "title": "J8_TITLE",
    "text": "J8_TEXT"
+  },
+  {
+   "title": "J9_TITLE",
+   "text": "J9_TEXT"
   }
  ],
  "lessons": {
@@ -389,7 +443,10 @@
   "theatre": "L_THEATRE",
   "appointments": "L_APPOINTMENTS",
   "management": "L_MANAGEMENT",
-  "admin": "L_ADMIN"
+  "admin": "L_ADMIN",
+  "billing": "L_BILLING",
+  "pharmacy": "L_PHARMACY",
+  "stock": "L_STOCK"
  },
  "roles": [
   {
@@ -562,20 +619,24 @@
    "label": "R_PHARMACIST",
    "does": "R_PHARMACIST_DOES",
    "lessons": [
-    "consultation"
+    "pharmacy",
+    "stock"
    ]
   },
   {
    "name": "Shone Store Keeper",
    "label": "R_STORE_KEEPER",
    "does": "R_STORE_KEEPER_DOES",
-   "lessons": []
+   "lessons": [
+    "stock"
+   ]
   },
   {
    "name": "Shone Cashier",
    "label": "R_CASHIER",
    "does": "R_CASHIER_DOES",
    "lessons": [
+    "billing",
     "registration"
    ]
   },
@@ -585,7 +646,8 @@
    "does": "R_AUDITOR_DOES",
    "lessons": [
     "management",
-    "admin"
+    "admin",
+    "billing"
    ]
   },
   {

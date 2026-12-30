@@ -103,7 +103,14 @@ docker compose run --rm --user root shone-portal python /setup/setup_access.py s
 ```
 See `shone/roles-and-access/README.md` and `shone/portal/README.md`.
 
-### 3d. Nightly backup
+### 3d. Billing, pharmacy and stock (Odoo)
+
+```bash
+sudo bash shone/finance/install_finance.sh
+```
+Then fill `shone/finance/prices.csv` and `stock_levels.csv` and load them. See `shone/finance/README.md`.
+
+### 3e. Nightly backup
 
 ```bash
 sudo bash shone/backup/install_backup.sh /mnt/backupdisk   # the path of a second disk, if there is one

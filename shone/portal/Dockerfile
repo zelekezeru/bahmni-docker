@@ -2,7 +2,7 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py reports.py history.py pdftext.py ./
+COPY app.py reports.py history.py finance.py pdftext.py ./
 COPY fonts ./fonts
 COPY static ./static
 RUN useradd -r -u 1500 shone && mkdir -p /data && chown shone /data

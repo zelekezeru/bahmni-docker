@@ -106,7 +106,8 @@ LABELS = [("days_active", "Days on Bahmni"), ("patients_registered", "Patients r
           ("lab_orders", "Lab orders"), ("radiology_orders", "Imaging orders"), ("drug_orders", "Prescriptions"),
           ("lab_results", "Lab results"), ("admissions", "Admissions"), ("discharges", "Discharges"),
           ("surgeries_main", "Surgeries (main)"), ("surgeries_team", "Surgeries (team)"),
-          ("appointments_booked", "Appointments booked"), ("sign_ins", "Sign-ins"), ("audit_events", "Logged actions")]
+          ("appointments_booked", "Appointments booked"),
+          ("payments_collected", "Payments taken"), ("amount_collected", "ETB collected"), ("sign_ins", "Sign-ins"), ("audit_events", "Logged actions")]
 
 
 def add_role_standard(rows):
@@ -152,6 +153,15 @@ def staff_summary(start, end, role=""):
         st["counts"]["lab_orders"] = sum(v for k, v in st["orders_by_type"].items() if "lab" in k.lower() or "test" in k.lower())
         st["counts"]["radiology_orders"] = sum(v for k, v in st["orders_by_type"].items() if "radiology" in k.lower())
         st["counts"]["drug_orders"] = sum(v for k, v in st["orders_by_type"].items() if "drug" in k.lower())
+    try:
+        import finance
+        by_username = {st["username"]: st for st in staff.values()}
+        for login, (n, amount) in finance.payments_by_login(s.isoformat(), (e - dt.timedelta(days=1)).isoformat()).items():
+            if login in by_username:
+                by_username[login]["counts"]["payments_collected"] = n
+                by_username[login]["counts"]["amount_collected"] = round(amount or 0)
+    except Exception as exc:
+        notes.append(f"Payments per cashier: not available ({exc})")
     try:
         lab = lab_results_by_user(s, e)
         by_username = {st["username"]: st for st in staff.values()}
@@ -268,7 +278,7 @@ def _footer(made_by):
     return f"Made {stamp} by {made_by} from the Bahmni database. Counts include only records that were not deleted."
 
 
-PRIMARY = [("Surgeon", "surgeries_main"), ("Theatre", "surgeries_team"), ("Lab", "lab_results"),
+PRIMARY = [("Cashier", "amount_collected"), ("Surgeon", "surgeries_main"), ("Theatre", "surgeries_team"), ("Lab", "lab_results"),
            ("Radiology", "records_entered"), ("Registration", "patients_registered"), ("Records", "patients_registered"),
            ("Doctor", "patients_seen"), ("Midwife", "patients_seen"), ("Nurse", "observations"),
            ("Pharmacist", "days_active")]

@@ -37,7 +37,7 @@ SERVICE_PRIVILEGES = ["Get People", "Edit People", "Get Patients", "Get Provider
                       "Get Users", "Get Person Attribute Types", "Get Provider Attribute Types",
                       "Get Locations", "Get Roles", "Get Concepts"]
 PERSON_ATTRS = [("phoneNumber", "Phone number"), ("alternatePhoneNumber", "Second phone number"),
-                ("nationalId", "National ID (Fayda)")]
+                ("nationalId", "National ID (Fayda)"), ("cbhiNumber", "CBHI membership number")]
 PROVIDER_ATTRS = [("Phone Number", "org.openmrs.customdatatype.datatype.FreeTextDatatype", 1),
                   ("National ID", "org.openmrs.customdatatype.datatype.FreeTextDatatype", 1),
                   ("Login Locations", "org.openmrs.customdatatype.datatype.LocationDatatype", None)]
@@ -97,6 +97,7 @@ def setup(api, args):
     roles = by_name(api.all("role", v="default"))
     ensure_privilege(api, privs, "Shone Dictionary Admin", "Manage languages and translations in the Shone portal")
     ensure_privilege(api, privs, "Shone Staff Reports", "See staff activity reports in the Shone portal")
+    ensure_privilege(api, privs, "Shone Finance Reports", "See revenue, CBHI claims and stock reports in the Shone portal")
 
     say("Roles:")
     for rc in roles_cfg:

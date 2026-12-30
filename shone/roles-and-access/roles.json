@@ -360,8 +360,8 @@
     "app:clinical"
    ],
    "does": {
-    "en": "Sees prescriptions ordered by doctors and dispenses them.",
-    "am": "በሐኪሞች የታዘዙ መድኃኒቶችን ያያል፣ ይሰጣል።"
+    "en": "Sees prescriptions, dispenses from the pharmacy in Odoo (stock goes down automatically), watches low stock.",
+    "am": "የመድኃኒት ማዘዣዎችን ያያል፣ በOdoo ከፋርማሲ ይሰጣል (ክምችት በራሱ ይቀንሳል)፣ ዝቅተኛ ክምችትን ይከታተላል።"
    }
   },
   {
@@ -372,8 +372,8 @@
    ],
    "privileges": [],
    "does": {
-    "en": "Drug store stock. Bahmni EMR has no stock module in this setup; uses the training hub.",
-    "am": "የመድኃኒት መጋዘን ክምችት። በዚህ ዝግጅት Bahmni የክምችት ክፍል የለውም፤ የሥልጠና ማዕከሉን ይጠቀማል።"
+    "en": "Receives and issues drug store stock in Odoo, keeps minimum levels, acts on low-stock alerts.",
+    "am": "በOdoo የመድኃኒት መጋዘን ክምችት ይቀበላል፣ ያወጣል፣ ዝቅተኛ ደረጃዎችን ይጠብቃል፣ ለዝቅተኛ ክምችት ማሳሰቢያ እርምጃ ይወስዳል።"
    }
   },
   {
@@ -387,8 +387,8 @@
     "app:registration"
    ],
    "does": {
-    "en": "Finds the patient to confirm who is paying. Billing is outside Bahmni EMR in this setup.",
-    "am": "የሚከፍለውን ታካሚ ለማረጋገጥ ያገኛል። ክፍያ በዚህ ዝግጅት ከBahmni EMR ውጭ ነው።"
+    "en": "Takes payments in Odoo for consultation, tests, drugs and beds; records CBHI and credit patients.",
+    "am": "ለምክክር፣ ለምርመራ፣ ለመድኃኒትና ለአልጋ ክፍያ በOdoo ይቀበላል፤ የCBHI እና የዱቤ ታካሚዎችን ይመዘግባል።"
    }
   },
   {
@@ -402,7 +402,8 @@
    "privileges": [
     "app:reports",
     "app:clinical",
-    "app:admin"
+    "app:admin",
+    "Shone Finance Reports"
    ],
    "does": {
     "en": "Reads reports and the audit log of who did what.",
@@ -448,7 +449,8 @@
    ],
    "privileges": [
     "app:reports",
-    "app:clinical"
+    "app:clinical",
+    "Shone Finance Reports"
    ],
    "does": {
     "en": "CEO, medical director, finance head: see reports and dashboards, no data entry.",
@@ -477,7 +479,8 @@
    ],
    "privileges": [
     "Shone Dictionary Admin",
-    "Shone Staff Reports"
+    "Shone Staff Reports",
+    "Shone Finance Reports"
    ],
    "does": {
     "en": "Full system administration: users, roles, settings, dictionary.",

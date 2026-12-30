@@ -920,3 +920,71 @@ def patient_record_pdf(uuid):
     return Response(pdf, mimetype="application/pdf", headers={
         "Content-Disposition": f"attachment; filename=medical_record_{rec['person']['identifier'] or 'patient'}.pdf",
         "Cache-Control": "no-store"})
+
+
+# ------------------------------------------------------- finance and stock
+FINANCE_PRIVILEGE = "Shone Finance Reports"
+STOCK_ROLES = {"Shone Pharmacist", "Shone Store Keeper", "Shone Management", "Shone Auditor", "Shone Super Admin"}
+
+
+def finance_only(fn):
+    @wraps(fn)
+    @signed_in
+    def wrapper(*a, **kw):
+        if not (FINANCE_PRIVILEGE in g.user["privilege_names"] or is_admin(g.user)):
+            return jsonify(error="Only finance managers and administrators can see revenue reports."), 403
+        return fn(*a, **kw)
+    return wrapper
+
+
+def _finance_call(fn, *args):
+    try:
+        return fn(*args), None
+    except Exception as exc:  # Odoo down or not set up: say so plainly
+        return None, (jsonify(error=f"Finance data not available: {exc}"), 503)
+
+
+@app.get("/api/finance/summary")
+@finance_only
+def finance_summary():
+    import finance
+    data, err = _finance_call(finance.summary, request.args.get("start", ""), request.args.get("end", ""))
+    if err:
+        return err
+    log(uname(), "finance-view", new=f"{data['start']}..{data['end']}")
+    db().commit()
+    if request.args.get("format") == "pdf":
+        return Response(finance.summary_pdf(data, uname()), mimetype="application/pdf", headers={
+            "Content-Disposition": f"attachment; filename=shone_revenue_{data['start']}_{data['end']}.pdf"})
+    return jsonify(data)
+
+
+@app.get("/api/finance/cbhi")
+@finance_only
+def finance_cbhi():
+    import finance
+    data, err = _finance_call(finance.cbhi_claims, request.args.get("start", ""), request.args.get("end", ""))
+    if err:
+        return err
+    log(uname(), "cbhi-claim", new=f"{data['start']}..{data['end']} {len(data['claims'])} invoices")
+    db().commit()
+    fmt = request.args.get("format")
+    if fmt == "pdf":
+        return Response(finance.cbhi_pdf(data, uname()), mimetype="application/pdf", headers={
+            "Content-Disposition": f"attachment; filename=cbhi_claim_{data['start']}_{data['end']}.pdf"})
+    if fmt == "csv":
+        return Response(finance.cbhi_csv(data), mimetype="text/csv", headers={
+            "Content-Disposition": f"attachment; filename=cbhi_claim_{data['start']}_{data['end']}.csv"})
+    return jsonify(data)
+
+
+@app.get("/api/stock/low")
+@signed_in
+def stock_low():
+    import finance
+    if not (STOCK_ROLES & g.user["role_names"] or is_admin(g.user) or FINANCE_PRIVILEGE in g.user["privilege_names"]):
+        return jsonify(error="Only pharmacy, store and management staff can see stock levels."), 403
+    data, err = _finance_call(finance.low_stock)
+    if err:
+        return err
+    return jsonify(items=data)

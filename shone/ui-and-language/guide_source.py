@@ -68,6 +68,11 @@ UI = {
     "HUB_WORKS_IN": ("Works in", "የሚሠራበት"),
     "HUB_SEARCH": ("Search lessons…", "ትምህርቶችን ፈልግ…"),
     "MISSING_PHONE": ("phone number", "ስልክ ቁጥር"),
+    "OPEN_BILLING": ("Open billing, pharmacy and stock (Odoo)", "ክፍያ፣ ፋርማሲና ክምችት (Odoo) ክፈት"),
+    "LOW_STOCK": ("Items below minimum stock", "ከዝቅተኛው ክምችት በታች ያሉ ዕቃዎች"),
+    "LOW_STOCK_NONE": ("No item is below its minimum.", "ከዝቅተኛው በታች ያለ ዕቃ የለም።"),
+    "ON_HAND": ("on hand", "ያለ"),
+    "MINIMUM": ("minimum", "ዝቅተኛ"),
     "MISSING_NATIONAL_ID": ("national ID", "ብሔራዊ መታወቂያ"),
 }
 
@@ -230,12 +235,37 @@ screen("lab", r"/openelis/",
        ("Tell the doctor at once about any critical result.", "ማንኛውንም አደገኛ ውጤት ወዲያው ለሐኪሙ ይንገሩ።"),
        roles=["Shone Lab Technician", "Shone Lab Head"], lesson="lab")
 
+screen("odoo-cashier", r"^/never-matches-odoo-cashier$",
+       ("Cashier (Odoo)", "ገንዘብ ተቀባይ (Odoo)"),
+       [("Open Sales → Quotations. Bahmni orders for the patient arrive here by themselves (tests, drugs, services).", "ሽያጭ → ጥቅሶችን ይክፈቱ። የታካሚው የባህምኒ ትዕዛዞች (ምርመራ፣ መድኃኒት፣ አገልግሎት) በራሳቸው ይደርሳሉ።"),
+        ("Search the patient by name or ID. Check the price list: Cash, CBHI, Credit, Free or Staff.", "ታካሚውን በስም ወይም በመለያ ይፈልጉ። የዋጋ ዝርዝሩን ያረጋግጡ፦ ጥሬ ገንዘብ፣ CBHI፣ ዱቤ፣ ነፃ ወይም ሠራተኛ።"),
+        ("Add the card, consultation or bed-days if needed, then Confirm. The invoice is made automatically.", "ካርድ፣ ምክክር ወይም የአልጋ ቀናት ካስፈለገ ይጨምሩ፣ ከዚያ «አረጋግጥ»። ደረሰኙ በራሱ ይዘጋጃል።"),
+        ("Register the payment on the right journal: Cash, CBHI claims or Credit. Print the receipt.", "ክፍያውን በትክክለኛው መዝገብ ያስመዝግቡ፦ ጥሬ ገንዘብ፣ CBHI ወይም ዱቤ። ደረሰኙን ያትሙ።")],
+       ("Send the patient to the lab, imaging or pharmacy with the receipt.", "ታካሚውን ከደረሰኙ ጋር ወደ ላብ፣ ምስል ወይም ፋርማሲ ይላኩ።"),
+       roles=["Shone Cashier"], lesson="billing")
+screen("odoo-dispense", r"^/never-matches-odoo-dispense$",
+       ("Dispensing (Odoo)", "መድኃኒት መስጠት (Odoo)"),
+       [("Prescriptions from doctors arrive as quotations in the Pharmacy shop.", "ከሐኪሞች የሚመጡ ማዘዣዎች በፋርማሲ ሱቅ እንደ ጥቅስ ይደርሳሉ።"),
+        ("Check the paid status, give the medicines and confirm the delivery.", "የክፍያ ሁኔታውን ያረጋግጡ፣ መድኃኒቶቹን ይስጡ፣ ማድረሱን ያረጋግጡ።"),
+        ("Stock goes down by itself. Use the batch with the nearest expiry first.", "ክምችት በራሱ ይቀንሳል። ቀድሞ የሚያበቃውን ባች በመጀመሪያ ይጠቀሙ።")],
+       ("Explain how to take each medicine before the patient leaves.", "ታካሚው ከመሄዱ በፊት እያንዳንዱን መድኃኒት እንዴት እንደሚወስድ ያስረዱ።"),
+       roles=["Shone Pharmacist"], lesson="pharmacy")
+screen("odoo-stock", r"^/never-matches-odoo-stock$",
+       ("Drug store and stock (Odoo)", "የመድኃኒት መጋዘንና ክምችት (Odoo)"),
+       [("Receive deliveries in Inventory → Receipts, with batch numbers and expiry dates.", "ገቢ ዕቃዎችን በክምችት → ገቢዎች ከባች ቁጥርና ማብቂያ ቀን ጋር ይቀበሉ።"),
+        ("Move stock to the pharmacy with an internal transfer.", "ክምችትን በውስጣዊ ዝውውር ወደ ፋርማሲ ያዛውሩ።"),
+        ("The ? panel and the portal show items below their minimum. Order before they run out.", "? ፓነሉና ፖርታሉ ከዝቅተኛው በታች ያሉ ዕቃዎችን ያሳያሉ። ከማለቃቸው በፊት ይዘዙ።"),
+        ("Count the stock every month and enter the counts in Inventory → Physical inventory.", "በየወሩ ክምችቱን ይቁጠሩና በክምችት → አካላዊ ቆጠራ ያስገቡ።")],
+       ("Report expired or damaged items to the pharmacy head.", "ያበቁ ወይም የተበላሹ ዕቃዎችን ለፋርማሲ ኃላፊ ያሳውቁ።"),
+       roles=["Shone Store Keeper"], lesson="stock")
+
 JOURNEY = [
     (("Registration", "ምዝገባ"), ("Find or register, start the visit, print the card.", "ያግኙ ወይም ይመዝግቡ፣ ጉብኝት ይጀምሩ፣ ካርድ ያትሙ።")),
     (("Triage", "ትሪያጅ"), ("Vital signs, complaint, urgency.", "የሕይወት ምልክቶች፣ ቅሬታ፣ አጣዳፊነት።")),
     (("OPD or Emergency", "OPD ወይም ድንገተኛ"), ("Consultation, diagnosis, orders, medicines.", "ምክክር፣ ምርመራ፣ ትዕዛዝ፣ መድኃኒት።")),
     (("Lab and Imaging", "ላብና ምስል"), ("Samples, X-ray, ultrasound; results return to the doctor.", "ናሙና፣ ኤክስሬይ፣ አልትራሳውንድ፤ ውጤቶች ወደ ሐኪሙ ይመለሳሉ።")),
     (("Decision", "ውሳኔ"), ("Discharge, admit, theatre or refer.", "ማሰናበት፣ ማስተኛት፣ ቀዶ ሕክምና ወይም መላክ።")),
+    (("Cashier", "ገንዘብ ተቀባይ"), ("Bill made from the orders; pay by cash, CBHI or credit.", "ደረሰኝ ከትዕዛዞቹ ይዘጋጃል፤ በጥሬ ገንዘብ፣ በCBHI ወይም በዱቤ ይከፈላል።")),
     (("Pharmacy", "ፋርማሲ"), ("Medicines given with instructions.", "መድኃኒት ከመመሪያ ጋር ይሰጣል።")),
     (("Ward / Theatre", "ዋርድ / ቀዶ ክፍል"), ("Bed, drug chart, surgery, discharge.", "አልጋ፣ የመድኃኒት ቻርት፣ ቀዶ ሕክምና፣ ስንብት።")),
     (("Follow-up", "ክትትል"), ("Book the next appointment.", "ቀጣዩን ቀጠሮ ይያዙ።")),
@@ -251,6 +281,9 @@ LESSONS = {
     "appointments": ("Appointments", "ቀጠሮዎች"),
     "management": ("Reports and management", "ሪፖርትና ማኔጅመንት"),
     "admin": ("Administration", "አስተዳደር"),
+    "billing": ("Billing and payments (Odoo)", "ክፍያና ደረሰኝ (Odoo)"),
+    "pharmacy": ("Pharmacy dispensing (Odoo)", "የፋርማሲ መድኃኒት አሰጣጥ (Odoo)"),
+    "stock": ("Drug store and stock (Odoo)", "የመድኃኒት መጋዘንና ክምችት (Odoo)"),
 }
 ROLE_LESSONS = {
     "Registration Clerk": ["registration", "appointments"], "Records Officer": ["registration", "imaging", "management"],
@@ -259,8 +292,8 @@ ROLE_LESSONS = {
     "Ward Nurse": ["ward"], "Ward Doctor": ["consultation", "ward"], "ICU Nurse": ["ward"], "NICU Nurse": ["ward"],
     "Midwife": ["ward", "consultation"], "ANC Midwife": ["consultation", "appointments"], "ART Nurse": ["consultation", "appointments"],
     "Surgeon": ["theatre", "consultation", "ward"], "Theatre Staff": ["theatre"], "Lab Technician": ["lab"], "Lab Head": ["lab", "management"],
-    "Radiology Technician": ["imaging"], "Pharmacist": ["consultation"], "Store Keeper": [], "Cashier": ["registration"],
-    "Auditor": ["management", "admin"], "HR Officer": [], "Quality Officer": ["management"], "Management": ["management"],
+    "Radiology Technician": ["imaging"], "Pharmacist": ["pharmacy", "stock"], "Store Keeper": ["stock"], "Cashier": ["billing", "registration"],
+    "Auditor": ["management", "admin", "billing"], "HR Officer": [], "Quality Officer": ["management"], "Management": ["management"],
     "Dictionary Admin": ["admin"], "Super Admin": ["admin", "management"],
 }
 
@@ -308,7 +341,7 @@ def build():
             en[f"D{i}"], am[f"D{i}"] = row["location_name"], row["amharic_name"]
             depts.append({"name": row["location_name"], "label": f"D{i}", "section": row["section"],
                           "roles": [x for x in row["roles_working_here"].split(";") if x]})
-    content = {"version": 3, "screens": screens, "journey": journey, "lessons": lessons, "roles": role_out, "departments": depts}
+    content = {"version": 4, "screens": screens, "journey": journey, "lessons": lessons, "roles": role_out, "departments": depts}
     i18n = os.path.join(OVL, "i18n", "shone-guide")
     apps = os.path.join(OVL, "apps", "shone-guide")
     os.makedirs(i18n, exist_ok=True)

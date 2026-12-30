@@ -51,6 +51,7 @@
 <nav>
   <button data-tab="dict" class="on" data-t="dict">Language dictionary</button>
   <button data-tab="reports" data-t="reports">Staff reports</button>
+  <button data-tab="finance" data-t="finance">Finance and stock</button>
   <button data-tab="history" data-t="history">Change history</button>
 </nav>
 <main>
@@ -86,6 +87,22 @@
     <div id="rMsg"></div>
     <div id="rCharts"></div>
     <div style="overflow:auto"><table id="rTable"></table></div>
+  </section>
+
+  <section id="tab-finance" class="hide">
+    <div class="row">
+      <label><span data-t="from">From</span> <input type="date" id="fStart"></label>
+      <label><span data-t="to">To</span> <input type="date" id="fEnd"></label>
+      <button class="btn" id="fRun" data-t="show">Show</button>
+      <a class="btn green" id="fPdf" data-t="revenuePdf">Revenue PDF</a>
+      <a class="btn ghost" id="cPdf" data-t="cbhiPdf">CBHI claim PDF</a>
+      <a class="btn ghost" id="cCsv" data-t="cbhiCsv">CBHI claim CSV</a>
+    </div>
+    <div id="fMsg"></div>
+    <div class="cards" id="fCards"></div>
+    <div id="fTables"></div>
+    <h3 data-t="lowStock">Items below minimum stock</h3>
+    <table id="lowTable"></table>
   </section>
 
   <section id="tab-history" class="hide">
@@ -124,12 +141,14 @@
         reportHelp:"Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.",
         addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
         importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
-        published:"Published. Staff see the change after they sign in again.",saved:"Saved",confirmPublish:"Publish all languages to Bahmni now?"},
+        published:"Published. Staff see the change after they sign in again.",saved:"Saved",confirmPublish:"Publish all languages to Bahmni now?",
+        finance:"Finance and stock",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
     am:{title:"ሾኔ ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
         reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
         addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
         importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",
-        published:"ታትሟል። ሠራተኞች እንደገና ሲገቡ ለውጡን ያያሉ።",saved:"ተቀምጧል",confirmPublish:"ሁሉንም ቋንቋዎች አሁን ወደ ባህምኒ ላትም?"}
+        published:"ታትሟል። ሠራተኞች እንደገና ሲገቡ ለውጡን ያያሉ።",saved:"ተቀምጧል",confirmPublish:"ሁሉንም ቋንቋዎች አሁን ወደ ባህምኒ ላትም?",
+        finance:"ፋይናንስና ክምችት",revenuePdf:"የገቢ PDF",cbhiPdf:"የCBHI ጥያቄ PDF",cbhiCsv:"የCBHI ጥያቄ CSV",lowStock:"ከዝቅተኛው ክምችት በታች ያሉ ዕቃዎች",collected:"የተሰበሰበ",invoiced:"የተጠየቀ",unpaid:"ያልተከፈለ (ሁሉም ጊዜ)",byScheme:"በክፍያ ዓይነት",byCashier:"በገንዘብ ተቀባይ",byDept:"በክፍል",topItems:"ዋና ዋና ዕቃዎች",cbhiTotal:"የወቅቱ የCBHI ጥያቄ",noLow:"ከዝቅተኛው በታች ያለ ዕቃ የለም።"}
   };
   var ui = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") === "en" ? "en" : (localStorage.getItem("shonePortalUi") || "am"); } catch(e){ return "am"; } })();
   function t(k){ return (T[ui] && T[ui][k]) || T.en[k] || k; }
@@ -154,9 +173,10 @@
   // Tabs
   document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
     document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x === b); });
-    ["dict","reports","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
+    ["dict","reports","finance","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
     if (b.dataset.tab === "history") loadHistory();
     if (b.dataset.tab === "reports" && !document.getElementById("rTable").innerHTML) runReport();
+    if (b.dataset.tab === "finance" && !document.getElementById("fCards").innerHTML) runFinance();
   }; });
 
   // ---------------- dictionary
@@ -289,6 +309,38 @@
     }).catch(function(e){ userBody.innerHTML = "<div class='msg e'>"+esc(e)+"</div>"; });
   }
 
+  // ---------------- finance
+  fStart.value = iso(first); fEnd.value = iso(today);
+  function money(v){ return (v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function tbl(title, rows, cols){
+    if (!rows || !rows.length) return "";
+    return "<h3>"+esc(t(title))+"</h3><table><tr>"+cols.map(function(c){ return "<th>"+esc(c[1])+"</th>"; }).join("")+"</tr>"+
+      rows.map(function(r){ return "<tr>"+cols.map(function(c){ var v = r[c[0]]; return "<td>"+esc(typeof v === "number" && c[2] ? money(v) : v)+"</td>"; }).join("")+"</tr>"; }).join("")+"</table>";
+  }
+  function runFinance(){
+    var q = "start="+fStart.value+"&end="+fEnd.value;
+    fPdf.href = API+"/finance/summary?format=pdf&"+q; cPdf.href = API+"/finance/cbhi?format=pdf&"+q; cCsv.href = API+"/finance/cbhi?format=csv&"+q;
+    msg("fMsg", "…");
+    Promise.all([api("/finance/summary?"+q), api("/finance/cbhi?"+q)]).then(function(r){
+      var d = r[0], c = r[1]; document.getElementById("fMsg").innerHTML = "";
+      fCards.innerHTML = [["collected", d.collected], ["invoiced", d.invoiced], ["unpaid", d.outstanding_all_time], ["cbhiTotal", c.total]].map(function(x){
+        return "<div class='card'><span class='muted'>"+esc(t(x[0]))+"</span><b>ETB "+money(x[1])+"</b></div>"; }).join("");
+      var max = Math.max.apply(null, d.by_day.map(function(x){ return x.amount; }).concat([1]));
+      fTables.innerHTML = (d.by_day.length ? "<h3>"+esc(t("collected"))+"</h3>"+d.by_day.map(function(x){
+          return "<div class='hbar'><span>"+esc(x.day)+"</span><span class='b' style='width:"+(300*x.amount/max)+"px'></span><span>"+money(x.amount)+"</span></div>"; }).join("") : "") +
+        tbl("byScheme", d.by_journal, [["name","Scheme"],["count","Payments"],["amount","ETB",1]]) +
+        tbl("byCashier", d.by_cashier, [["name","Cashier"],["count","Payments"],["amount","ETB",1]]) +
+        tbl("byDept", d.by_shop, [["name","Department"],["count","Orders"],["invoiced","Billed",1]]) +
+        tbl("topItems", d.top_items, [["name","Item"],["qty","Quantity"],["amount","ETB",1]]);
+    }).catch(function(e){ msg("fMsg", e, true); });
+    api("/stock/low").then(function(d){
+      lowTable.innerHTML = d.items.length ? "<tr><th>Item</th><th>On hand</th><th>Minimum</th><th>Suggested order</th><th>Location</th></tr>" + d.items.map(function(i){
+        return "<tr><td>"+esc(i.item)+"</td><td class='below'>"+i.on_hand+"</td><td>"+i.minimum+"</td><td>"+i.to_order+"</td><td class='muted'>"+esc(i.location)+"</td></tr>"; }).join("")
+        : "<tr><td class='muted'>"+esc(t("noLow"))+"</td></tr>";
+    }).catch(function(e){ lowTable.innerHTML = "<tr><td class='warn'>"+esc(e)+"</td></tr>"; });
+  }
+  fRun.onclick = runFinance;
+
   // ---------------- history
   function loadHistory(){
     api("/history").then(function(d){
@@ -303,12 +355,15 @@
   api("/me").then(function(me){
     document.getElementById("who").textContent = me.username;
     var canReports = me.is_admin || me.privileges.indexOf("Shone Staff Reports") >= 0;
+    var canFinance = me.is_admin || me.privileges.indexOf("Shone Finance Reports") >= 0;
     if (!canReports) document.querySelector("[data-tab=reports]").classList.add("hide");
+    if (!canFinance) document.querySelector("[data-tab=finance]").classList.add("hide");
     if (!me.is_admin){
       document.querySelector("[data-tab=dict]").classList.add("hide"); document.querySelector("[data-tab=history]").classList.add("hide");
       document.getElementById("tab-dict").classList.add("hide");
       if (canReports){ document.querySelector("[data-tab=reports]").click(); }
-      else { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
+      else if (canFinance){ document.querySelector("[data-tab=finance]").click(); }
+      if (!canReports && !canFinance) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
       return;
     }
     loadLangs().then(loadRows);
