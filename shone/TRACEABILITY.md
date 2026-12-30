@@ -13,3 +13,8 @@ Every Shone change is listed here and in the git history of this branch.
 | 2026-12-30 | bahmni-standard/.env | `PROXY_HTTP_PORT=8081`, `PROXY_HTTPS_PORT=8443` | Test beside the live 0.93 on the same server |
 | 2026-12-30 | bahmni-standard/docker-compose.yml | proxy ports read from `PROXY_HTTP_PORT` / `PROXY_HTTPS_PORT` (default 80/443) | Same as above |
 | 2026-12-30 | shone/*.sh | backup, restore, verify and switch-over scripts | Repeatable, logged migration with record-count checks |
+| 2026-12-30 | shone/ui-and-language/bahmni_config_overlay/openmrs/i18n/*/locale_am.json | Amharic for all 791 Bahmni web 1.1.0 screen texts (11 modules) | Staff can use Bahmni in Amharic |
+| 2026-12-30 | shone/ui-and-language/bahmni_config_overlay/openmrs/apps/home/locale_languages.json and allowed_locales.txt | Amharic, English and the 17 other Bahmni languages on the login page | Language choice |
+| 2026-12-30 | shone/ui-and-language/bahmni_config_overlay/openmrs/apps/shone-theme/ | Modern theme (CSS) with Inter and Noto Sans Ethiopic fonts (SIL Open Font License) | Easier, modern screens; correct Amharic letters offline |
+| 2026-12-30 | bahmni-standard/docker-compose.yml, shone/ui-and-language/proxy/shone-theme.conf | Proxy adds the theme link to every Bahmni page | Theme on all screens without rebuilding Bahmni |
+| 2026-12-30 | shone/ui-and-language/*.sh | Apply script; hospital-label and medical-term translation tools (logged, via the OpenMRS API) | Complete, traceable translation of the hospital's own content |

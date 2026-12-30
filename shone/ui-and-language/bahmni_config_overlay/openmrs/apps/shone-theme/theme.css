@@ -1,0 +1,177 @@
+/* Shone General Hospital - modern theme for Bahmni Standard 1.0.1
+   Loaded on every Bahmni screen by the proxy (shone/ui-and-language/proxy/shone-theme.conf).
+   To switch it off: remove the Substitute line in that file and restart the proxy.
+   Only colours, fonts, spacing and corners change. Page structure is untouched. */
+
+/* ---------- Fonts: Inter for Latin text, Noto Sans Ethiopic for Amharic ---------- */
+@font-face { font-family: "OpenSans"; src: url("fonts/inter-latin-400-normal.woff2") format("woff2"); font-weight: normal; unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "OpenSans"; src: url("fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2") format("woff2"); font-weight: normal; unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F; }
+@font-face { font-family: "OpenSansSemiBold"; src: url("fonts/inter-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-024F, U+2000-206F; }
+@font-face { font-family: "OpenSansSemiBold"; src: url("fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2") format("woff2"); unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F; }
+@font-face { font-family: "OpenSansBold"; src: url("fonts/inter-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-024F, U+2000-206F; }
+@font-face { font-family: "OpenSansBold"; src: url("fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2") format("woff2"); unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F; }
+@font-face { font-family: "ShoneUI"; src: url("fonts/inter-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-024F, U+2000-206F; }
+@font-face { font-family: "ShoneUI"; src: url("fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2") format("woff2"); unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F; }
+
+:root {
+  --shone-primary: #0f5c63;        /* deep teal */
+  --shone-primary-dark: #0a4449;
+  --shone-primary-soft: #e6f2f2;
+  --shone-accent: #15803d;         /* save / confirm */
+  --shone-accent-dark: #116632;
+  --shone-danger: #b42318;
+  --shone-bg: #f4f6f8;
+  --shone-card: #ffffff;
+  --shone-border: #d9dee3;
+  --shone-text: #1f2a33;
+  --shone-muted: #5b6875;
+  --shone-radius: 10px;
+  --shone-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .10);
+  --shone-focus: 0 0 0 3px rgba(15, 92, 99, .25);
+}
+
+body {
+  background: var(--shone-bg) !important;
+  color: var(--shone-text);
+  font-family: "OpenSans", "ShoneUI", "Nyala", "Abyssinica SIL", Arial, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+input, select, textarea, button { font-family: inherit; }
+
+/* ---------- Top bar ---------- */
+.opd-header-wrapper, .opd-header-wrapper header, .reg-header {
+  background: var(--shone-primary) !important;
+  border: 0 !important;
+}
+.opd-header-wrapper { box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+.opd-header-wrapper header, .opd-header-wrapper header a, .opd-header-wrapper header .user-name { color: #e8f3f3 !important; }
+.user-actions, .user-actions + ul.active { background: var(--shone-primary-dark) !important; }
+.opd-header-wrapper header ul li.logoff button {
+  background: rgba(255, 255, 255, .12) !important;
+  border: 1px solid rgba(255, 255, 255, .25) !important;
+  border-radius: 8px;
+}
+.opd-header-wrapper header ul li.logoff button:hover { background: rgba(255, 255, 255, .22) !important; }
+
+/* ---------- Buttons ---------- */
+.button, button, input[type="submit"], input[type="button"], a.button {
+  border-radius: 8px !important;
+  background: var(--shone-card) !important;
+  border: 1px solid var(--shone-border) !important;
+  color: var(--shone-text) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-weight: 600;
+  transition: background .15s ease, border-color .15s ease;
+}
+.button:hover, button:hover, input[type="submit"]:hover, input[type="button"]:hover, a.button:hover {
+  background: var(--shone-primary-soft) !important;
+  border-color: var(--shone-primary) !important;
+}
+.button.confirm, button.confirm, input[type="submit"].confirm, input[type="button"].confirm, a.button.confirm,
+button.save, .save-btn, button[type="submit"] {
+  background: var(--shone-accent) !important;
+  border-color: var(--shone-accent) !important;
+  color: #fff !important;
+}
+.button.confirm:hover, button.confirm:hover, a.button.confirm:hover, button.save:hover, button[type="submit"]:hover {
+  background: var(--shone-accent-dark) !important;
+}
+button[disabled], button.disabled, button[disabled]:hover, button.disabled:hover {
+  opacity: .5; background: #eef1f4 !important; color: var(--shone-muted) !important;
+}
+button:focus-visible, a:focus-visible, input:focus-visible { outline: none; box-shadow: var(--shone-focus) !important; }
+
+/* ---------- Form fields ---------- */
+input[type="text"], input[type="password"], input[type="number"], input[type="date"], input[type="time"],
+input[type="search"], input[type="email"], input[type="tel"], select, textarea {
+  border: 1px solid var(--shone-border) !important;
+  border-radius: 8px !important;
+  background-color: #fff !important;
+  padding: 7px 10px;
+  min-height: 36px;
+  box-shadow: none !important;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--shone-primary) !important;
+  box-shadow: var(--shone-focus) !important;
+  outline: none;
+}
+input.ng-invalid.ng-dirty, input.illegalValue { border-color: var(--shone-danger) !important; }
+label, .field-attribute label { color: var(--shone-muted); font-weight: 600; }
+
+/* ---------- Home screen app tiles ---------- */
+.apps li a {
+  background: var(--shone-card);
+  border: 1px solid var(--shone-border) !important;
+  border-radius: 14px;
+  box-shadow: var(--shone-shadow);
+  color: var(--shone-text) !important;
+  width: 150px;
+  max-height: none;
+  margin: 12px;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.apps li a:hover {
+  transform: translateY(-3px);
+  border-color: var(--shone-primary) !important;
+  background: #fff !important;
+  box-shadow: 0 10px 20px rgba(16, 24, 40, .12);
+}
+.apps li a i { color: var(--shone-primary); }
+
+/* ---------- Login ---------- */
+.login form, .login .login-body {
+  background: #fff;
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 16px 40px rgba(16, 24, 40, .14);
+}
+.login header { background: var(--shone-primary) !important; border-radius: 16px 16px 0 0; }
+
+/* ---------- Cards and sections ---------- */
+.dashboard-section, .section-wrapper, .opd-wrapper .section, .box {
+  background: var(--shone-card);
+  border: 1px solid var(--shone-border);
+  border-radius: var(--shone-radius);
+  box-shadow: var(--shone-shadow);
+}
+.section-title, h2.section-title, .dashboard-section h2 {
+  color: var(--shone-primary) !important;
+  border-bottom-color: var(--shone-border) !important;
+  font-weight: 600;
+}
+
+/* ---------- Tabs ---------- */
+.tabs li a, .tab-item {
+  border-radius: 8px 8px 0 0;
+}
+.tabs li.active a, .tabs li a.active, .tab-item.active {
+  background: #fff !important;
+  color: var(--shone-primary) !important;
+  border-bottom: 3px solid var(--shone-primary) !important;
+}
+
+/* ---------- Tables ---------- */
+table th {
+  background: #eef2f4 !important;
+  color: var(--shone-muted);
+  font-weight: 600;
+  border-color: var(--shone-border) !important;
+}
+table td { border-color: #e8ecef !important; }
+table tbody tr:hover td { background: #f6fafa; }
+
+/* ---------- Messages ---------- */
+.message-container, .notification, .alert, .success-message, .error-message { border-radius: 8px !important; }
+
+/* ---------- Links ---------- */
+a { color: var(--shone-primary); }
+
+/* ---------- Bigger touch targets on small screens and tablets ---------- */
+@media (max-width: 959px) {
+  .button, button, input[type="submit"], input[type="button"], a.button { min-height: 40px; }
+  .apps li a { width: 130px; margin: 8px; }
+}

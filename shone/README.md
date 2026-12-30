@@ -77,6 +77,13 @@ docker compose --profile openelis up -d
 docker compose --profile pacs up -d
 ```
 
+### 3b. Amharic and the modern look
+
+```bash
+sudo bash shone/ui-and-language/apply_ui_and_language.sh
+```
+See `shone/ui-and-language/README.md` for the hospital's own labels and medical terms.
+
 ### 4. Customise
 
 Screens, forms and reports live in `/opt/shone-bahmni/bahmni_config` (restored from the old server).
