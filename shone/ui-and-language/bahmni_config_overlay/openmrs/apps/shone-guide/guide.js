@@ -64,6 +64,31 @@
   window.ShoneEthiopianDate = toEthiopian;
   window.ShoneGregorianDate = fromEthiopian;
 
+  /* ---------- light and dark mode ---------- */
+  function mode() { return store("shoneMode") || "default"; }
+  function applyMode() {
+    var m = mode();
+    if (m === "default") { document.documentElement.removeAttribute("data-shg-mode"); }
+    else if (m === "auto") { document.documentElement.setAttribute("data-shg-mode", window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+    else { document.documentElement.setAttribute("data-shg-mode", m); }
+  }
+  function loadThemeVars() {
+    if (!document.querySelector("link[href*='facility/theme-vars.css']")) {
+      var l = document.createElement("link");
+      l.rel = "stylesheet"; l.href = BASE + "/apps/facility/theme-vars.css?v=" + Math.floor(Date.now() / 600000);
+      document.head.appendChild(l);
+    }
+    applyMode();
+    if (window.matchMedia) { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyMode); }
+  }
+  function modeHtml() {
+    var m = mode();
+    var opts = [["light", "UI_MODE_LIGHT"], ["dark", "UI_MODE_DARK"], ["auto", "UI_MODE_AUTO"]];
+    return "<h3>" + esc(t("UI_MODE")) + "</h3><div class='shg-row shg-seg'>" + opts.map(function (o) {
+      var on = m === o[0] || (m === "default" && o[0] === "light");
+      return "<button type='button' class='shg-btn " + (on ? "" : "ghost") + "' data-mode='" + o[0] + "'>" + esc(t(o[1])) + "</button>"; }).join("") + "</div>";
+  }
+
   /* ---------- calendar switch: show the Ethiopian date beside every date on the screen ---------- */
   var MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
   var DATE_RE = /\b(\d{1,2})[ \-](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[ \-,]+(\d{4}|\d{2})\b|\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g;
@@ -269,6 +294,7 @@
     html += current ? stepsHtml(current) : "<p>" + esc(t("UI_TOUR_HELP")) + "</p>";
     html += "<div class='shg-patient'></div><div class='shg-stock'></div>";
     html += calendarHtml();
+    html += modeHtml();
     html += "<div class='shg-ask'><input type='search' placeholder='" + esc(t("UI_ASK")) + "'><div class='shg-answers'></div></div>";
     html += "<div class='shg-links'>" +
       "<a class='shg-btn' href='" + BASE + "/apps/shone-guide/hub.html'>" + esc(t("UI_TRAINING_HUB")) + "</a>" +
@@ -291,6 +317,9 @@
     renderPatient(panel.querySelector(".shg-patient"));
     renderStock(panel.querySelector(".shg-stock"));
     wireCalendar(panel);
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-mode]"), function (b) {
+      b.onclick = function () { store("shoneMode", b.getAttribute("data-mode")); applyMode(); render(); };
+    });
   }
 
   /* ---------- billing link and low stock ---------- */
@@ -471,8 +500,9 @@
   function start() {
     if (!document.body) { return setTimeout(start, 100); }
     var css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=5";
+    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=6";
     document.head.appendChild(css);
+    loadThemeVars();
     Promise.all([loadWords(), getJSON(BASE + "/apps/shone-guide/content.json"), getJSON(BASE + "/apps/facility/facility.json")]).then(function (r) {
       content = r[1];
       if (r[2]) { facility = r[2]; }

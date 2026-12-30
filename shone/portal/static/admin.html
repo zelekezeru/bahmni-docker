@@ -4,49 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EMR Portal</title>
+<link rel="stylesheet" href="/bahmni_config/openmrs/apps/facility/theme-vars.css" id="themeVars">
 <style>
   @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-024F,U+2000-206F,U+20AC}
   @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-024F,U+2000-206F,U+20AC}
   @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
   @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2") format("woff2");font-weight:700;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
   /* Charting ink on clean paper, with one warm accent: the Meskel daisy (Adey Abeba) */
-  :root{--paper:#F7F8FC;--surface:#FFFFFF;--ink:#1C2340;--ink-soft:#545C7E;--line:#E2E5EF;--daisy:#E9A800;--daisy-tint:#FFF6DA;--good:#2F7D5C;--alert:#B8432F;
+  :root{--paper:var(--t-bg,#F7F8FC);--surface:var(--t-surface,#FFFFFF);--ink:var(--t-ink,#1C2340);--text:var(--t-text,#1C2340);--ink-soft:var(--t-muted,#545C7E);--line:var(--t-line,#E2E5EF);--daisy:var(--t-accent,#E9A800);--daisy-tint:var(--t-accent-tint,#FFF6DA);--good:var(--t-good,#2F7D5C);--alert:var(--t-alert,#B8432F);
         --p:var(--ink);--a:var(--good);--muted:var(--ink-soft);--warn:#9A5B00}
   *{box-sizing:border-box}
   html,body{height:100%}
-  body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 "Ui",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{margin:0;background:var(--paper);color:var(--text);font:400 var(--t-text-size,15px)/1.55 "Ui",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   .shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
   aside.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);padding:22px 0 16px}
   aside.rail header{padding:0 22px 22px;display:flex;flex-direction:column;gap:10px}
-  aside.rail header h1{margin:0;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+  aside.rail header h1{margin:0;font-size:calc(17px * var(--t-head-scale,1));line-height:1.3;font-weight:var(--t-head-weight,700);letter-spacing:-.01em}
   #hdrLogo{height:44px !important;width:auto;align-self:flex-start;border-radius:6px;background:none !important;padding:0 !important}
   nav{display:flex;flex-direction:column;padding:0 10px;gap:2px}
   nav button{all:unset;cursor:pointer;display:block;padding:9px 14px 9px 16px;border-radius:8px;color:var(--ink-soft);font:400 15px/1.3 "Ui",sans-serif;position:relative}
-  nav button:hover{background:var(--paper);color:var(--ink)}
-  nav button.on{color:var(--ink);font-weight:700;background:var(--paper)}
+  nav button:hover{background:var(--paper);color:var(--text)}
+  nav button.on{color:var(--text);font-weight:700;background:var(--paper)}
   nav button.on::before{content:"";position:absolute;left:4px;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--daisy)}
   nav button:focus-visible{outline:2px solid var(--daisy);outline-offset:1px}
   .rail-foot{margin-top:auto;padding:16px 22px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-soft)}
-  .rail-foot button,.rail-foot a{all:unset;cursor:pointer;color:var(--ink);font-size:14px}
+  .rail-foot button,.rail-foot a{all:unset;cursor:pointer;color:var(--text);font-size:14px}
   .rail-foot button:hover,.rail-foot a:hover{text-decoration:underline}
   main{padding:34px 44px 60px;max-width:1180px;width:100%}
-  main h3{font-size:19px;line-height:1.3;margin:34px 0 12px;font-weight:700;letter-spacing:-.01em}
+  main h3{font-size:calc(19px * var(--t-head-scale,1));line-height:1.3;margin:34px 0 12px;font-weight:var(--t-head-weight,700);letter-spacing:-.01em}
   main section > h3:first-child{margin-top:0}
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
-  input,select,textarea{font:inherit;color:var(--ink);padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  input,select,textarea{font:inherit;color:var(--text);padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--daisy-tint)}
   label{color:var(--ink-soft)}
-  .btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:9px 16px;border-radius:8px;
-       background:var(--ink);color:#fff;font:700 14px/1.2 "Ui",sans-serif;text-decoration:none}
-  .btn:hover{background:#2A3463}
-  .btn.green{background:var(--good)} .btn.green:hover{background:#276A4E}
-  .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)} .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+  .btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:9px 16px;border-radius:var(--t-btn-radius,8px);
+       background:var(--t-btn-bg,var(--ink));color:var(--t-btn-fg,#fff);box-shadow:inset 0 0 0 1.5px var(--t-btn-border,transparent);font:700 14px/1.2 "Ui",sans-serif;text-decoration:none}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.green{background:var(--good);color:#fff;box-shadow:none}
+  .btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)} .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
   .btn:focus-visible{outline:2px solid var(--daisy);outline-offset:2px}
   .btn:disabled,.btn[disabled]{opacity:.45;cursor:default}
   table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface)}
   th{position:sticky;top:0;background:var(--surface);text-align:left;color:var(--ink-soft);font-weight:400;font-size:13px;border-bottom:1px solid var(--ink);padding:10px 10px 8px}
   td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
-  tr:hover td{background:#FBFBFE}
+  tr:hover td{background:var(--paper)}
   td.en{width:36%} td.key{font-size:12px;color:var(--ink-soft);word-break:break-all;width:18%}
   textarea{width:100%;min-height:36px;resize:vertical}
   textarea.saved{border-color:var(--good);box-shadow:0 0 0 3px #E3F2EA} textarea.err{border-color:var(--alert);box-shadow:0 0 0 3px #F8E3DE}
@@ -62,17 +63,31 @@
   .bar i{display:block;height:100%;background:var(--ink)}
   .muted{color:var(--ink-soft);font-size:13px} .warn{color:var(--warn);font-size:13px}
   .msg{padding:11px 14px;border-left:3px solid var(--daisy);background:var(--daisy-tint);margin:10px 0;border-radius:0 8px 8px 0}
-  .msg.e{border-left-color:var(--alert);background:#FBEAE6;color:#7A2618}
+  .msg.e{border-left-color:var(--alert);background:color-mix(in srgb,var(--alert) 12%,var(--surface));color:var(--text)}
   .hbar{display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0;font-variant-numeric:tabular-nums}
   .hbar span:first-child{width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft)}
   .hbar .b{height:10px;background:var(--ink);border-radius:0 5px 5px 0}
   .hbar .m{color:var(--ink-soft)}
   .below{color:var(--alert);font-weight:700} .above{color:var(--good);font-weight:700}
-  dialog{border:0;border-radius:14px;max-width:640px;width:92%;padding:26px;box-shadow:0 24px 64px rgba(28,35,64,.28)}
+  dialog{border:0;border-radius:14px;background:var(--surface);color:var(--text);max-width:640px;width:92%;padding:26px;box-shadow:0 24px 64px rgba(28,35,64,.28)}
   dialog::backdrop{background:rgba(28,35,64,.35)}
   dialog h3{margin-top:0}
   .tag{display:inline-block;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin:2px;font-size:12px;color:var(--ink-soft)}
   .hide{display:none !important}
+  .ap-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin:10px 0 18px}
+  .ap-grid h4{font-size:15px;margin:16px 0 8px;font-weight:var(--t-head-weight,700)}
+  .ap-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+  .ap-fields label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+  .ap-fields input[type=color]{width:100%;height:38px;padding:3px;cursor:pointer}
+  .ap-fields input[type=range]{width:100%;padding:0;border:0;accent-color:var(--ink)}
+  .ap-preview{margin-top:16px;padding:18px;border:1px dashed var(--line);border-radius:var(--t-radius,9px);background:var(--surface)}
+  .swatch{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--text)}
+  .swatch i{display:inline-block;width:22px;height:22px;border-radius:50%}
+  .swatch:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+  .modes{display:flex;gap:4px}
+  .modes button{all:unset;cursor:pointer;padding:3px 8px;border-radius:6px;font-size:13px;color:var(--ink-soft)}
+  .modes button.on{background:var(--paper);color:var(--text);font-weight:700}
+  @media (max-width:760px){.ap-grid{grid-template-columns:1fr}}
   @media (max-width:760px){
     .shell{display:block}
     aside.rail{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 0 0;border-right:0;border-bottom:1px solid var(--line)}
@@ -106,6 +121,7 @@
 </nav>
   <div class="rail-foot">
     <span id="who"></span>
+    <div class="modes" id="modeSwitch"><button data-mode="light" data-t="modeLight">Light</button><button data-mode="dark" data-t="modeDark">Dark</button><button data-mode="auto" data-t="modeAuto">Auto</button></div>
     <button id="langBtn">አማርኛ</button>
     <a href="/bahmni/home/" data-t="back">Back to Bahmni</a>
   </div>
@@ -208,6 +224,30 @@
         <div id="planBox" class="muted"></div>
       </div>
     </div>
+
+    <h3 data-t="appearance">Appearance</h3>
+    <p class="muted" data-t="appearanceHelp">Changes show on this page straight away. Press Save to use them on every Bahmni screen, the help panel, the training hub and this portal.</p>
+    <div class="row" id="presetRow"></div>
+    <div class="ap-grid">
+      <div>
+        <h4 data-t="coloursLight">Colours, light mode</h4>
+        <div class="ap-fields" data-group="light"></div>
+        <h4 data-t="coloursDark">Colours, dark mode</h4>
+        <div class="ap-fields" data-group="dark"></div>
+      </div>
+      <div>
+        <h4 data-t="buttonsHeadings">Buttons, headings and text</h4>
+        <div class="ap-fields" data-group="shape"></div>
+        <div class="ap-preview" id="apPreview">
+          <h3 style="margin-top:0" data-t="previewHeading">Patient queue</h3>
+          <p class="muted" data-t="previewText">This is how headings, text and buttons will look.</p>
+          <div class="row"><button type="button" class="btn" data-t="save">Save</button><button type="button" class="btn ghost" data-t="cancel">Cancel</button><button type="button" class="btn green" data-t="approve">Approve</button></div>
+          <div class="msg" data-t="previewNote">Next step: send the patient to the laboratory.</div>
+        </div>
+      </div>
+    </div>
+    <div class="row"><button class="btn green" id="apSave" data-t="saveAppearance">Save appearance</button>
+      <button class="btn ghost" id="apReset" data-t="resetAppearance">Back to the original look</button><span id="apMsg" class="muted"></span></div>
   </section>
 
   <section id="tab-history" class="hide">
@@ -248,14 +288,18 @@
         addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
         importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
         published:"Published. Staff see the change after they sign in again.",saved:"Saved",confirmPublish:"Publish all languages to Bahmni now?",
-        finance:"Finance and stock",prices:"Prices",settings:"Settings",facility:"Hospital or clinic",logo:"Logo",noLogo:"No logo yet",uploadLogo:"Upload logo",logoHelp:"Shown on Bahmni's login and home pages, this portal and every PDF.",plan:"Plan",
+        finance:"Finance and stock",prices:"Prices",settings:"Settings",appearance:"Appearance",appearanceHelp:"Changes show on this page straight away. Press Save to use them on every Bahmni screen, the help panel, the training hub and this portal.",coloursLight:"Colours, light mode",coloursDark:"Colours, dark mode",buttonsHeadings:"Buttons, headings and text",previewHeading:"Patient queue",previewText:"This is how headings, text and buttons will look.",previewNote:"Next step: send the patient to the laboratory.",saveAppearance:"Save appearance",resetAppearance:"Back to the original look",modeLight:"Light",modeDark:"Dark",modeAuto:"Auto",
+        a_primary:"Main colour (buttons, links)",a_accent:"Highlight colour",a_background:"Page background",a_surface:"Panels and tables",a_text:"Text",a_success:"Confirm (green)",a_danger:"Warning (red)",a_dark_background:"Page background",a_dark_surface:"Panels and tables",a_dark_text:"Text",a_dark_primary:"Main colour",a_button_shape:"Button shape",a_button_style:"Button style",a_radius:"Corner roundness",a_heading_scale:"Heading size",a_heading_weight:"Heading weight",a_text_size:"Text size",a_default_mode:"Mode for everyone (each person can change it)",
+        o_rounded:"Rounded",o_square:"Square",o_pill:"Pill",o_filled:"Filled",o_outline:"Outline",o_soft:"Soft",o_light:"Light",o_dark:"Dark",o_auto:"Like the device",p_ink_daisy:"Ink and daisy",p_forest:"Forest",p_highland_sky:"Highland sky",p_coffee:"Coffee",facility:"Hospital or clinic",logo:"Logo",noLogo:"No logo yet",uploadLogo:"Upload logo",logoHelp:"Shown on Bahmni's login and home pages, this portal and every PDF.",plan:"Plan",
         f_name:"Name (English)",f_name_am:"Name (Amharic)",f_short_name:"Short name",f_address:"Address",f_city:"Town or city",f_region:"Region",f_phone:"Phone",f_email:"Email",sales:"Sales performance",salesPdf:"Sales PDF",revenue:"Revenue, CBHI and stock",pricesHelp:"A price change needs two people: one proposes, another approves. Only approved changes reach the bills.",searchItems:"Search items…",allGroups:"All groups",uploadPrices:"Upload price CSV",priceListPdf:"Price list PDF",waiting:"Waiting for approval",group:"Group",item:"Item",price:"Price (ETB)",newPrice:"New price",reason:"Reason",decided:"Decided changes",propose:"Propose",approve:"Approve",reject:"Reject",billed:"Billed",bills:"Bills",patients:"Patients billed",perPatient:"Average per patient",vsPrev:"vs previous period",noPending:"Nothing is waiting.",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",serviceLine:"By service line",setting:"Outpatient and inpatient",byDoctor:"By ordering doctor",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
     am:{title:"{facility} EMR ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
         reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
         addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
         importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",
         published:"ታትሟል። ሠራተኞች እንደገና ሲገቡ ለውጡን ያያሉ።",saved:"ተቀምጧል",confirmPublish:"ሁሉንም ቋንቋዎች አሁን ወደ ባህምኒ ላትም?",
-        finance:"ፋይናንስና ክምችት",prices:"ዋጋዎች",settings:"ቅንብሮች",facility:"ሆስፒታል ወይም ክሊኒክ",logo:"አርማ",noLogo:"እስካሁን አርማ የለም",uploadLogo:"አርማ ጫን",logoHelp:"በባህምኒ መግቢያና መነሻ ገጾች፣ በዚህ ፖርታልና በሁሉም PDF ላይ ይታያል።",plan:"የአገልግሎት ጥቅል",
+        finance:"ፋይናንስና ክምችት",prices:"ዋጋዎች",settings:"ቅንብሮች",appearance:"ገጽታ",appearanceHelp:"ለውጦች በዚህ ገጽ ወዲያው ይታያሉ። በሁሉም የባህምኒ ገጾች፣ በእገዛ ፓነሉ፣ በሥልጠና ማዕከሉና በዚህ ፖርታል ለመጠቀም «አስቀምጥ» ይጫኑ።",coloursLight:"ቀለሞች፣ የብርሃን ገጽታ",coloursDark:"ቀለሞች፣ የጨለማ ገጽታ",buttonsHeadings:"ቁልፎች፣ ርዕሶችና ጽሑፍ",previewHeading:"የታካሚ ወረፋ",previewText:"ርዕሶች፣ ጽሑፍና ቁልፎች እንዲህ ይታያሉ።",previewNote:"ቀጣይ ደረጃ፦ ታካሚውን ወደ ላቦራቶሪ ይላኩ።",saveAppearance:"ገጽታውን አስቀምጥ",resetAppearance:"ወደ መጀመሪያው ገጽታ ተመለስ",modeLight:"ብርሃን",modeDark:"ጨለማ",modeAuto:"ራስ-ሰር",
+        a_primary:"ዋና ቀለም (ቁልፎች፣ አገናኞች)",a_accent:"የማጉያ ቀለም",a_background:"የገጽ ዳራ",a_surface:"ፓነሎችና ሰንጠረዦች",a_text:"ጽሑፍ",a_success:"ማረጋገጫ (አረንጓዴ)",a_danger:"ማስጠንቀቂያ (ቀይ)",a_dark_background:"የገጽ ዳራ",a_dark_surface:"ፓነሎችና ሰንጠረዦች",a_dark_text:"ጽሑፍ",a_dark_primary:"ዋና ቀለም",a_button_shape:"የቁልፍ ቅርጽ",a_button_style:"የቁልፍ ዓይነት",a_radius:"የማዕዘን ክብነት",a_heading_scale:"የርዕስ መጠን",a_heading_weight:"የርዕስ ውፍረት",a_text_size:"የጽሑፍ መጠን",a_default_mode:"ለሁሉም የሚሆን ገጽታ (እያንዳንዱ ሰው መቀየር ይችላል)",
+        o_rounded:"ክብ ማዕዘን",o_square:"አራት ማዕዘን",o_pill:"ሞላላ",o_filled:"የተሞላ",o_outline:"ዝርዝር",o_soft:"ቀላል",o_light:"ብርሃን",o_dark:"ጨለማ",o_auto:"እንደ መሣሪያው",p_ink_daisy:"ቀለም እና አደይ",p_forest:"ደን",p_highland_sky:"የደጋ ሰማይ",p_coffee:"ቡና",facility:"ሆስፒታል ወይም ክሊኒክ",logo:"አርማ",noLogo:"እስካሁን አርማ የለም",uploadLogo:"አርማ ጫን",logoHelp:"በባህምኒ መግቢያና መነሻ ገጾች፣ በዚህ ፖርታልና በሁሉም PDF ላይ ይታያል።",plan:"የአገልግሎት ጥቅል",
         f_name:"ስም (እንግሊዝኛ)",f_name_am:"ስም (አማርኛ)",f_short_name:"አጭር ስም",f_address:"አድራሻ",f_city:"ከተማ",f_region:"ክልል",f_phone:"ስልክ",f_email:"ኢሜይል",sales:"የሽያጭ አፈጻጸም",salesPdf:"የሽያጭ PDF",revenue:"ገቢ፣ CBHI እና ክምችት",pricesHelp:"የዋጋ ለውጥ ሁለት ሰው ይፈልጋል፦ አንዱ ያቀርባል፣ ሌላው ያጸድቃል። የጸደቁ ለውጦች ብቻ ወደ ደረሰኝ ይደርሳሉ።",searchItems:"ዕቃ ፈልግ…",allGroups:"ሁሉም ምድቦች",uploadPrices:"የዋጋ CSV ጫን",priceListPdf:"የዋጋ ዝርዝር PDF",waiting:"ማጽደቅ የሚጠብቁ",group:"ምድብ",item:"ዕቃ",price:"ዋጋ (ብር)",newPrice:"አዲስ ዋጋ",reason:"ምክንያት",decided:"የተወሰኑ ለውጦች",propose:"አቅርብ",approve:"አጽድቅ",reject:"ውድቅ አድርግ",billed:"የተጠየቀ",bills:"ደረሰኞች",patients:"የተከፈለባቸው ታካሚዎች",perPatient:"አማካይ በታካሚ",vsPrev:"ከቀዳሚው ወቅት ጋር",noPending:"የሚጠብቅ የለም።",revenuePdf:"የገቢ PDF",cbhiPdf:"የCBHI ጥያቄ PDF",cbhiCsv:"የCBHI ጥያቄ CSV",lowStock:"ከዝቅተኛው ክምችት በታች ያሉ ዕቃዎች",serviceLine:"በአገልግሎት ዘርፍ",setting:"ተመላላሽና ተኝቶ",byDoctor:"በአዘዘው ሐኪም",collected:"የተሰበሰበ",invoiced:"የተጠየቀ",unpaid:"ያልተከፈለ (ሁሉም ጊዜ)",byScheme:"በክፍያ ዓይነት",byCashier:"በገንዘብ ተቀባይ",byDept:"በክፍል",topItems:"ዋና ዋና ዕቃዎች",cbhiTotal:"የወቅቱ የCBHI ጥያቄ",noLow:"ከዝቅተኛው በታች ያለ ዕቃ የለም።"}
   };
   var ui = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") === "en" ? "en" : (localStorage.getItem("shonePortalUi") || "am"); } catch(e){ return "am"; } })();
@@ -287,7 +331,7 @@
     if (b.dataset.tab === "reports" && !document.getElementById("rTable").innerHTML) runReport();
     if (b.dataset.tab === "finance" && !document.getElementById("fCards").innerHTML) { runSales(); runFinance(); }
     if (b.dataset.tab === "prices" && !document.getElementById("pRows").innerHTML) loadPrices();
-    if (b.dataset.tab === "settings") loadSettings();
+    if (b.dataset.tab === "settings") { loadSettings(); loadAppearance(); }
   }; });
 
   // ---------------- dictionary
@@ -558,6 +602,50 @@
     var img = document.getElementById("hdrLogo");
     if (facility.logo){ if (!img){ img = document.createElement("img"); img.id = "hdrLogo"; img.style.cssText = "height:34px;border-radius:6px;background:#fff;padding:2px"; h.parentNode.insertBefore(img, h); } img.src = facility.logo; }
   }
+
+  // ---------------- appearance: colours, buttons, headings, light and dark
+  var AP = {light:["primary","accent","background","surface","text","success","danger"], dark:["dark_primary","dark_background","dark_surface","dark_text"],
+            shape:[["button_shape",["rounded","square","pill"]],["button_style",["filled","outline","soft"]],["radius",[0,24,1]],["heading_scale",[0.8,1.5,0.05]],
+                   ["heading_weight",[400,800,100]],["text_size",[13,19,1]],["default_mode",["light","dark","auto"]]]};
+  var apTheme = null, apDefaults = null;
+  function apRender(){
+    document.querySelector("[data-group=light]").innerHTML = AP.light.map(function(k){ return "<label>"+esc(t("a_"+k))+"<input type='color' name='"+k+"' value='"+apTheme[k]+"'></label>"; }).join("");
+    document.querySelector("[data-group=dark]").innerHTML = AP.dark.map(function(k){ return "<label>"+esc(t("a_"+k))+"<input type='color' name='"+k+"' value='"+apTheme[k]+"'></label>"; }).join("");
+    document.querySelector("[data-group=shape]").innerHTML = AP.shape.map(function(x){
+      var k = x[0], o = x[1];
+      if (typeof o[0] === "string") return "<label>"+esc(t("a_"+k))+"<select name='"+k+"'>"+o.map(function(v){ return "<option value='"+v+"'"+(apTheme[k]===v?" selected":"")+">"+esc(t("o_"+v))+"</option>"; }).join("")+"</select></label>";
+      return "<label>"+esc(t("a_"+k))+" <span class='muted' data-val='"+k+"'>"+apTheme[k]+"</span><input type='range' name='"+k+"' min='"+o[0]+"' max='"+o[1]+"' step='"+o[2]+"' value='"+apTheme[k]+"'></label>"; }).join("");
+    document.querySelectorAll(".ap-fields input,.ap-fields select").forEach(function(inp){ inp.oninput = inp.onchange = function(){
+      apTheme[inp.name] = inp.type === "range" ? Number(inp.value) : inp.value;
+      var v = document.querySelector("[data-val="+inp.name+"]"); if (v) v.textContent = inp.value;
+      apPreview(); }; });
+  }
+  function apPreview(){
+    var q = Object.keys(apTheme).map(function(k){ return encodeURIComponent(k)+"="+encodeURIComponent(apTheme[k]); }).join("&");
+    themeVars.href = API+"/theme/preview.css?"+q;
+  }
+  function loadAppearance(){
+    api("/theme").then(function(d){
+      apTheme = d.theme; apDefaults = d.defaults;
+      presetRow.innerHTML = Object.keys(d.presets).map(function(name){ var pr = d.presets[name];
+        return "<button type='button' class='swatch' data-preset='"+name+"'><i style='background:linear-gradient(135deg,"+pr.primary+" 50%,"+pr.accent+" 50%)'></i>"+esc(t("p_"+name.replace(/-/g,"_")))+"</button>"; }).join("");
+      presetRow.querySelectorAll("[data-preset]").forEach(function(b){ b.onclick = function(){ Object.assign(apTheme, d.presets[b.dataset.preset]); apRender(); apPreview(); }; });
+      apRender();
+    }).catch(function(e){ apMsg.textContent = e; });
+  }
+  apSave.onclick = function(){ api("/theme", {method:"PUT", json:{theme: apTheme}}).then(function(){ apMsg.textContent = t("saved"); themeVars.href = "/bahmni_config/openmrs/apps/facility/theme-vars.css?v="+Date.now(); }).catch(function(e){ apMsg.textContent = e; }); };
+  apReset.onclick = function(){ api("/theme", {method:"PUT", json:{reset:true}}).then(function(r){ apTheme = r.theme; apRender(); themeVars.href = "/bahmni_config/openmrs/apps/facility/theme-vars.css?v="+Date.now(); apMsg.textContent = t("saved"); }).catch(function(e){ apMsg.textContent = e; }); };
+
+  // light / dark for this person (shared with the ? panel on Bahmni screens)
+  function applyMode(){
+    var m = ""; try { m = localStorage.getItem("shoneMode") || ""; } catch(e){}
+    if (!m || m === "default") document.documentElement.removeAttribute("data-shg-mode");
+    else if (m === "auto") document.documentElement.setAttribute("data-shg-mode", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    else document.documentElement.setAttribute("data-shg-mode", m);
+    modeSwitch.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.dataset.mode === (m || "light") || (m === "default" && b.dataset.mode === "light")); });
+  }
+  modeSwitch.querySelectorAll("button").forEach(function(b){ b.onclick = function(){ try { localStorage.setItem("shoneMode", b.dataset.mode); } catch(e){} applyMode(); }; });
+  applyMode();
 
   // ---------------- history
   function loadHistory(){

@@ -764,6 +764,12 @@ def health():
 
 
 with app.app_context():
+    try:
+        import facility as _f0
+        if not os.path.exists(os.path.join(_f0.DIR, "theme-vars.css")):
+            _f0.write_theme_css()
+    except OSError:
+        pass
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     seed(conn)
@@ -1202,3 +1208,42 @@ def staff_photo(uuid):
     if not p:
         return jsonify(error="No photo"), 404
     return send_from_directory(os.path.dirname(p), os.path.basename(p), max_age=300)
+
+
+# ------------------------------------------------------------ appearance
+@app.get("/api/theme")
+def theme_get():
+    return jsonify(theme=_facility.theme(), defaults=_facility.THEME_DEFAULT, presets=_facility.THEME_PRESETS)
+
+
+@app.put("/api/theme")
+@same_origin
+@admin_only
+def theme_put():
+    body = request.get_json(force=True) or {}
+    try:
+        if body.get("reset"):
+            t = _facility.save_theme(dict(_facility.THEME_DEFAULT), uname())
+        else:
+            t = _facility.save_theme(body.get("theme") or {}, uname())
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    log(uname(), "appearance", new=json.dumps(t, ensure_ascii=False)[:500])
+    db().commit()
+    return jsonify(ok=True, theme=t, css=_facility.theme_css(t))
+
+
+@app.get("/api/theme/preview.css")
+def theme_preview_css():
+    """CSS for a theme that is not saved yet (Settings shows it live before saving)."""
+    t = {**_facility.theme()}
+    for k in t:
+        if k in request.args:
+            t[k] = request.args[k]
+    try:
+        t2 = _facility.THEME_DEFAULT | t
+        css = _facility.theme_css({**t2, "radius": int(float(t2["radius"])), "heading_scale": float(t2["heading_scale"]),
+                                   "heading_weight": int(float(t2["heading_weight"])), "text_size": int(float(t2["text_size"]))})
+    except Exception as exc:
+        return Response(f"/* {exc} */", mimetype="text/css")
+    return Response(css, mimetype="text/css")

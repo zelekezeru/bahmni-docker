@@ -149,3 +149,108 @@ def save_photo(user_uuid, raw):
 def photo_file(user_uuid):
     p = os.path.join(PHOTOS, f"{user_uuid}.jpg")
     return p if os.path.exists(p) else None
+
+
+# ------------------------------------------------------------ appearance
+import re as _re
+
+THEME_DEFAULT = {
+    "primary": "#1C2340", "accent": "#E9A800", "background": "#F7F8FC", "surface": "#FFFFFF", "text": "#1C2340",
+    "success": "#2F7D5C", "danger": "#B8432F",
+    "dark_background": "#11152A", "dark_surface": "#1A2038", "dark_text": "#E8EAF3", "dark_primary": "#8FA2FF",
+    "button_shape": "rounded", "button_style": "filled", "radius": 9, "heading_scale": 1.0, "heading_weight": 700,
+    "text_size": 15, "default_mode": "light",
+}
+THEME_PRESETS = {
+    "ink-daisy": {"primary": "#1C2340", "accent": "#E9A800", "background": "#F7F8FC", "surface": "#FFFFFF", "text": "#1C2340"},
+    "forest": {"primary": "#1F4D3A", "accent": "#C9A227", "background": "#F5F7F4", "surface": "#FFFFFF", "text": "#1B2A22"},
+    "highland-sky": {"primary": "#1F5F9E", "accent": "#F28C28", "background": "#F4F8FC", "surface": "#FFFFFF", "text": "#16263A"},
+    "coffee": {"primary": "#4A2E22", "accent": "#D9A441", "background": "#FAF6F1", "surface": "#FFFFFF", "text": "#2B1D16"},
+}
+_HEX = _re.compile(r"^#[0-9A-Fa-f]{6}$")
+_CHOICES = {"button_shape": ("rounded", "square", "pill"), "button_style": ("filled", "outline", "soft"),
+            "default_mode": ("light", "dark", "auto")}
+_NUMBERS = {"radius": (0, 24), "heading_scale": (0.8, 1.5), "heading_weight": (400, 800), "text_size": (13, 19)}
+
+
+def theme():
+    return {**THEME_DEFAULT, **(load().get("theme") or {})}
+
+
+def _mix(hex1, hex2, t):
+    a = [int(hex1[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(hex2[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b))
+
+
+def _readable_on(hex_color):
+    r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return "#FFFFFF" if lum < 0.6 else "#11152A"
+
+
+def save_theme(values, user):
+    t = theme()
+    for k, v in (values or {}).items():
+        if k not in THEME_DEFAULT:
+            continue
+        if isinstance(THEME_DEFAULT[k], str) and THEME_DEFAULT[k].startswith("#"):
+            if not isinstance(v, str) or not _HEX.match(v):
+                raise ValueError(f"{k}: use a colour like #1C2340")
+            t[k] = v.upper()
+        elif k in _CHOICES:
+            if v not in _CHOICES[k]:
+                raise ValueError(f"{k}: choose one of {', '.join(_CHOICES[k])}")
+            t[k] = v
+        elif k in _NUMBERS:
+            lo, hi = _NUMBERS[k]
+            try:
+                n = float(v)
+            except (TypeError, ValueError):
+                raise ValueError(f"{k}: must be a number")
+            t[k] = max(lo, min(hi, n)) if k == "heading_scale" else int(max(lo, min(hi, n)))
+    data = dict(load())
+    data["theme"] = t
+    data["theme_updated_by"], data["theme_updated_at"] = user, time.strftime("%Y-%m-%d %H:%M")
+    _write(data)
+    write_theme_css(t)
+    return t
+
+
+def theme_css(t):
+    radius = {"square": 2, "pill": 999}.get(t["button_shape"], t["radius"])
+    on_primary = _readable_on(t["primary"])
+    btn = {"filled": (t["primary"], on_primary, t["primary"]),
+           "outline": ("transparent", t["primary"], t["primary"]),
+           "soft": (_mix(t["primary"], "#FFFFFF", .86), t["primary"], "transparent")}[t["button_style"]]
+    dbtn = {"filled": (t["dark_primary"], _readable_on(t["dark_primary"]), t["dark_primary"]),
+            "outline": ("transparent", t["dark_primary"], t["dark_primary"]),
+            "soft": (_mix(t["dark_primary"], t["dark_surface"], .8), t["dark_primary"], "transparent")}[t["button_style"]]
+
+    def block(ink, accent, bg, surface, text, b):
+        muted = _mix(text, bg, .38)
+        line = _mix(text, bg, .86)
+        return (f"--t-ink:{ink};--t-accent:{accent};--t-accent-tint:{_mix(accent, surface, .84)};--t-bg:{bg};--t-surface:{surface};"
+                f"--t-text:{text};--t-muted:{muted};--t-line:{line};--t-good:{t['success']};--t-alert:{t['danger']};"
+                f"--t-btn-bg:{b[0]};--t-btn-fg:{b[1]};--t-btn-border:{b[2]};--t-btn-radius:{radius}px;--t-radius:{t['radius']}px;"
+                f"--t-head-scale:{t['heading_scale']};--t-head-weight:{int(t['heading_weight'])};--t-text-size:{int(t['text_size'])}px;"
+                f"--shone-primary:{ink};--shone-primary-dark:{_mix(ink, '#000000', .25)};--shone-primary-soft:{_mix(accent, surface, .84)};"
+                f"--shone-accent:{t['success']};--shone-danger:{t['danger']};--shone-bg:{bg};--shone-card:{surface};"
+                f"--shone-border:{line};--shone-text:{text};--shone-muted:{muted};--shone-radius:{t['radius']}px;")
+    light = block(t["primary"], t["accent"], t["background"], t["surface"], t["text"], btn)
+    dark = block(t["dark_primary"], t["accent"], t["dark_background"], t["dark_surface"], t["dark_text"], dbtn)
+    auto = "" if t["default_mode"] != "auto" else \
+        f"@media (prefers-color-scheme:dark){{html:not([data-shg-mode=light]){{{dark}color-scheme:dark}}}}\n"
+    default_dark = f"html:not([data-shg-mode=light]){{{dark}color-scheme:dark}}\n" if t["default_mode"] == "dark" else ""
+    return (f"/* Made by the EMR Portal (Settings > Appearance). Do not edit by hand. */\n"
+            f":root{{{light}}}\n{default_dark}{auto}html[data-shg-mode=dark]{{{dark}color-scheme:dark}}\n")
+
+
+def write_theme_css(t=None):
+    os.makedirs(DIR, exist_ok=True)
+    out = os.path.join(DIR, "theme-vars.css")
+    with open(out + ".tmp", "w", encoding="utf-8") as fh:
+        fh.write(theme_css(t or theme()))
+    os.chmod(out + ".tmp", 0o644)
+    os.replace(out + ".tmp", out)
+    return out

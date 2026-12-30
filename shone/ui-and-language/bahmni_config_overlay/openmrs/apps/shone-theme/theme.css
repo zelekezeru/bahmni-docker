@@ -179,3 +179,16 @@ a { color: var(--shone-primary); }
 /* ---------- Accent: the active place is marked with the daisy colour, not a filled block ---------- */
 .apps li a:hover, .apps li a:focus { box-shadow: inset 0 -3px 0 #E9A800 !important; }
 .tabs li.active a, .tabs .active > a, .nav-tabs > li.active > a { box-shadow: inset 0 -3px 0 #E9A800 !important; }
+
+/* ---------- Dark mode (chosen in the ? panel, or the facility default) ---------- */
+html[data-shg-mode=dark] body, html[data-shg-mode=dark] .opd-wrapper, html[data-shg-mode=dark] .reg-body-wrapper,
+html[data-shg-mode=dark] #view-content, html[data-shg-mode=dark] .app-content { background: var(--shone-bg) !important; color: var(--shone-text) !important; }
+html[data-shg-mode=dark] .dashboard-section, html[data-shg-mode=dark] .section, html[data-shg-mode=dark] .box-container,
+html[data-shg-mode=dark] .apps li a, html[data-shg-mode=dark] .ui-dialog, html[data-shg-mode=dark] .ngdialog-content,
+html[data-shg-mode=dark] table, html[data-shg-mode=dark] th, html[data-shg-mode=dark] td, html[data-shg-mode=dark] .tabs,
+html[data-shg-mode=dark] .dashboard-header, html[data-shg-mode=dark] fieldset, html[data-shg-mode=dark] legend {
+  background-color: var(--shone-card) !important; color: var(--shone-text) !important; border-color: var(--shone-border) !important; }
+html[data-shg-mode=dark] input, html[data-shg-mode=dark] select, html[data-shg-mode=dark] textarea {
+  background-color: var(--shone-bg) !important; color: var(--shone-text) !important; border-color: var(--shone-border) !important; }
+html[data-shg-mode=dark] a { color: var(--shone-primary); }
+html[data-shg-mode=dark] img { filter: none; }

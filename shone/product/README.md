@@ -47,3 +47,18 @@ edit it to match the facility, and pass it with `--departments`.
   camera, or upload a picture. The setup makes sure it is switched on.
 * **Staff (doctors, nurses, everyone):** in the ? panel → "My photo, phone and national ID"; also asked at
   first sign-in. Photos are kept by the portal (resized, 400 px) and shown in the help panel.
+
+## Appearance (EMR Portal → Settings → Appearance)
+* **Colours with a colour picker:** main colour, highlight colour, page background, panels and tables, text,
+  confirm (green) and warning (red), plus a separate set for dark mode.
+* **Ready-made looks:** Ink and daisy (the default), Forest, Highland sky, Coffee — then adjust any colour.
+* **Buttons:** shape (rounded, square, pill) and style (filled, outline, soft); corner roundness.
+* **Headings and text:** heading size, heading weight, text size.
+* **Light and dark:** the Super Admin sets the mode for everyone (light, dark, or like the device); each person
+  can change it for themselves in the ? panel or at the bottom of the portal menu.
+* Changes show on the Settings page straight away; **Save appearance** applies them to every Bahmni screen,
+  the help panel, the training hub and the portal. **Back to the original look** undoes everything.
+* Saved as `openmrs/apps/facility/theme-vars.css` (made by the portal; every page loads it). Every change is in the change history.
+* Dark mode covers the portal, help panel and training hub fully; on Bahmni's own screens it covers the main
+  areas (backgrounds, panels, tables, forms). A few Bahmni pages with fixed colours may stay light.
+
