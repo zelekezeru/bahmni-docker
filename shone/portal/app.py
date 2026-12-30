@@ -772,7 +772,7 @@ def desk_staff(fn):
     def wrapper(*a, **kw):
         if not can_use_desk(g.user):
             return jsonify(error="Your role does not use the front desk."), 403
-        db().executescript(_desk.SCHEMA)
+        _desk.prepare(db())
         return fn(*a, **kw)
     return wrapper
 
@@ -846,9 +846,22 @@ def queue_add():
 @same_origin
 @desk_staff
 def queue_move(ticket, action):
-    if action not in ("call", "done", "cancel") or not _desk.move(db(), ticket, action):
+    if action in ("up", "down"):
+        if not _desk.reorder(db(), ticket, action):
+            return jsonify(error="It cannot move further."), 409
+    elif action not in ("call", "done", "cancel") or not _desk.move(db(), ticket, action):
         return jsonify(error="That ticket is already closed."), 409
     return jsonify(ok=True)
+
+
+@app.get("/api/queue/slip/<int:number>")
+@desk_staff
+def queue_slip(number):
+    ticket = _desk.slip(db(), number)
+    if not ticket:
+        return jsonify(error="No such ticket today."), 404
+    return Response(_desk.slip_html(ticket, _facility.load(), request.args.get("width", 80, type=int)),
+                    mimetype="text/html")
 
 
 def _monthly():

@@ -58,3 +58,4 @@ Every Shone change is listed here and in the git history of this branch.
 | Patient card with QR code, waiting queue and waiting-room screen | `portal/desk.py`, `static/desk.html` | Tried in a test browser with a made-up patient. Not yet against real OpenMRS, a card printer or a scanner |
 | Monthly tally of visits and diagnoses by age and sex, spreadsheet download | `portal/desk.py` | Queries run on a small made-up database; not the Ministry's official form; not yet run on real records |
 | Type a date in the Ethiopian calendar | `guide.js` | Tried on the registration birth date field on a stand-in |
+| Doctor queue can be reordered; numbered slip prints on a thermal printer (58 or 80 mm) | `portal/desk.py`, `static/desk.html` | Tried in a test browser with made-up patients; not yet printed on a real thermal printer. For printing without the print window, start Chrome with `--kiosk-printing` and make the thermal printer the default |

@@ -64,7 +64,9 @@
     </form>
     <video id="cam" muted playsinline hidden></video>
     <div class="row"><label data-t="sendTo"></label><select class="station" id="dest"></select>
-      <label><input type="checkbox" id="urgent"> <span data-t="urgent"></span></label></div>
+      <label><input type="checkbox" id="urgent"> <span data-t="urgent"></span></label>
+      <label><input type="checkbox" id="auto" checked> <span data-t="autoprint"></span></label>
+      <select id="paper" aria-label="Paper width"><option value="80">80 mm</option><option value="58">58 mm</option></select></div>
     <div id="found"></div>
   </section>
   <section id="queue" hidden>
@@ -85,6 +87,7 @@
     <div id="out"></div>
   </section>
 </main>
+<iframe id="printer" title="slip" style="position:fixed;width:1px;height:1px;border:0;left:-9px"></iframe>
 <script>
 (function () {
   var API = "api/", lang = "en";
@@ -94,14 +97,14 @@
       find: "Find", scan: "Scan card", search: "Name or card number, or scan the card", sendTo: "Send to", urgent: "Urgent",
       card: "Print card", add: "Add to queue", none: "No patient found.", next: "Call next", call: "Call", done: "Done", cancel: "Remove",
       empty: "Nobody is waiting here.", full: "Full screen", nothing: "No tickets yet today.", added: "Ticket number", show: "Show",
-      csv: "Download spreadsheet", et: "Ethiopian calendar", gc: "European calendar", visits: "Visits", diagnoses: "Diagnoses", total: "Total",
+      csv: "Download spreadsheet", autoprint: "Print slip", slip: "Print slip", up: "Move up", down: "Move down", et: "Ethiopian calendar", gc: "European calendar", visits: "Visits", diagnoses: "Diagnoses", total: "Total",
       nodata: "Nothing recorded in this month.", note: "A working tally from the records. Check it against the Ministry's current form before sending.",
       signin: "Sign in to the hospital system first, then open this page again." },
     am: { title: "መቀበያ", patient: "ታካሚ", queue: "ወረፋ", board: "የመጠበቂያ ማሳያ", report: "ወርሃዊ ሪፖርት", back: "ተመለስ",
       find: "ፈልግ", scan: "ካርድ ቃኝ", search: "ስም ወይም የካርድ ቁጥር", sendTo: "ወደ", urgent: "አስቸኳይ",
       card: "ካርድ አትም", add: "ወረፋ አስይዝ", none: "ታካሚ አልተገኘም።", next: "ቀጣይ ጥራ", call: "ጥራ", done: "ተጠናቋል", cancel: "አስወግድ",
       empty: "እዚህ የሚጠብቅ የለም።", full: "ሙሉ ማሳያ", nothing: "ዛሬ ወረፋ የለም።", added: "የወረፋ ቁጥር", show: "አሳይ",
-      csv: "ሰንጠረዥ አውርድ", et: "የኢትዮጵያ ዘመን አቆጣጠር", gc: "የአውሮፓ ዘመን አቆጣጠር", visits: "ጉብኝቶች", diagnoses: "ምርመራ ውጤቶች", total: "ድምር",
+      csv: "ሰንጠረዥ አውርድ", autoprint: "ትኬት አትም", slip: "ትኬት አትም", up: "ወደ ላይ", down: "ወደ ታች", et: "የኢትዮጵያ ዘመን አቆጣጠር", gc: "የአውሮፓ ዘመን አቆጣጠር", visits: "ጉብኝቶች", diagnoses: "ምርመራ ውጤቶች", total: "ድምር",
       nodata: "በዚህ ወር የተመዘገበ የለም።", note: "ከመዝገቡ የተቆጠረ ማጠቃለያ ነው። ከመላክዎ በፊት ከሚኒስቴሩ ቅጽ ጋር ያመሳክሩ።",
       signin: "መጀመሪያ ወደ ሆስፒታሉ ሲስተም ይግቡ።" } };
   var ET = ["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
@@ -119,6 +122,7 @@
   }
   function fail(e) { say(e.message, true); }
 
+  function printSlip(number) { $("printer").src = API + "queue/slip/" + number + "?width=" + $("paper").value + "&at=" + Date.now(); }
   function search() {
     var q = $("q").value.trim();
     if (q.length < 2) { return; }
@@ -134,7 +138,7 @@
           "<a class='btn' target='_blank' rel='noopener' href='" + API + "desk/card/" + encodeURIComponent(p.uuid) + ".pdf'>" + esc(t("card")) + "</a><button type='button' class='go'>" + esc(t("add")) + "</button>";
         row.querySelector("button").onclick = function () {
           call(API + "queue", { station: $("dest").value, patient_uuid: p.uuid, identifier: id, name: p.person.display, urgent: $("urgent").checked })
-            .then(function (r) { say(t("added") + " " + r.number + " · " + $("dest").value); $("urgent").checked = false; }).catch(fail);
+            .then(function (r) { say(t("added") + " " + r.number + " · " + $("dest").value); $("urgent").checked = false; if ($("auto").checked) { printSlip(r.number); } }).catch(fail);
         };
         $("found").appendChild(row);
       });
@@ -148,8 +152,8 @@
         var row = document.createElement("div");
         row.className = "item" + (k.status === "called" ? " called" : "");
         row.innerHTML = "<span class='num'>" + k.number + "</span><div class='who'><b>" + esc(k.name) + "</b><div class='muted'>" + esc(k.identifier) + (k.urgent ? " · " + esc(t("urgent")) : "") + "</div></div>" +
-          ["call", "done", "cancel"].map(function (a) { return "<button type='button' data-a='" + a + "'>" + esc(t(a)) + "</button>"; }).join("");
-        Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) { b.onclick = function () { move(k.id, b.getAttribute("data-a")); }; });
+          (k.status === "waiting" ? ["up", "down", "call", "done", "cancel", "slip"] : ["call", "done", "cancel", "slip"]).map(function (a) { return "<button type='button' data-a='" + a + "'>" + esc(t(a)) + "</button>"; }).join("");
+        Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) { b.onclick = function () { var a = b.getAttribute("data-a"); if (a === "slip") { printSlip(k.number); } else { move(k.id, a); } }; });
         $("list").appendChild(row);
       });
       return d.tickets;
@@ -216,6 +220,9 @@
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (n) { n.textContent = t(n.getAttribute("data-t")); });
   $("q").placeholder = t("search");
+  try { $("paper").value = localStorage.getItem("shonePaper") || "80"; $("auto").checked = localStorage.getItem("shoneAutoPrint") !== "0"; } catch (e) { }
+  $("paper").onchange = function () { try { localStorage.setItem("shonePaper", $("paper").value); } catch (e) { } };
+  $("auto").onchange = function () { try { localStorage.setItem("shoneAutoPrint", $("auto").checked ? "1" : "0"); } catch (e) { } };
   $("find").onsubmit = function (e) { e.preventDefault(); search(); };
   $("rep").onsubmit = function (e) { e.preventDefault(); report(); };
   $("cal").onchange = months;

@@ -19,8 +19,15 @@ AGE_GROUPS = ["under 5", "5-14", "15-29", "30-64", "65+", "unknown"]
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, number INTEGER,
   station TEXT, patient_uuid TEXT, identifier TEXT, name TEXT, urgent INTEGER DEFAULT 0,
-  status TEXT DEFAULT 'waiting', created_at REAL, created_by TEXT, called_at REAL, done_at REAL);
+  status TEXT DEFAULT 'waiting', created_at REAL, created_by TEXT, called_at REAL, done_at REAL, pos REAL);
 """
+
+
+def prepare(conn):
+    conn.executescript(SCHEMA)
+    if "pos" not in [r[1] for r in conn.execute("PRAGMA table_info(queue)")]:
+        conn.execute("ALTER TABLE queue ADD COLUMN pos REAL")
+        conn.commit()
 
 
 def today():
@@ -42,9 +49,9 @@ def add_ticket(conn, station, uuid, identifier, name, urgent, user):
         conn.rollback()
         raise ValueError(f"Already in this queue with number {held[0]}.")
     number = conn.execute("SELECT COALESCE(MAX(number),0)+1 FROM queue WHERE day=?", (day,)).fetchone()[0]
-    conn.execute("INSERT INTO queue(day,number,station,patient_uuid,identifier,name,urgent,created_at,created_by) "
-                 "VALUES(?,?,?,?,?,?,?,?,?)",
-                 (day, number, station, uuid, identifier[:50], name[:120], int(bool(urgent)), time.time(), user))
+    conn.execute("INSERT INTO queue(day,number,station,patient_uuid,identifier,name,urgent,created_at,created_by,pos) "
+                 "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                 (day, number, station, uuid, identifier[:50], name[:120], int(bool(urgent)), time.time(), user, number))
     conn.commit()
     return number
 
@@ -55,7 +62,7 @@ def tickets(conn, station=None):
     if station:
         sql += " AND station=?"
         args.append(station)
-    sql += " ORDER BY status='called' DESC, urgent DESC, number"
+    sql += " ORDER BY status='called' DESC, urgent DESC, COALESCE(pos,number), number"
     return [dict(r) for r in conn.execute(sql, args)]
 
 
@@ -75,6 +82,53 @@ def move(conn, ticket, action):
                        (status, time.time(), ticket))
     conn.commit()
     return cur.rowcount == 1
+
+
+def reorder(conn, ticket, direction):
+    """Swap a waiting ticket with the one before or after it. Urgent patients stay ahead."""
+    conn.execute("BEGIN IMMEDIATE")
+    row = conn.execute("SELECT station, urgent FROM queue WHERE id=? AND day=? AND status='waiting'",
+                       (ticket, today())).fetchone()
+    line = [r for r in tickets(conn, row[0]) if r["status"] == "waiting" and r["urgent"] == row[1]] if row else []
+    ids = [r["id"] for r in line]
+    i = ids.index(ticket) if ticket in ids else -1
+    j = i + (-1 if direction == "up" else 1)
+    if i < 0 or not 0 <= j < len(line):
+        conn.rollback()
+        return False
+    a, b = line[i], line[j]
+    for who, pos in ((a, b["pos"] or b["number"]), (b, a["pos"] or a["number"])):
+        conn.execute("UPDATE queue SET pos=? WHERE id=?", (pos, who["id"]))
+    conn.commit()
+    return True
+
+
+def slip(conn, number):
+    """Today's ticket by number, with how many are waiting before it at the same place."""
+    row = conn.execute("SELECT * FROM queue WHERE day=? AND number=?", (today(), number)).fetchone()
+    if not row:
+        return None
+    ids = [r["id"] for r in tickets(conn, row["station"]) if r["status"] == "waiting"]
+    return {**dict(row), "ahead": ids.index(row["id"]) if row["id"] in ids else 0}
+
+
+def slip_html(t, facility, width):
+    """A page sized for a thermal roll; the browser prints it through the printer's own driver."""
+    from html import escape
+    e = lambda v: escape(str(v or ""))
+    when = dt.datetime.fromtimestamp(t["created_at"], dt.timezone.utc) + dt.timedelta(hours=3)
+    width = 58 if width == 58 else 80
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ticket {e(t['number'])}</title>
+<style>@page{{size:{width}mm auto;margin:0}}body{{width:{width - 8}mm;margin:0 auto;padding:3mm 0 8mm;color:#000;background:#fff;
+font:12px/1.4 Arial,"Noto Sans Ethiopic",sans-serif;text-align:center}}h1{{font-size:14px;margin:0}}.n{{font-size:54px;font-weight:700;line-height:1.1}}
+.s{{font-size:18px;font-weight:700}}hr{{border:0;border-top:1px dashed #000}}.u{{border:2px solid #000;font-weight:700}}</style></head><body>
+<h1>{e(facility.get('name'))}</h1><div>{e(facility.get('name_am'))}</div><hr>
+<div>Queue number / የወረፋ ቁጥር</div><div class="n">{e(t['number'])}</div><div class="s">{e(t['station'])}</div>
+{'<div class="u">URGENT / አስቸኳይ</div>' if t['urgent'] else ''}<hr>
+<div><b>{e(t['name'])}</b></div><div>{e(t['identifier'])}</div>
+<div>Waiting before you / ከእርስዎ በፊት: <b>{e(t['ahead'])}</b></div>
+<div>{when.strftime('%d/%m/%Y %H:%M')}</div><hr><div>Please wait until your number is called.<br>ቁጥርዎ እስኪጠራ ይጠብቁ።</div>
+<script>onload=function(){{print()}}</script></body></html>"""
 
 
 # ------------------------------------------------------------ patient card
