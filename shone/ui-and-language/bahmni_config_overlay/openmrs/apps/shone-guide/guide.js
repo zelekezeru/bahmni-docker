@@ -55,7 +55,120 @@
     var names = (lang === "am" || lang === "ti") ? ET_MONTHS : ET_MONTHS_LATIN;
     return names[e.month - 1] + " " + e.day + ", " + e.year;
   }
+  function fromEthiopian(y, m, d) {
+    var jdn = (1723856 + 365) + 365 * (y - 1) + Math.floor(y / 4) + 30 * m + d - 31;
+    var a = jdn + 32044, b = Math.floor((4 * a + 3) / 146097), c = a - Math.floor(146097 * b / 4),
+      dd = Math.floor((4 * c + 3) / 1461), e = c - Math.floor(1461 * dd / 4), mm = Math.floor((5 * e + 2) / 153);
+    return new Date(100 * b + dd - 4800 + Math.floor(mm / 10), mm + 3 - 12 * Math.floor(mm / 10) - 1, e - Math.floor((153 * mm + 2) / 5) + 1);
+  }
   window.ShoneEthiopianDate = toEthiopian;
+  window.ShoneGregorianDate = fromEthiopian;
+
+  /* ---------- calendar switch: show the Ethiopian date beside every date on the screen ---------- */
+  var MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  var DATE_RE = /\b(\d{1,2})[ \-](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[ \-,]+(\d{4}|\d{2})\b|\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g;
+  function calendar() { return store("shoneCalendar") || facility.calendar || "et"; }
+  function parseDate(m) {
+    if (m[2]) { var y = +m[3]; if (y < 100) { y += 2000; } return new Date(y, MON[m[2].toLowerCase().slice(0, 3)], +m[1]); }
+    if (m[4]) { return new Date(+m[4], +m[5] - 1, +m[6]); }
+    return new Date(+m[9], +m[8] - 1, +m[7]);  // Bahmni shows dd/mm/yyyy
+  }
+  function etShort(d) {
+    var e = toEthiopian(d);
+    return e.day + " " + ((lang === "am" || lang === "ti") ? ET_MONTHS : ET_MONTHS_LATIN)[e.month - 1] + " " + e.year;
+  }
+  var annotating = false;
+  function annotate(root) {
+    if (annotating || calendar() !== "et") { return; }
+    annotating = true;
+    try {
+      var walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (n) {
+          var p = n.parentNode;
+          if (!p || !n.nodeValue || n.nodeValue.length > 400 || !/\d/.test(n.nodeValue)) { return NodeFilter.FILTER_REJECT; }
+          if (/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/.test(p.nodeName) || p.isContentEditable) { return NodeFilter.FILTER_REJECT; }
+          if (p.closest && p.closest(".shg-panel,.shg-modal,.shg-et,[contenteditable]")) { return NodeFilter.FILTER_REJECT; }
+          var next = n.nextSibling;  // already has its Ethiopian date
+          if (next && next.nodeType === 1 && next.classList.contains("shg-et")) { return NodeFilter.FILTER_REJECT; }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var nodes = [];
+      while (walker.nextNode()) { nodes.push(walker.currentNode); }
+      nodes.forEach(function (n) {
+        DATE_RE.lastIndex = 0;
+        var text = n.nodeValue, m, last = 0, parts = [], found = false;
+        while ((m = DATE_RE.exec(text))) {
+          var d = parseDate(m);
+          if (isNaN(d.getTime()) || d.getFullYear() < 1900 || d.getFullYear() > 2100) { continue; }
+          found = true;
+          parts.push(document.createTextNode(text.slice(last, m.index + m[0].length)));
+          var tag = document.createElement("span");
+          tag.className = "shg-et";
+          tag.textContent = " (" + etShort(d) + ")";
+          parts.push(tag);
+          last = m.index + m[0].length;
+        }
+        if (!found) { return; }
+        parts.push(document.createTextNode(text.slice(last)));
+        var p = n.parentNode;
+        parts.forEach(function (x) { p.insertBefore(x, n); });
+        p.removeChild(n);
+      });
+    } finally { annotating = false; }
+  }
+  function clearAnnotations() {
+    Array.prototype.forEach.call(document.querySelectorAll(".shg-et"), function (e) { e.parentNode && e.parentNode.removeChild(e); });
+  }
+  var annotateTimer;
+  function watchDates() {
+    annotate(document.body);
+    new MutationObserver(function () { clearTimeout(annotateTimer); annotateTimer = setTimeout(function () { annotate(document.body); }, 400); })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  function setCalendar(c) {
+    store("shoneCalendar", c);
+    clearAnnotations();
+    if (c === "et") { annotate(document.body); }
+    if (calChip) { calChip.textContent = c === "et" ? "ዓ.ም" : "G.C."; calChip.title = t("UI_CAL_TITLE") + ": " + t(c === "et" ? "UI_CAL_ET" : "UI_CAL_GC"); }
+  }
+  var calChip;
+  function buildCalendarChip() {
+    calChip = el("button", "shg-cal");
+    calChip.type = "button";
+    calChip.onclick = function () { setCalendar(calendar() === "et" ? "gc" : "et"); if (panel && panel.classList.contains("open")) { render(); } };
+    document.body.appendChild(calChip);
+    setCalendar(calendar());
+  }
+  function calendarHtml() {
+    var c = calendar();
+    var months = ((lang === "am" || lang === "ti") ? ET_MONTHS : ET_MONTHS_LATIN).map(function (n, i) { return "<option value='" + (i + 1) + "'>" + esc(n) + "</option>"; }).join("");
+    var e = toEthiopian(new Date());
+    return "<h3>" + esc(t("UI_CAL_TITLE")) + "</h3><div class='shg-row shg-seg'>" +
+      "<button type='button' class='shg-btn " + (c === "et" ? "" : "ghost") + "' data-cal='et'>" + esc(t("UI_CAL_ET")) + "</button>" +
+      "<button type='button' class='shg-btn " + (c === "gc" ? "" : "ghost") + "' data-cal='gc'>" + esc(t("UI_CAL_GC")) + "</button></div>" +
+      "<p class='shg-muted'>" + esc(t("UI_CAL_HELP")) + "</p>" +
+      "<details class='shg-conv'><summary>" + esc(t("UI_CAL_CONVERT")) + "</summary><p class='shg-muted'>" + esc(t("UI_CAL_ET_TO_GC")) + "</p>" +
+      "<div class='shg-row'><input type='number' min='1' max='30' value='" + e.day + "' data-et='d' aria-label='" + esc(t("UI_CAL_DAY")) + "' style='width:70px'>" +
+      "<select data-et='m' aria-label='" + esc(t("UI_CAL_MONTH")) + "'>" + months + "</select>" +
+      "<input type='number' min='1900' max='2100' value='" + e.year + "' data-et='y' aria-label='" + esc(t("UI_CAL_YEAR")) + "' style='width:90px'></div>" +
+      "<div class='shg-next'><b>" + esc(t("UI_CAL_GC")) + "</b><span data-et='out'></span></div></details>";
+  }
+  function wireCalendar(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-cal]"), function (b) {
+      b.onclick = function () { setCalendar(b.getAttribute("data-cal")); render(); };
+    });
+    var d = root.querySelector("[data-et=d]"), m = root.querySelector("[data-et=m]"), y = root.querySelector("[data-et=y]"), out = root.querySelector("[data-et=out]");
+    if (!d) { return; }
+    m.value = String(toEthiopian(new Date()).month);
+    function show() {
+      var g = fromEthiopian(+y.value, +m.value, +d.value);
+      var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+      out.textContent = isNaN(g.getTime()) ? "—" : pad(g.getDate()) + "/" + pad(g.getMonth() + 1) + "/" + g.getFullYear() + "  ·  " + g.toDateString();
+    }
+    d.oninput = m.onchange = y.oninput = show;
+    show();
+  }
 
   /* ---------- which screen ---------- */
   function findScreen() {
@@ -114,6 +227,7 @@
     html += "<div class='shg-body'>";
     html += current ? stepsHtml(current) : "<p>" + esc(t("UI_TOUR_HELP")) + "</p>";
     html += "<div class='shg-patient'></div><div class='shg-stock'></div>";
+    html += calendarHtml();
     html += "<div class='shg-ask'><input type='search' placeholder='" + esc(t("UI_ASK")) + "'><div class='shg-answers'></div></div>";
     html += "<div class='shg-links'>" +
       "<a class='shg-btn' href='" + BASE + "/apps/shone-guide/hub.html'>" + esc(t("UI_TRAINING_HUB")) + "</a>" +
@@ -135,6 +249,7 @@
     input.oninput = function () { answer(input.value, panel.querySelector(".shg-answers")); };
     renderPatient(panel.querySelector(".shg-patient"));
     renderStock(panel.querySelector(".shg-stock"));
+    wireCalendar(panel);
   }
 
   /* ---------- billing link and low stock ---------- */
@@ -322,6 +437,8 @@
       if (r[2]) { facility = r[2]; }
       if (!content) { return; }
       build();
+      buildCalendarChip();
+      watchDates();
       var signedIn = !/#\/login/.test(location.hash);
       if (!signedIn) { return; }
       getJSON(PORTAL + "/me").then(function (m) {

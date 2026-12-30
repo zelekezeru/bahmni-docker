@@ -45,3 +45,4 @@ Every Shone change is listed here and in the git history of this branch.
 | 2026-12-30 | shone/finance/setup_odoo.py, roles-and-access/setup_access.py | Odoo company and roles setup read the facility file (name, address, logo, fiscal year, departments) | Same |
 | 2026-12-30 | shone/ui-and-language/guide_source.py, shone-guide/* | Guide, tour, hub and portal link use the facility name; departments from the facility's file; photo step in registration lessons; staff photo in the ? panel | Same |
 | 2026-12-30 | shone/portal/patch_registration_config.py | Patient photo box on (camera or upload) | Patient photos |
+| 2026-12-30 | shone/ui-and-language/bahmni_config_overlay/openmrs/apps/shone-guide/guide.js, guide.css, guide_source.py | Ethiopian/Gregorian calendar switch: Ethiopian date beside every date on screen, Ethiopian→Gregorian converter, per-user choice, facility default | Staff think in Ethiopian dates; stored data stays Gregorian |

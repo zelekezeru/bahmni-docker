@@ -62,3 +62,14 @@ language dictionary before staff rely on them. Every file holds every word, so n
 * `guide.js` adds a round **?** button to every Bahmni screen (also Appointments and OpenELIS). It shows what to do on this screen, the next step for the user's role, an ask box that searches all guide text, today's Ethiopian date, the training hub, the tour, the user's own profile, and on patient screens the missing-details button and the record download. Keyboard: F1 or Shift+?.
 * `hub.html` is the training hub: patient journey, the user's roles first, lessons per screen, all roles, departments and who works there. It follows the chosen language.
 * The guide's words can be translated into any language in the portal (screen "shone-guide").
+
+## Ethiopian and Gregorian calendar
+* A small round switch next to the ? button (ዓ.ም / G.C.) and a Calendar section in the ? panel.
+* **Ethiopian (ዓ.ም):** every date shown on any Bahmni screen also shows its Ethiopian date, for example
+  "30 Dec 2026 (21 ታኅሣሥ 2019)", in Amharic or Latin month names. Dates typed later or loaded later are marked too.
+* **Gregorian (G.C.):** dates look exactly as Bahmni shows them.
+* Each person's choice is remembered on their computer; the facility's default is `calendar` in facility.json (`et` or `gc`).
+* The ? panel has a converter: type an Ethiopian day, month and year to get the Gregorian date for Bahmni's date boxes.
+* Date boxes themselves, saved data and reports stay Gregorian, so nothing stored in Bahmni changes.
+* Conversion checked both ways for every day from 2015 to 2035 (Ethiopian leap years and Pagume included).
+

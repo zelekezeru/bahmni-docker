@@ -83,6 +83,7 @@ def main():
     data.setdefault("timezone", "Africa/Addis_Ababa")
     data.setdefault("fiscal_year_end", "07-07")
     data.setdefault("default_language", "am")
+    data.setdefault("calendar", "et")  # et = show Ethiopian dates beside Gregorian ones; gc = Gregorian only
     data["departments_file"] = "departments.csv"
     data["updated_at"] = time.strftime("%Y-%m-%d %H:%M")
 

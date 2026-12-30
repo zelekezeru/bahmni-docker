@@ -15,5 +15,6 @@
   "timezone": "Africa/Addis_Ababa",
   "fiscal_year_end": "07-07",
   "default_language": "am",
-  "departments_file": "departments.csv"
+  "departments_file": "departments.csv",
+  "calendar": "et"
 }
