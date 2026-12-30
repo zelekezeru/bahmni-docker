@@ -77,6 +77,11 @@
   .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 14px;max-height:190px;overflow:auto;margin:8px 0}
   .checks label{display:flex;gap:8px;align-items:center;font-size:13px}
   #acctDlg{max-width:720px}
+  @media (max-width:760px){#tab-avail thead{display:none}
+    #tab-avail table,#tab-avail tbody,#tab-avail tr,#tab-avail td{display:block;width:auto}
+    #tab-avail tr{border-bottom:1px solid var(--line);padding:10px 12px} #tab-avail td{border:0;padding:2px 0} #tab-avail td:empty{display:none}
+    #tab-avail .acts{white-space:normal;text-align:left;padding-top:8px}}
+  #aStockRow{flex-wrap:nowrap;align-items:flex-start}
   @media (max-width:760px){#tab-bin thead{display:none} #tab-bin table,#tab-bin tbody,#tab-bin tr,#tab-bin td{display:block;width:auto}
     #tab-bin tr{border-bottom:1px solid var(--line);padding:10px 12px} #tab-bin td{border:0;padding:2px 0} #tab-bin .acts{text-align:left;padding-top:8px}}
   .acts{white-space:nowrap;text-align:right} .acts .btn{padding:6px 10px;font-size:13px;margin-left:4px}
@@ -126,6 +131,7 @@
   <button data-tab="dict" class="on" data-t="dict">Language dictionary</button>
   <button data-tab="users" class="hide" data-t="users">Users</button>
   <button data-tab="bin" class="hide" data-t="bin">Recycle bin</button>
+  <button data-tab="avail" class="hide" data-t="avail">Availability</button>
   <button data-tab="reports" data-t="reports">Staff reports</button>
   <button data-tab="finance" data-t="finance">Finance and stock</button>
   <button data-tab="prices" data-t="prices">Prices</button>
@@ -175,6 +181,32 @@
     <div class="row"><input type="search" id="bq" data-tp="binSearch"><button class="btn ghost" id="bReload" data-t="refresh">Refresh</button></div>
     <div id="bMsg"></div>
     <div style="overflow-x:auto"><table><thead><tr><th data-t="deletedWhen">Deleted</th><th data-t="what">What</th><th data-t="deletedBy">Deleted by</th><th data-t="reason">Reason</th><th data-t="device">Device</th><th></th></tr></thead><tbody id="bRows"></tbody></table></div>
+  </section>
+
+  <section id="tab-avail" class="hide">
+    <p class="muted" data-t="availHelp">Doctors cannot order what is listed here, so no patient pays for it. Take it off the list when it is back.</p>
+    <div class="row"><select id="aKind"><option value="drug" data-t="medicines">Medicines</option><option value="test" data-t="tests">Lab and radiology tests</option></select><button class="btn ghost" id="aReload" data-t="refresh">Refresh</button></div>
+    <div id="aMsg"></div>
+    <div id="aEdit">
+      <div class="row"><input type="search" id="aq" data-tp="findItem"></div>
+      <div id="aPick" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px"></div>
+      <div class="row">
+        <select id="aReason"></select>
+        <input type="text" id="aOther" class="hide" maxlength="120" data-tp="writeReason">
+        <label class="muted"><span data-t="backBy">Expected back</span> <input type="date" id="aBack"></label>
+        <button class="btn" id="aMark" data-t="markOut">Mark not available</button>
+      </div>
+    </div>
+    <h3 data-t="notAvail">Not available now</h3>
+    <div style="overflow-x:auto"><table><thead><tr><th data-t="item">Item</th><th data-t="reason">Reason</th><th data-t="backBy">Expected back</th><th data-t="who">Who</th><th></th></tr></thead><tbody id="aRows"></tbody></table></div>
+    <label class="row" id="aStockRow"><input type="checkbox" id="aStock"> <span data-t="followStock">Also block a medicine when its stock count is zero (turn on only when stock counts are kept up to date)</span></label>
+    <h3 data-t="alreadyOrdered">Already ordered: check before the patient pays</h3>
+    <div style="overflow-x:auto"><table><thead><tr><th data-t="when">When</th><th data-t="patientCol">Patient</th><th data-t="item">Item</th><th data-t="reason">Reason</th></tr></thead><tbody id="aDue"></tbody></table></div>
+    <div id="aReasonsBox" class="hide">
+      <h3 data-t="reasonList">Reasons in the drop-down</h3>
+      <div class="row"><input type="text" id="aNewReason" maxlength="120" data-tp="writeReason"><button class="btn ghost" id="aAddReason" data-t="addReason">Add reason</button></div>
+      <table><tbody id="aReasonRows"></tbody></table>
+    </div>
   </section>
 
   <section id="tab-reports" class="hide">
@@ -337,7 +369,7 @@
 (function(){
   var API = "/openmrs/shone-portal/api";
   var T = {
-    en:{deletedBy:"Deleted by",bin:"Recycle bin",binHelp:"Nothing is erased when someone deletes it. It waits here and can be put back. Only the super admin can erase it for good.",binSearch:"Search deleted items…",refresh:"Refresh",deletedWhen:"Deleted",device:"Device",restore:"Restore",erase:"Delete for good",viewOnly:"View only",noDevice:"Not captured",binEmpty:"The recycle bin is empty.",writeWhy:"Write why you are deleting it:",askRestore:"Put this back?",askErase:"Delete this for good? It can never be brought back.",k_patient:"Patient",k_visit:"Visit",k_encounter:"Encounter",k_obs:"Observation",k_order:"Order",k_program:"Program",k_allergy:"Allergy",k_condition:"Condition",k_appointment:"Appointment",k_account:"Staff account",users:"Users",searchUsers:"Search by name, user name or role…",everyone:"Everyone",st_active:"Active",st_suspended:"Suspended",st_disabled:"Disabled",st_system:"System account",addUser:"+ Add user",newUser:"Add user",editUser:"Edit user",person:"Name",username:"User name",roles:"Roles",status:"Status",givenName:"First name",familyName:"Father's name",gender:"Sex",female:"Female",male:"Male",unknown:"Not stated",departments:"Departments they may sign in to",findRole:"Find a role…",edit:"Edit",resetPw:"Reset password",suspend:"Suspend",reactivate:"Reactivate",del:"Delete",askSuspend:"Suspend {u}? They will not be able to sign in until you reactivate them.",askDelete:"Move {u} to the recycle bin? They will not be able to sign in.",askReset:"Give {u} a new temporary password? The old one stops working.",tempPassword:"Temporary password",pwHelp:"Give it to the person now. It is not shown again. Ask them to change it when they sign in.",noUsers:"No one matches.",title:"{facility} EMR Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
+    en:{avail:"Availability",availHelp:"Doctors cannot order what is listed here, so no patient pays for it. Take it off the list when it is back.",medicines:"Medicines",tests:"Lab and radiology tests",findItem:"Search by name…",pickReason:"Choose a reason",otherReason:"Other (write it)",writeReason:"Write the reason",backBy:"Expected back",markOut:"Mark not available",notAvail:"Not available now",isBack:"Available again",allAvail:"Everything is available.",followStock:"Also block a medicine when its stock count is zero (turn on only when stock counts are kept up to date)",alreadyOrdered:"Already ordered: check before the patient pays",patientCol:"Patient",nothingDue:"Nothing to check.",reasonList:"Reasons in the drop-down",addReason:"Add reason",hideIt:"Hide",showIt:"Show",noMatch:"Nothing matches.",chooseItem:"Tick at least one item.",deletedBy:"Deleted by",bin:"Recycle bin",binHelp:"Nothing is erased when someone deletes it. It waits here and can be put back. Only the super admin can erase it for good.",binSearch:"Search deleted items…",refresh:"Refresh",deletedWhen:"Deleted",device:"Device",restore:"Restore",erase:"Delete for good",viewOnly:"View only",noDevice:"Not captured",binEmpty:"The recycle bin is empty.",writeWhy:"Write why you are deleting it:",askRestore:"Put this back?",askErase:"Delete this for good? It can never be brought back.",k_patient:"Patient",k_visit:"Visit",k_encounter:"Encounter",k_obs:"Observation",k_order:"Order",k_program:"Program",k_allergy:"Allergy",k_condition:"Condition",k_appointment:"Appointment",k_account:"Staff account",users:"Users",searchUsers:"Search by name, user name or role…",everyone:"Everyone",st_active:"Active",st_suspended:"Suspended",st_disabled:"Disabled",st_system:"System account",addUser:"+ Add user",newUser:"Add user",editUser:"Edit user",person:"Name",username:"User name",roles:"Roles",status:"Status",givenName:"First name",familyName:"Father's name",gender:"Sex",female:"Female",male:"Male",unknown:"Not stated",departments:"Departments they may sign in to",findRole:"Find a role…",edit:"Edit",resetPw:"Reset password",suspend:"Suspend",reactivate:"Reactivate",del:"Delete",askSuspend:"Suspend {u}? They will not be able to sign in until you reactivate them.",askDelete:"Move {u} to the recycle bin? They will not be able to sign in.",askReset:"Give {u} a new temporary password? The old one stops working.",tempPassword:"Temporary password",pwHelp:"Give it to the person now. It is not shown again. Ask them to change it when they sign in.",noUsers:"No one matches.",title:"{facility} EMR Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
         reportHelp:"Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.",
         addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
         importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
@@ -346,7 +378,7 @@
         a_primary:"Main colour (buttons, links)",a_accent:"Highlight colour",a_background:"Page background",a_surface:"Panels and tables",a_text:"Text",a_success:"Confirm (green)",a_danger:"Warning (red)",a_dark_background:"Page background",a_dark_surface:"Panels and tables",a_dark_text:"Text",a_dark_primary:"Main colour",a_button_shape:"Button shape",a_button_style:"Button style",a_radius:"Corner roundness",a_heading_scale:"Heading size",a_heading_weight:"Heading weight",a_text_size:"Text size",a_default_mode:"Mode for everyone (each person can change it)",
         o_rounded:"Rounded",o_square:"Square",o_pill:"Pill",o_filled:"Filled",o_outline:"Outline",o_soft:"Soft",o_light:"Light",o_dark:"Dark",o_auto:"Like the device",p_ink_daisy:"Ink and daisy",p_forest:"Forest",p_highland_sky:"Highland sky",p_coffee:"Coffee",facility:"Hospital or clinic",logo:"Logo",noLogo:"No logo yet",uploadLogo:"Upload logo",logoHelp:"Shown on Bahmni's login and home pages, this portal and every PDF.",plan:"Plan",
         f_name:"Name (English)",f_name_am:"Name (Amharic)",f_short_name:"Short name",f_address:"Address",f_city:"Town or city",f_region:"Region",f_phone:"Phone",f_email:"Email",sales:"Sales performance",salesPdf:"Sales PDF",revenue:"Revenue, CBHI and stock",pricesHelp:"A price change needs two people: one proposes, another approves. Only approved changes reach the bills.",searchItems:"Search items…",allGroups:"All groups",uploadPrices:"Upload price CSV",priceListPdf:"Price list PDF",waiting:"Waiting for approval",group:"Group",item:"Item",price:"Price (ETB)",newPrice:"New price",reason:"Reason",decided:"Decided changes",propose:"Propose",approve:"Approve",reject:"Reject",billed:"Billed",bills:"Bills",patients:"Patients billed",perPatient:"Average per patient",vsPrev:"vs previous period",noPending:"Nothing is waiting.",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",serviceLine:"By service line",setting:"Outpatient and inpatient",byDoctor:"By ordering doctor",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
-    am:{deletedBy:"የሰረዘው",bin:"የተሰረዙ ቅርጫት",binHelp:"ሲሰረዝ ምንም ነገር አይጠፋም። እዚህ ይቆያል፤ መመለስም ይቻላል። ለዘለቄታው ማጥፋት የሚችለው ዋናው አስተዳዳሪ ብቻ ነው።",binSearch:"የተሰረዙትን ፈልግ…",refresh:"አድስ",deletedWhen:"የተሰረዘበት",device:"መሣሪያ",restore:"መልስ",erase:"ለዘለቄታው ሰርዝ",viewOnly:"ለማየት ብቻ",noDevice:"አልተመዘገበም",binEmpty:"ቅርጫቱ ባዶ ነው።",writeWhy:"የሚሰርዙበትን ምክንያት ይጻፉ፦",askRestore:"ይህ ይመለስ?",askErase:"ይህ ለዘለቄታው ይሰረዝ? መመለስ አይቻልም።",k_patient:"ታካሚ",k_visit:"ጉብኝት",k_encounter:"ምርመራ",k_obs:"ምልከታ",k_order:"ትዕዛዝ",k_program:"ፕሮግራም",k_allergy:"አለርጂ",k_condition:"የጤና ሁኔታ",k_appointment:"ቀጠሮ",k_account:"የሠራተኛ መለያ",users:"ተጠቃሚዎች",searchUsers:"በስም፣ በተጠቃሚ ስም ወይም በሚና ፈልግ…",everyone:"ሁሉም",st_active:"ንቁ",st_suspended:"ታግዷል",st_disabled:"ተሰናክሏል",st_system:"የሥርዓት መለያ",addUser:"+ ተጠቃሚ ጨምር",newUser:"ተጠቃሚ ጨምር",editUser:"ተጠቃሚ አስተካክል",person:"ስም",username:"የተጠቃሚ ስም",roles:"ሚናዎች",status:"ሁኔታ",givenName:"ስም",familyName:"የአባት ስም",gender:"ጾታ",female:"ሴት",male:"ወንድ",unknown:"አልተገለጸም",departments:"መግባት የሚችሉባቸው ክፍሎች",findRole:"ሚና ፈልግ…",edit:"አስተካክል",resetPw:"የይለፍ ቃል ቀይር",suspend:"አግድ",reactivate:"እገዳ አንሳ",del:"ሰርዝ",askSuspend:"{u} ይታገድ? እገዳው እስኪነሳ መግባት አይችሉም።",askDelete:"{u} ወደ መልሶ ማግኛ ቅርጫት ይግባ? መግባት አይችሉም።",askReset:"ለ{u} አዲስ ጊዜያዊ የይለፍ ቃል ይሰጥ? አሮጌው አይሠራም።",tempPassword:"ጊዜያዊ የይለፍ ቃል",pwHelp:"አሁን ለባለቤቱ ይስጡ። ዳግመኛ አይታይም። ሲገቡ እንዲቀይሩት ይንገሯቸው።",noUsers:"የሚዛመድ የለም።",title:"{facility} EMR ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
+    am:{avail:"አቅርቦት",availHelp:"እዚህ የተዘረዘረውን ሐኪም ማዘዝ አይችልም፤ ታካሚም አይከፍልበትም። ሲመለስ ከዝርዝሩ ያውጡት።",medicines:"መድኃኒቶች",tests:"የላብራቶሪና የራዲዮሎጂ ምርመራዎች",findItem:"በስም ፈልግ…",pickReason:"ምክንያት ይምረጡ",otherReason:"ሌላ (ይጻፉ)",writeReason:"ምክንያቱን ይጻፉ",backBy:"የሚመለስበት ቀን",markOut:"የለም ብለህ መዝግብ",notAvail:"አሁን የሌሉ",isBack:"ተመልሷል",allAvail:"ሁሉም አለ።",followStock:"ክምችቱ ዜሮ የሆነ መድኃኒትንም ከልክል (ክምችት በትክክል ሲመዘገብ ብቻ ያብሩ)",alreadyOrdered:"ቀድሞ የታዘዙ፦ ታካሚው ከመክፈሉ በፊት ያረጋግጡ",patientCol:"ታካሚ",nothingDue:"የሚረጋገጥ የለም።",reasonList:"በምርጫ ዝርዝር ውስጥ ያሉ ምክንያቶች",addReason:"ምክንያት ጨምር",hideIt:"ደብቅ",showIt:"አሳይ",noMatch:"የሚዛመድ የለም።",chooseItem:"ቢያንስ አንድ ይምረጡ።",deletedBy:"የሰረዘው",bin:"የተሰረዙ ቅርጫት",binHelp:"ሲሰረዝ ምንም ነገር አይጠፋም። እዚህ ይቆያል፤ መመለስም ይቻላል። ለዘለቄታው ማጥፋት የሚችለው ዋናው አስተዳዳሪ ብቻ ነው።",binSearch:"የተሰረዙትን ፈልግ…",refresh:"አድስ",deletedWhen:"የተሰረዘበት",device:"መሣሪያ",restore:"መልስ",erase:"ለዘለቄታው ሰርዝ",viewOnly:"ለማየት ብቻ",noDevice:"አልተመዘገበም",binEmpty:"ቅርጫቱ ባዶ ነው።",writeWhy:"የሚሰርዙበትን ምክንያት ይጻፉ፦",askRestore:"ይህ ይመለስ?",askErase:"ይህ ለዘለቄታው ይሰረዝ? መመለስ አይቻልም።",k_patient:"ታካሚ",k_visit:"ጉብኝት",k_encounter:"ምርመራ",k_obs:"ምልከታ",k_order:"ትዕዛዝ",k_program:"ፕሮግራም",k_allergy:"አለርጂ",k_condition:"የጤና ሁኔታ",k_appointment:"ቀጠሮ",k_account:"የሠራተኛ መለያ",users:"ተጠቃሚዎች",searchUsers:"በስም፣ በተጠቃሚ ስም ወይም በሚና ፈልግ…",everyone:"ሁሉም",st_active:"ንቁ",st_suspended:"ታግዷል",st_disabled:"ተሰናክሏል",st_system:"የሥርዓት መለያ",addUser:"+ ተጠቃሚ ጨምር",newUser:"ተጠቃሚ ጨምር",editUser:"ተጠቃሚ አስተካክል",person:"ስም",username:"የተጠቃሚ ስም",roles:"ሚናዎች",status:"ሁኔታ",givenName:"ስም",familyName:"የአባት ስም",gender:"ጾታ",female:"ሴት",male:"ወንድ",unknown:"አልተገለጸም",departments:"መግባት የሚችሉባቸው ክፍሎች",findRole:"ሚና ፈልግ…",edit:"አስተካክል",resetPw:"የይለፍ ቃል ቀይር",suspend:"አግድ",reactivate:"እገዳ አንሳ",del:"ሰርዝ",askSuspend:"{u} ይታገድ? እገዳው እስኪነሳ መግባት አይችሉም።",askDelete:"{u} ወደ መልሶ ማግኛ ቅርጫት ይግባ? መግባት አይችሉም።",askReset:"ለ{u} አዲስ ጊዜያዊ የይለፍ ቃል ይሰጥ? አሮጌው አይሠራም።",tempPassword:"ጊዜያዊ የይለፍ ቃል",pwHelp:"አሁን ለባለቤቱ ይስጡ። ዳግመኛ አይታይም። ሲገቡ እንዲቀይሩት ይንገሯቸው።",noUsers:"የሚዛመድ የለም።",title:"{facility} EMR ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
         reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
         addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
         importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",
@@ -380,10 +412,11 @@
   // Tabs
   document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
     document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x === b); });
-    ["dict","users","bin","reports","finance","prices","settings","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
+    ["dict","users","bin","avail","reports","finance","prices","settings","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
     if (b.dataset.tab === "history") loadHistory();
     if (b.dataset.tab === "users") loadUsers();
     if (b.dataset.tab === "bin") loadBin();
+    if (b.dataset.tab === "avail") loadAvail();
     if (b.dataset.tab === "reports" && !document.getElementById("rTable").innerHTML) runReport();
     if (b.dataset.tab === "finance" && !document.getElementById("fCards").innerHTML) { runSales(); runFinance(); }
     if (b.dataset.tab === "prices" && !document.getElementById("pRows").innerHTML) loadPrices();
@@ -803,6 +836,69 @@
       .catch(function(e){ msg("bMsg", e, true); b.disabled = false; });
   };
 
+  // ---------------- availability
+  var AV = {items:[], reasons:{test:[],drug:[]}, rights:{}}, aTimer;
+  function loadAvail(){
+    return api("/availability").then(function(d){
+      AV = d;
+      if (!d.rights[aKind.value] && (d.rights.drug || d.rights.test)) aKind.value = d.rights.drug ? "drug" : "test";
+      msg("aMsg", d.note, true); drawAvail(); findItems();
+      if (d.rights.check) api("/availability/affected").then(function(x){
+        aDue.innerHTML = x.rows.map(function(r){ return "<tr><td class='muted'>"+esc(r.at)+"</td><td>"+esc((r.patient||"")+" "+(r.card||""))+"</td><td>"+esc(r.item)+"</td><td>"+esc(r.reason)+"</td></tr>"; }).join("") ||
+          "<tr><td colspan='4' class='muted'>"+esc(t("nothingDue"))+"</td></tr>";
+      }).catch(function(e){ msg("aMsg", e, true); });
+    }).catch(function(e){ msg("aMsg", e, true); });
+  }
+  function drawAvail(){
+    var kind = aKind.value, may = !!AV.rights[kind], was = aReason.value;
+    aEdit.classList.toggle("hide", !may);
+    aStockRow.classList.toggle("hide", !(AV.rights.drug && kind === "drug"));
+    aStock.checked = !!AV.follow_stock;
+    aReason.innerHTML = "<option value=''>"+esc(t("pickReason"))+"</option>" + AV.reasons[kind].filter(function(r){ return r.active; })
+      .map(function(r){ return "<option>"+esc(r.text)+"</option>"; }).join("") + "<option value='__other'>"+esc(t("otherReason"))+"</option>";
+    aReason.value = was; if (aReason.selectedIndex < 0) aReason.value = "";
+    aRows.innerHTML = AV.items.filter(function(r){ return r.kind === kind; }).map(function(r){
+      return "<tr><td>"+esc(r.name)+"</td><td>"+esc(r.reason)+"</td><td>"+esc(r.expected)+"</td><td class='muted'>"+esc(r.by_user)+(r.ts ? "<br>"+new Date(r.ts*1000).toLocaleString() : "")+
+        "</td><td class='acts'>"+(may && !r.auto ? "<button type='button' class='btn green' data-back='"+esc(r.uuid)+"'>"+esc(t("isBack"))+"</button>" : "")+"</td></tr>";
+    }).join("") || "<tr><td colspan='5' class='muted'>"+esc(t("allAvail"))+"</td></tr>";
+    aReasonsBox.classList.toggle("hide", !AV.manage_reasons);
+    aReasonRows.innerHTML = AV.reasons[kind].map(function(r){
+      return "<tr><td"+(r.active ? "" : " class='muted'")+">"+esc(r.text)+"</td><td class='acts'><button type='button' class='btn ghost' data-rename='"+r.id+"'>"+esc(t("edit"))+"</button> "+
+        "<button type='button' class='btn ghost' data-toggle='"+r.id+"' data-on='"+(r.active ? 0 : 1)+"'>"+esc(t(r.active ? "hideIt" : "showIt"))+"</button></td></tr>";
+    }).join("");
+  }
+  function findItems(){
+    if (!AV.rights[aKind.value]) return;
+    var picked = {}; aPick.querySelectorAll("input:checked").forEach(function(x){ picked[x.value] = x.parentNode.innerHTML; });
+    api("/availability/catalog?kind="+aKind.value+"&q="+encodeURIComponent(aq.value)).then(function(d){
+      var seen = {};
+      var html = d.items.map(function(i){ seen[i.uuid] = 1; return "<label style='display:block;padding:4px 0'><input type='checkbox' value='"+esc(i.uuid)+"'"+(picked[i.uuid] ? " checked" : "")+"> "+esc(i.name)+(i.blocked ? " <span class='muted'>("+esc(t("notAvail"))+")</span>" : "")+"</label>"; }).join("");
+      var keep = Object.keys(picked).filter(function(u){ return !seen[u]; }).map(function(u){ return "<label style='display:block;padding:4px 0'>"+picked[u].replace("<input ", "<input checked ")+"</label>"; }).join("");
+      aPick.innerHTML = keep + html || "<span class='muted'>"+esc(t("noMatch"))+"</span>";
+    }).catch(function(e){ msg("aMsg", e, true); });
+  }
+  function avSend(path, body){ return api(path, {method:"POST", json:body}).then(function(){ return loadAvail().then(function(){ msg("aMsg", t("saved")); }); }).catch(function(e){ msg("aMsg", e, true); }); }
+  aKind.onchange = function(){ aPick.innerHTML = ""; aq.value = ""; drawAvail(); findItems(); };
+  aReload.onclick = loadAvail;
+  aq.oninput = function(){ clearTimeout(aTimer); aTimer = setTimeout(findItems, 300); };
+  aReason.onchange = function(){ aOther.classList.toggle("hide", aReason.value !== "__other"); };
+  aMark.onclick = function(){
+    var ids = Array.prototype.map.call(aPick.querySelectorAll("input:checked"), function(x){ return x.value; });
+    var why = aReason.value === "__other" ? aOther.value.trim() : aReason.value;
+    if (!ids.length) return msg("aMsg", t("chooseItem"), true);
+    if (why.length < 3) return msg("aMsg", t("pickReason"), true);
+    aPick.innerHTML = ""; aOther.value = ""; aReason.value = ""; aOther.classList.add("hide");
+    avSend("/availability", {kind:aKind.value, uuids:ids, reason:why, expected:aBack.value});
+  };
+  aRows.onclick = function(ev){ var b = ev.target.closest("[data-back]"); if (b) avSend("/availability/clear", {kind:aKind.value, uuids:[b.dataset.back]}); };
+  aStock.onchange = function(){ avSend("/availability/follow-stock", {on:aStock.checked}); };
+  aAddReason.onclick = function(){ var v = aNewReason.value.trim(); if (v){ aNewReason.value = ""; avSend("/availability/reasons", {kind:aKind.value, text:v}); } };
+  aReasonRows.onclick = function(ev){
+    var b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.rename){ var text = prompt(t("writeReason"), b.closest("tr").cells[0].textContent); if (text) avSend("/availability/reasons/"+b.dataset.rename, {text:text}); }
+    else avSend("/availability/reasons/"+b.dataset.toggle, {active: b.dataset.on === "1"});
+  };
+
   // ---------------- history
   function loadHistory(){
     api("/history").then(function(d){
@@ -824,6 +920,8 @@
     pstate.me = me.username;
     if (me.can_manage_users) document.querySelector("[data-tab=users]").classList.remove("hide");
     if (me.can_see_bin) document.querySelector("[data-tab=bin]").classList.remove("hide");
+    var canAvail = !!(me.availability && me.availability.check);
+    if (canAvail) document.querySelector("[data-tab=avail]").classList.remove("hide");
     if (!me.is_admin) document.querySelector("[data-tab=settings]").classList.add("hide");
     var feats = me.features || [];
     [["dict","dictionary"],["reports","staff_reports"],["finance","finance"],["prices","prices"]].forEach(function(x){
@@ -834,19 +932,22 @@
     if (!me.is_admin){
       document.querySelector("[data-tab=dict]").classList.add("hide"); document.querySelector("[data-tab=history]").classList.add("hide");
       document.getElementById("tab-dict").classList.add("hide");
-      if (me.can_manage_users){ document.querySelector("[data-tab=users]").click(); }
+      if (canAvail){ document.querySelector("[data-tab=avail]").click(); }
+      else if (me.can_manage_users){ document.querySelector("[data-tab=users]").click(); }
       else if (me.can_see_bin){ document.querySelector("[data-tab=bin]").click(); }
       else if (canReports){ document.querySelector("[data-tab=reports]").click(); }
       else if (canFinance){ document.querySelector("[data-tab=finance]").click(); }
       else if (canPrices){ document.querySelector("[data-tab=prices]").click(); }
-      if (!me.can_manage_users && !me.can_see_bin && !canReports && !canFinance && !canPrices) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
+      if (!canAvail && !me.can_manage_users && !me.can_see_bin && !canReports && !canFinance && !canPrices) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
       return;
     }
+    if (location.hash === "#availability" && feats.indexOf("dictionary") < 0) { document.querySelector("[data-tab=avail]").click(); return; }
     if (feats.indexOf("dictionary") < 0) {
       var first = Array.prototype.filter.call(document.querySelectorAll("nav button"), function(b){ return !b.classList.contains("hide"); })[0];
       document.getElementById("tab-dict").classList.add("hide"); if (first) first.click(); return;
     }
     loadLangs().then(loadRows);
+    if (location.hash === "#availability") document.querySelector("[data-tab=avail]").click();
   }).catch(function(e){
     var d = document.getElementById("denied"); d.textContent = e; d.classList.remove("hide");
     document.getElementById("tab-dict").classList.add("hide");

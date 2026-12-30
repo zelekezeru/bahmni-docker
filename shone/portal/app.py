@@ -444,6 +444,154 @@ def recycle_erase(recycle, users, om, kind, uuid):
     return {"ok": True}
 
 
+# ------------------------------------------------------------ availability
+def availability_rights(user):
+    admin = bool((ADMIN_ROLES | {"Shone Super Admin"}) & user["role_names"])
+    tests = admin or bool(_avail().LAB_ROLES & user["role_names"])
+    drugs = admin or bool(_avail().PHARMACY_ROLES & user["role_names"])
+    return {"test": tests, "drug": drugs, "check": tests or drugs or bool(_avail().CHECK_ROLES & user["role_names"])}
+
+
+def _avail():
+    import availability
+    availability_db = db()
+    availability_db.executescript(availability.SCHEMA)
+    availability.seed_reasons(availability_db)
+    return availability
+
+
+def availability_action(fn):
+    @wraps(fn)
+    @same_origin
+    @signed_in
+    def wrapper(*a, **kw):
+        av = _avail()
+        try:
+            out = fn(av, availability_rights(g.user), *a, **kw)
+        except av.Refused as exc:
+            return jsonify(error=str(exc)), exc.status
+        except Exception as exc:
+            app.logger.exception("availability")
+            return jsonify(error=f"Could not do that: {str(exc)[:200]}"), 500
+        db().commit()
+        return jsonify(out)
+    return wrapper
+
+
+def _may(rights, kind):
+    if not rights.get(kind):
+        raise _avail().Refused("Your role cannot change this list.", 403)
+
+
+@app.get("/api/availability")
+@availability_action
+def availability_list(av, rights):
+    items, note = av.listing(db())
+    admin = _reason_admin(g.user)
+    return {"items": items, "note": note, "rights": rights, "follow_stock": av.follow_stock(db()),
+            "reasons": av.reasons(db(), everything=admin), "manage_reasons": admin}
+
+
+@app.get("/api/availability/catalog")
+@availability_action
+def availability_catalog(av, rights):
+    kind = request.args.get("kind", "test")
+    _may(rights, kind)
+    return av.search(db(), kind, request.args.get("q", ""))
+
+
+@app.post("/api/availability")
+@availability_action
+def availability_mark(av, rights):
+    body = request.get_json(silent=True) or {}
+    kind = body.get("kind")
+    _may(rights, kind)
+    for name in av.mark(db(), uname(), kind, body.get("uuids"), body.get("reason"), body.get("expected")):
+        log(uname(), "unavailable", module=kind, key=name, new=body.get("reason", "")[:120])
+    return {"ok": True}
+
+
+@app.post("/api/availability/clear")
+@availability_action
+def availability_clear(av, rights):
+    body = request.get_json(silent=True) or {}
+    kind = body.get("kind")
+    _may(rights, kind)
+    for name in av.clear(db(), kind, body.get("uuids")):
+        log(uname(), "available", module=kind, key=name)
+    return {"ok": True}
+
+
+@app.post("/api/availability/follow-stock")
+@availability_action
+def availability_follow(av, rights):
+    _may(rights, "drug")
+    on = bool((request.get_json(silent=True) or {}).get("on"))
+    av.set_follow_stock(db(), on)
+    log(uname(), "follow-stock", new="on" if on else "off")
+    return {"ok": True}
+
+
+def _reason_admin(user):
+    return bool((ADMIN_ROLES | {"Shone Super Admin"}) & user["role_names"])
+
+
+@app.post("/api/availability/reasons")
+@app.post("/api/availability/reasons/<int:reason_id>")
+@availability_action
+def availability_reasons(av, rights, reason_id=None):
+    if not _reason_admin(g.user):
+        raise av.Refused("Only an administrator can manage the list of reasons.", 403)
+    body = request.get_json(silent=True) or {}
+    if reason_id is None:
+        av.add_reason(db(), uname(), body.get("kind"), body.get("text"))
+    else:
+        av.change_reason(db(), reason_id, body.get("text"), body.get("active"))
+    log(uname(), "reason-list", key=str(reason_id or ""), new=str(body)[:200])
+    return {"ok": True}
+
+
+@app.get("/api/availability/affected")
+@availability_action
+def availability_affected(av, rights):
+    if not rights["check"]:
+        raise av.Refused("Your role cannot see this list.", 403)
+    return {"rows": av.affected(db())}
+
+
+# The proxy sends Bahmni's consultation save (/bahmniencounter) here. Everything is passed
+# to OpenMRS unchanged, except a new order for something marked unavailable.
+HOP = {"host", "content-length", "connection", "keep-alive", "transfer-encoding", "content-encoding",
+       "accept-encoding", "te", "upgrade", "expect"}
+
+
+@app.route("/guard/encounter", defaults={"rest": ""}, methods=["GET", "POST", "PUT", "DELETE"])
+@app.route("/guard/encounter/", defaults={"rest": ""}, methods=["GET", "POST", "PUT", "DELETE"])
+@app.route("/guard/encounter/<path:rest>", methods=["GET", "POST", "PUT", "DELETE"])
+def guard_encounter(rest):
+    data = request.get_data()
+    if request.method == "POST":
+        try:
+            found = _avail().problems(db(), json.loads(data or b"{}"))
+        except Exception:
+            app.logger.exception("availability check failed; the save was let through")
+            found = []
+        if found:
+            text = "Not available: " + "; ".join(found) + ". Remove it and save again. Nothing was saved."
+            return jsonify(error={"message": text}), 400
+    url = f"{OPENMRS}/ws/rest/v1/bahmnicore/bahmniencounter" + (f"/{rest}" if rest else "")
+    if request.query_string:
+        url += "?" + request.query_string.decode("latin-1")
+    r = requests.request(request.method, url, data=data, timeout=180, allow_redirects=False,
+                         headers={k: v for k, v in request.headers.items() if k.lower() not in HOP})
+    out = app.response_class(r.content, status=r.status_code)
+    out.headers.clear()
+    for k, v in r.raw.headers.items():
+        if k.lower() not in HOP:
+            out.headers.add(k, v)
+    return out
+
+
 # ----------------------------------------------------- staff own profile
 def attr_type_uuid(kind, name):
     r = svc("GET", f"{kind}", params={"q": name, "v": "default"})
@@ -495,7 +643,8 @@ def me():
            "has_photo": bool(_f.photo_file(g.user.get("uuid", ""))), "roles": sorted(g.user["role_names"]),
            "privileges": sorted(g.user["privilege_names"]), "is_admin": is_admin(g.user),
            "can_manage_users": can_manage_users(g.user), "can_see_bin": can_see_bin(g.user),
-           "can_edit_patient_details": can_edit_patient(g.user), "profile": {}, "missing": []}
+           "can_edit_patient_details": can_edit_patient(g.user), "profile": {}, "missing": [],
+           "availability": availability_rights(g.user)}
     try:
         provider = own_provider(g.user)
         if provider:

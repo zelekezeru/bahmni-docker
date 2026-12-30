@@ -301,6 +301,7 @@
       "<button type='button' class='shg-btn ghost' data-act='tour'>" + esc(t("UI_TOUR_AGAIN")) + "</button>" +
       "<button type='button' class='shg-btn ghost' data-act='profile'>" + esc(t("UI_MY_PROFILE")) + "</button>" +
       (me && (me.is_admin || hasPriv("Shone Staff Reports") || hasPriv("Shone Finance Reports")) ? "<a class='shg-btn ghost' href='/openmrs/shone-portal/'>" + esc(t("UI_PORTAL")) + "</a>" : "") +
+      (me && me.availability && me.availability.check ? "<a class='shg-btn ghost' href='/openmrs/shone-portal/#availability'>" + (lang === "am" ? "የመድኃኒትና ምርመራ አቅርቦት" : "Medicine and test availability") + "</a>" : "") +
       (usesOdoo() ? "<a class='shg-btn ghost' target='_blank' rel='noopener' href='" + odooUrl() + "'>" + esc(t("UI_OPEN_BILLING")) + "</a>" : "") +
       "</div>";
     if (me && me.roles.length) {
@@ -500,7 +501,7 @@
   function start() {
     if (!document.body) { return setTimeout(start, 100); }
     var css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=6";
+    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=7";
     document.head.appendChild(css);
     loadThemeVars();
     Promise.all([loadWords(), getJSON(BASE + "/apps/shone-guide/content.json"), getJSON(BASE + "/apps/facility/facility.json")]).then(function (r) {
@@ -510,6 +511,7 @@
       build();
       buildCalendarChip();
       watchDates();
+      watchAvailability();
       var signedIn = !/#\/login/.test(location.hash);
       if (!signedIn) { return; }
       getJSON(PORTAL + "/me").then(function (m) {
@@ -522,6 +524,52 @@
       if (panel && panel.classList.contains("open")) { render(); }
       if (!me && !/#\/login/.test(location.hash)) { getJSON(PORTAL + "/me").then(function (m) { me = m; if (me) { tour(false); } }); }
     });
+  }
+  // Cross out, on the ordering screens, what pharmacy or lab has marked unavailable.
+  // The server refuses the order in any case; this shows the doctor before they try.
+  function watchAvailability() {
+    var items = [], fetched = 0, timer;
+    function ordering() { return /(treatment|orders|consultation|investigation)/i.test(location.hash); }
+    function reasonFor(text) {
+      for (var i = 0; i < items.length; i++) {
+        var names = [items[i].name, items[i].short];
+        for (var j = 0; j < names.length; j++) {
+          var n = names[j] && names[j].toLowerCase();
+          if (n && (text === n || (items[i].kind === "drug" && text.indexOf(n + " (") === 0))) { return items[i].reason; }
+        }
+      }
+      return null;
+    }
+    function mark() {
+      if (!ordering()) { return; }
+      if (Date.now() - fetched > 60000) {
+        fetched = Date.now();
+        getJSON(PORTAL + "/availability").then(function (d) { if (d && d.items) { items = d.items; mark(); } });
+      }
+      Array.prototype.forEach.call(document.querySelectorAll("a, button, li, li span"), function (e) {
+        if (e.children.length > 1 || e.closest(".shg-panel")) { return; }
+        var why = items.length ? reasonFor((e.textContent || "").trim().toLowerCase()) : null;
+        if (why) {
+          e.classList.add("shg-unavailable");
+          e.title = (lang === "am" ? "የለም፦ " : "Not available: ") + why;
+        } else if (e.classList.contains("shg-unavailable")) {
+          e.classList.remove("shg-unavailable");
+          e.removeAttribute("title");
+        }
+      });
+    }
+    document.addEventListener("click", function (ev) {
+      var hit = ev.target.closest && ev.target.closest(".shg-unavailable");
+      // an order already ticked can still be clicked, to take it off
+      if (!hit || !ordering() || hit.closest(".active, .selected")) { return; }
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      window.alert(hit.title);
+    }, true);
+    new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(mark, 300); })
+      .observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("hashchange", function () { fetched = 0; mark(); });
+    mark();
   }
   // Ask before anything is deleted on a Bahmni screen; the reason goes to the recycle bin.
   function askBeforeDelete() {
