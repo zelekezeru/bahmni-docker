@@ -1,0 +1,22 @@
+name,code
+Chest X-ray PA,XR-CHEST-PA
+Chest X-ray AP,XR-CHEST-AP
+Chest X-ray lateral,XR-CHEST-LAT
+Abdomen X-ray erect,XR-ABD-ERECT
+Abdomen X-ray supine,XR-ABD-SUPINE
+Skull X-ray,XR-SKULL
+Cervical spine X-ray,XR-CSPINE
+Thoracic spine X-ray,XR-TSPINE
+Lumbar spine X-ray,XR-LSPINE
+Pelvis X-ray,XR-PELVIS
+Shoulder X-ray,XR-SHOULDER
+Elbow X-ray,XR-ELBOW
+Forearm X-ray,XR-FOREARM
+Wrist X-ray,XR-WRIST
+Hand X-ray,XR-HAND
+Hip X-ray,XR-HIP
+Femur X-ray,XR-FEMUR
+Knee X-ray,XR-KNEE
+Leg X-ray,XR-LEG
+Ankle X-ray,XR-ANKLE
+Foot X-ray,XR-FOOT

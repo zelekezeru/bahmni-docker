@@ -484,7 +484,8 @@ services:
       DB_USERNAME: ${DCM4CHEE_DB_USERNAME:?}
       DB_PASSWORD: ${DCM4CHEE_DB_PASSWORD:?}
     ports:
-      - '8055:8055'
+      # image console: reachable on the server itself and through the proxy only
+      - '${SHONE_PACS_WEB_BIND:-127.0.0.1}:8055:8055'
       - '11112:11112'
     volumes:
       - 'dcm4chee-archive:/var/lib/bahmni/dcm4chee/server/default/archive'

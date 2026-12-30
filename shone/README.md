@@ -74,7 +74,7 @@ Add more parts one at a time when the EMR works:
 ```bash
 docker compose --profile reports up -d
 docker compose --profile openelis up -d
-docker compose --profile pacs up -d
+# radiology (X-ray): use shone/radiology/install_radiology.sh, see shone/radiology/README.md
 ```
 
 ### 3a. Who this installation is for (any hospital or clinic)

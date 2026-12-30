@@ -20,8 +20,14 @@ docker compose exec -T openmrsdb mysqldump -u root --password="$MYSQL_ROOT_PASSW
 docker compose exec -T openelisdb pg_dump -U "$OPENELIS_DB_USER" "$OPENELIS_DB_NAME" 2>/dev/null | gzip > "$OUT/openelis.sql.gz" || echo "openelis: skipped" >> "$OUT/notes.txt"
 docker compose exec -T reportsdb mysqldump -u root --password="$MYSQL_ROOT_PASSWORD" bahmni_reports 2>/dev/null | gzip > "$OUT/reports.sql.gz" || echo "reports: skipped" >> "$OUT/notes.txt"
 docker compose cp shone-portal:/data/shone_portal.db "$OUT/shone_portal.db" >/dev/null 2>&1 || echo "portal db: skipped" >> "$OUT/notes.txt"
+# X-ray image index and order link (only once radiology is installed)
+if docker compose ps --status running --services 2>/dev/null | grep -qx pacsdb; then
+  for db in "$DCM4CHEE_DB_NAME" "$PACS_INTEGRATION_DB_NAME"; do
+    docker compose exec -T pacsdb pg_dump -U postgres "$db" 2>/dev/null | gzip > "$OUT/$db.sql.gz" || fail "$db database"
+  done
+fi
 # patient documents, images and lab uploads live in named volumes
-for v in $(docker volume ls -q | grep -E 'bahmni-patient-images|bahmni-document-images|bahmni-clinical-forms|bahmni-lab-results|bahmni-uploaded-files|dcm4chee-archive|openmrs-data'); do
+for v in $(docker volume ls -q | grep -E 'bahmni-patient-images|bahmni-document-images|bahmni-clinical-forms|bahmni-lab-results|bahmni-uploaded-files|dcm4chee-archive|dcm4chee-config|openmrs-data'); do
   docker run --rm -v "$v":/v:ro -v "$OUT":/out alpine tar czf "/out/volume_$v.tgz" -C /v . 2>/dev/null || echo "volume $v: failed" >> "$OUT/notes.txt"
 done
 tar czf "$OUT/bahmni_config.tgz" -C /opt/shone-bahmni bahmni_config || fail "bahmni_config"
