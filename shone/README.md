@@ -154,3 +154,6 @@ These delete patient data.
 
 - Bahmni: Upgrading Bahmni on CentOS to Bahmni Standard (or Lite) on Docker
 - Bahmni Standard 1.0.1 patch release notes
+
+## Phones and a web address (after go-live)
+See `remote-access/README.md`: one domain for the hospital Wi-Fi and for outside, with `remote-access/install_remote_access.sh`.
