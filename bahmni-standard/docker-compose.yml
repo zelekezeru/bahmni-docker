@@ -23,8 +23,8 @@ services:
     #volumes:
       # - ${CERTIFICATE_PATH}:/etc/tls
     ports:
-      - '80:80'
-      - '443:443'
+      - '${PROXY_HTTP_PORT:-80}:80'
+      - '${PROXY_HTTPS_PORT:-443}:443'
     logging: *log-config
     restart: ${RESTART_POLICY}
     environment:
