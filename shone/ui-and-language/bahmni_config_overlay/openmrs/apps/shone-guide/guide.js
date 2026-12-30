@@ -14,7 +14,9 @@
 
   function store(k, v) { try { if (v === undefined) { return window.localStorage.getItem(k); } window.localStorage.setItem(k, v); } catch (e) { return null; } }
   function sess(k, v) { try { if (v === undefined) { return window.sessionStorage.getItem(k); } window.sessionStorage.setItem(k, v); } catch (e) { return null; } }
-  function t(key) { return words[key] || key; }
+  var facility = { name: "", name_am: "" };
+  function facilityName() { return ((lang === "am" || lang === "ti") && facility.name_am) || facility.name || "Bahmni"; }
+  function t(key) { return String(words[key] || key).replace(/\{facility\}/g, facilityName()); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (html != null) { e.innerHTML = html; } return e; }
 
@@ -107,6 +109,7 @@
     var html = "<header><div><small>" + esc(t("UI_TODAY")) + ": " + now.toISOString().slice(0, 10) +
       " · " + esc(etDateText(now)) + " <span class='shg-muted'>(" + esc(t("UI_ET_CAL")) + ")</span></small>" +
       "<h2>" + esc(current ? t(current.title) : t("UI_HELP_TITLE")) + "</h2></div>" +
+      (me ? "<div class='shg-avatar sm'>" + (me.has_photo ? "<img src='" + PORTAL + "/staff/" + me.uuid + "/photo' alt=''>" : esc((me.username || "?").charAt(0).toUpperCase())) + "</div>" : "") +
       "<button type='button' class='shg-x' aria-label='" + esc(t("UI_CLOSE")) + "'>×</button></header>";
     html += "<div class='shg-body'>";
     html += current ? stepsHtml(current) : "<p>" + esc(t("UI_TOUR_HELP")) + "</p>";
@@ -214,14 +217,15 @@
       "<button type='button' class='shg-btn ghost' data-act='later'>" + esc(t(laterLabel || "UI_CLOSE")) + "</button></div></form>";
     document.body.appendChild(wrap);
     var form = wrap.querySelector("form");
-    var first = form.querySelector("input"); if (first) { first.focus(); }
+    var first = form.querySelector("input:not([type=file])"); if (first) { first.focus(); }
     wrap.querySelector("[data-act=later]").onclick = function () { wrap.parentNode.removeChild(wrap); };
     form.onsubmit = function (e) {
       e.preventDefault();
       var data = {}, ok = true;
-      Array.prototype.forEach.call(form.querySelectorAll("input"), function (i) {
+      Array.prototype.forEach.call(form.querySelectorAll("input:not([type=file])"), function (i) {
         var v = i.value.trim(), rx = i.getAttribute("data-rx") === "p" ? PHONE : NID;
-        var bad = v && !rx.test(v);
+        if (i.type === "file") { return; }
+      var bad = v && !rx.test(v);
         i.parentNode.classList.toggle("bad", !!bad);
         if (bad) { ok = false; }
         data[i.name] = v;
@@ -239,13 +243,35 @@
         return postJSON(PORTAL + "/patient/" + uuid + "/details", data).then(function (r) { if (r.ok) { setTimeout(render, 1000); } return r; });
       });
   }
+  function photoBlock() {
+    var src = me && me.has_photo ? PORTAL + "/staff/" + me.uuid + "/photo?t=" + Date.now() : "";
+    return "<div class='shg-photo'><div class='shg-avatar'>" + (src ? "<img src='" + src + "' alt=''>" : esc((me.username || "?").charAt(0).toUpperCase())) +
+      "</div><label class='shg-btn ghost'>" + esc(t("UI_MY_PHOTO")) + "<input type='file' accept='image/png,image/jpeg,image/webp' hidden></label></div>";
+  }
+  function wirePhoto(root) {
+    var input = root.querySelector(".shg-photo input");
+    if (!input) { return; }
+    input.onchange = function () {
+      var f = input.files[0]; if (!f) { return; }
+      var fd = new FormData(); fd.append("file", f);
+      var x = new XMLHttpRequest();
+      x.open("POST", PORTAL + "/me/photo", true);
+      x.onload = function () {
+        if (x.status < 400) { me.has_photo = true; root.querySelector(".shg-avatar").innerHTML = "<img src='" + PORTAL + "/staff/" + me.uuid + "/photo?t=" + Date.now() + "' alt=''>"; }
+        else { try { alert(JSON.parse(x.responseText).error); } catch (e) { } }
+      };
+      x.send(fd);
+    };
+  }
   function profileForm(force) {
     if (!me) { return; }
     if (!force && (!me.missing || !me.missing.length || sess("shoneProfileLater"))) { return; }
-    modal(t("UI_PROFILE_ASK"), t("UI_PROFILE_WHY"), field("phone", "UI_PHONE", me.profile.phone, PHONE) +
+    modal(t("UI_PROFILE_ASK"), t("UI_PROFILE_WHY"), photoBlock() + field("phone", "UI_PHONE", me.profile.phone, PHONE) +
       field("national_id", "UI_NATIONAL_ID", me.profile.national_id, NID), function (data) {
         return postJSON(PORTAL + "/me/profile", data).then(function (r) { if (r.ok) { me.missing = []; } return r; });
       }, "UI_LATER");
+    var modals = document.querySelectorAll(".shg-modal");
+    wirePhoto(modals[modals.length - 1] || document.body);
     sess("shoneProfileLater", "1");
   }
 
@@ -291,8 +317,9 @@
     var css = document.createElement("link");
     css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=4";
     document.head.appendChild(css);
-    Promise.all([loadWords(), getJSON(BASE + "/apps/shone-guide/content.json")]).then(function (r) {
+    Promise.all([loadWords(), getJSON(BASE + "/apps/shone-guide/content.json"), getJSON(BASE + "/apps/facility/facility.json")]).then(function (r) {
       content = r[1];
+      if (r[2]) { facility = r[2]; }
       if (!content) { return; }
       build();
       var signedIn = !/#\/login/.test(location.hash);

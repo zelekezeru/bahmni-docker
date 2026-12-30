@@ -22,6 +22,10 @@ mkdir -p "$CONFIG/openmrs/apps"
 cp -a "$HERE/bahmni_config_overlay/openmrs/apps/shone-theme" "$HERE/bahmni_config_overlay/openmrs/apps/shone-guide" "$CONFIG/openmrs/apps/"
 cp -a "$HERE/bahmni_config_overlay/openmrs/i18n/shone-guide/locale_en.json" "$CONFIG/openmrs/i18n/shone-guide/" 2>/dev/null || \
   { mkdir -p "$CONFIG/openmrs/i18n/shone-guide"; cp -a "$HERE/bahmni_config_overlay/openmrs/i18n/shone-guide/locale_en.json" "$CONFIG/openmrs/i18n/shone-guide/"; }
+# The help guide lists this facility's own departments (set by shone/product/setup_facility.py)
+if [ -f "$CONFIG/openmrs/apps/facility/departments.csv" ]; then
+  python3 "$HERE/guide_source.py" "$CONFIG/openmrs/apps/facility/departments.csv" "$CONFIG/openmrs/apps/shone-guide" | tee -a "$LOG"
+fi
 # Translations: once the Shone portal is in use, words edited there must not be overwritten.
 # So translation files are copied only where none exist yet, unless --force-translations is given.
 if [ "${1:-}" = "--force-translations" ]; then CPFLAG="-a"; log "Replacing all translation files (--force-translations)"; else CPFLAG="-an"; fi

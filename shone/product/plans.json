@@ -1,0 +1,40 @@
+{
+  "_about": "Subscription plans. Each plan says which Bahmni parts run (Docker Compose profiles) and which portal features are on. Prices are set by the provider in 'price_per_month_etb'; they are left empty on purpose.",
+  "plans": {
+    "clinic-basic": {
+      "label": "Clinic Basic",
+      "for": "Small clinic: registration, consultation, appointments, documents",
+      "profiles": ["emr"],
+      "features": ["guide", "languages", "patient_details", "record_pdf", "staff_profile", "backups"],
+      "suggested_limits": {"users": 15, "departments": 6},
+      "price_per_month_etb": null
+    },
+    "clinic-plus": {
+      "label": "Clinic Plus",
+      "for": "Clinic with billing, pharmacy and stock",
+      "profiles": ["emr", "odoo"],
+      "features": ["guide", "languages", "patient_details", "record_pdf", "staff_profile", "backups",
+                   "billing", "prices", "finance", "sales", "stock", "staff_reports"],
+      "suggested_limits": {"users": 40, "departments": 12},
+      "price_per_month_etb": null
+    },
+    "hospital": {
+      "label": "Hospital",
+      "for": "Primary or general hospital: adds the laboratory system, wards, theatre, CBHI claims and the language dictionary",
+      "profiles": ["emr", "openelis", "odoo", "reports"],
+      "features": ["guide", "languages", "patient_details", "record_pdf", "staff_profile", "backups",
+                   "billing", "prices", "finance", "sales", "stock", "staff_reports", "cbhi", "dictionary"],
+      "suggested_limits": {"users": 200, "departments": 40},
+      "price_per_month_etb": null
+    },
+    "hospital-complete": {
+      "label": "Hospital Complete",
+      "for": "Everything in Bahmni Standard, including imaging archive (PACS)",
+      "profiles": ["bahmni-standard"],
+      "features": ["guide", "languages", "patient_details", "record_pdf", "staff_profile", "backups",
+                   "billing", "prices", "finance", "sales", "stock", "staff_reports", "cbhi", "dictionary", "pacs"],
+      "suggested_limits": {"users": null, "departments": null},
+      "price_per_month_etb": null
+    }
+  }
+}

@@ -299,7 +299,9 @@ def provider_values(provider):
 @app.get("/api/me")
 @signed_in
 def me():
-    out = {"username": uname(), "roles": sorted(g.user["role_names"]),
+    import facility as _f
+    out = {"username": uname(), "uuid": g.user.get("uuid"), "features": sorted(_f.features()),
+           "has_photo": bool(_f.photo_file(g.user.get("uuid", ""))), "roles": sorted(g.user["role_names"]),
            "privileges": sorted(g.user["privilege_names"]), "is_admin": is_admin(g.user),
            "can_edit_patient_details": can_edit_patient(g.user), "profile": {}, "missing": []}
     try:
@@ -772,7 +774,9 @@ with app.app_context():
 # A user who is given a Shone role in the normal OpenMRS user screen, but no
 # departments, gets the departments where that role works (departments.csv).
 # Users who already have departments are never touched.
-DEPARTMENTS_CSV = os.environ.get("DEPARTMENTS_CSV", "/setup/departments.csv")
+DEPARTMENTS_CSV = os.environ.get("DEPARTMENTS_CSV") or next(
+    (p for p in ("/config/openmrs/apps/facility/departments.csv", "/setup/departments.csv") if os.path.exists(p)),
+    "/setup/departments.csv")
 SYNC_MINUTES = int(os.environ.get("DEPARTMENT_SYNC_MINUTES", "10"))
 
 
@@ -1096,3 +1100,105 @@ def price_decide():
     log(uname(), "price-approve" if body.get("approve") else "price-reject", new=f"{len(out['done'])} done, {len(out['refused'])} refused")
     db().commit()
     return jsonify(out)
+
+
+# ------------------------------------------------- facility: name, logo, plan
+import facility as _facility
+
+FEATURE_BY_PATH = [  # the plan decides which parts of the portal are on
+    ("/api/languages", "dictionary"), ("/api/entries", "dictionary"), ("/api/translation", "dictionary"),
+    ("/api/import", "dictionary"), ("/api/export", "dictionary"), ("/api/publish", "dictionary"), ("/api/refresh", "dictionary"),
+    ("/api/reports/", "staff_reports"), ("/api/finance/sales", "sales"), ("/api/finance/cbhi", "cbhi"),
+    ("/api/finance/", "finance"), ("/api/stock/", "stock"), ("/api/prices", "prices"),
+]
+
+
+@app.before_request
+def plan_gate():
+    path = request.path
+    if path.startswith("/api/patient/") and path.endswith("/record.pdf"):
+        need = "record_pdf"
+    elif path.startswith("/api/patient/"):
+        need = "patient_details"
+    else:
+        need = next((f for prefix, f in FEATURE_BY_PATH if path.startswith(prefix)), None)
+    if need and need not in _facility.features():
+        return jsonify(error=f"This part is not in the {_facility.plan_label() or 'current'} plan."), 402
+
+
+@app.get("/api/facility")
+def facility_info():
+    f = _facility.load()
+    public = {k: f.get(k, "") for k in ("name", "name_am", "short_name", "address", "city", "region", "phone", "email", "logo", "plan", "type")}
+    return jsonify({**public, "plan_label": _facility.plan_label(), "features": sorted(_facility.features())})
+
+
+@app.put("/api/facility")
+@same_origin
+@admin_only
+def facility_update():
+    try:
+        before, after = _facility.save(request.get_json(force=True) or {}, uname())
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    for k in _facility.EDITABLE:
+        if (before.get(k) or "") != (after.get(k) or ""):
+            log(uname(), "facility-edit", key=k, old=before.get(k), new=after.get(k))
+    db().commit()
+    return jsonify(ok=True, facility=after)
+
+
+IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp")
+
+
+def _image_upload():
+    f = request.files.get("file")
+    if not f or (f.mimetype not in IMAGE_TYPES):
+        return None, (jsonify(error="Choose a PNG, JPEG or WebP picture."), 400)
+    raw = f.read()
+    if len(raw) > 5 * 1024 * 1024:
+        return None, (jsonify(error="The picture is larger than 5 MB."), 400)
+    return raw, None
+
+
+@app.post("/api/facility/logo")
+@same_origin
+@admin_only
+def facility_logo():
+    raw, err = _image_upload()
+    if err:
+        return err
+    try:
+        url = _facility.save_logo(raw)
+    except Exception as exc:
+        return jsonify(error=f"Could not read the picture: {exc}"), 400
+    log(uname(), "facility-logo", new=url)
+    db().commit()
+    return jsonify(ok=True, logo=url)
+
+
+@app.post("/api/me/photo")
+@same_origin
+@signed_in
+def my_photo_upload():
+    raw, err = _image_upload()
+    if err:
+        return err
+    try:
+        _facility.save_photo(g.user["uuid"], raw)
+    except Exception as exc:
+        return jsonify(error=f"Could not read the picture: {exc}"), 400
+    log(uname(), "staff-photo")
+    db().commit()
+    return jsonify(ok=True)
+
+
+@app.get("/api/staff/<uuid>/photo")
+@signed_in
+def staff_photo(uuid):
+    if not re.fullmatch(r"[0-9A-Za-z\-]{1,40}", uuid):
+        return jsonify(error="Bad id"), 400
+    p = _facility.photo_file(uuid)
+    if not p:
+        return jsonify(error="No photo"), 404
+    return send_from_directory(os.path.dirname(p), os.path.basename(p), max_age=300)

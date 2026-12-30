@@ -19,6 +19,7 @@ for name, sec in info.items():
         sec["attributes"] = [a for a in sec["attributes"] if a not in ("phoneNumber", "alternatePhoneNumber", "nationalId", "cbhiNumber")]
 hidden = info.get("hidden", {}).get("attributes", [])
 info.setdefault("hidden", {})["attributes"] = [a for a in hidden if a not in ("phoneNumber", "alternatePhoneNumber", "nationalId")]
+c["disablePhotoCapture"] = False  # photo from the webcam or from a file, on the new and edit forms
 search = c.setdefault("patientSearch", {})
 search["customAttributes"] = {"label": "Phone or national ID", "placeholder": "Phone or national ID",
                               "fields": ["phoneNumber", "alternatePhoneNumber", "nationalId", "cbhiNumber"]}

@@ -50,7 +50,10 @@
   var BASE = "/bahmni_config/openmrs", words = {}, content, me = null;
   var lang = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") || "en"; } catch(e){ return "en"; } })();
   function j(u){ return fetch(u, {credentials:"same-origin"}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }
-  function t(k){ return words[k] || k; }
+  var facility = {};
+  function fname(){ return ((lang === "am" || lang === "ti") && facility.name_am) || facility.name || "Bahmni"; }
+  function t(k){ return String(words[k] || k).replace(/\{facility\}/g, fname()); }
+  function dname(d){ return (d.names && (d.names[lang] || d.names.en)) || d.name; }
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function loadWords(){
     return Promise.all([j(BASE+"/i18n/shone-guide/locale_en.json"), lang === "en" ? {} : j(BASE+"/i18n/shone-guide/locale_"+lang+".json")]).then(function(r){
@@ -58,7 +61,7 @@
     });
   }
   function roleCard(r, mine){
-    var depts = content.departments.filter(function(d){ return d.roles.indexOf(r.name) >= 0; }).map(function(d){ return "<span class='tag'>"+esc(t(d.label))+"</span>"; }).join("");
+    var depts = content.departments.filter(function(d){ return d.roles.indexOf(r.name) >= 0; }).map(function(d){ return "<span class='tag'>"+esc(dname(d))+"</span>"; }).join("");
     var lessons = r.lessons.map(function(l){ return "<a class='tag' href='#lesson-"+l+"'>"+esc(t(content.lessons[l]))+"</a>"; }).join("");
     return "<div class='role"+(mine?" mine":"")+"' data-text='"+esc((t(r.label)+" "+t(r.does)).toLowerCase())+"'><h3>"+esc(t(r.label))+"</h3>"+
       "<p>"+esc(t(r.does))+"</p>"+(depts ? "<div class='muted'>"+esc(t("UI_HUB_WORKS_IN"))+"</div>"+depts : "")+(lessons ? "<div>"+lessons+"</div>" : "")+"</div>";
@@ -85,7 +88,7 @@
     var sections = {A:"A",B:"B",C:"C",D:"D"};
     document.getElementById("depts").innerHTML = "<tr><th></th><th>"+esc(t("UI_YOUR_DEPTS"))+"</th><th>"+esc(t("UI_YOUR_ROLES"))+"</th></tr>" +
       content.departments.map(function(d){
-        return "<tr><td>"+esc(sections[d.section]||"")+"</td><td>"+esc(t(d.label))+"</td><td>"+d.roles.map(function(r){
+        return "<tr><td>"+esc(sections[d.section]||"")+"</td><td>"+esc(dname(d))+"</td><td>"+d.roles.map(function(r){
           var c = content.roles.filter(function(x){ return x.name === r; })[0]; return "<span class='tag'>"+esc(c ? t(c.label) : r)+"</span>"; }).join("")+"</td></tr>";
       }).join("");
     filter();
@@ -96,8 +99,9 @@
     if (q) document.querySelectorAll("details.lesson:not(.hide)").forEach(function(d){ d.open = true; });
   }
   document.getElementById("q").oninput = filter;
-  Promise.all([j(BASE+"/apps/shone-guide/content.json"), j("/openmrs/shone-portal/api/me"), j(BASE+"/apps/home/locale_languages.json")]).then(function(r){
-    content = r[0]; me = r[1];
+  Promise.all([j(BASE+"/apps/shone-guide/content.json"), j("/openmrs/shone-portal/api/me"), j(BASE+"/apps/home/locale_languages.json"), j(BASE+"/apps/facility/facility.json")]).then(function(r){
+    content = r[0]; me = r[1]; facility = r[3] || {};
+    document.title = t("UI_HUB_TITLE");
     var sel = document.getElementById("lang");
     ((r[2] && (r[2].locales || r[2])) || [{code:"en",nativeName:"English"},{code:"am",nativeName:"አማርኛ"}]).forEach(function(l){
       var o = document.createElement("option"); o.value = l.code; o.textContent = l.nativeName; if (l.code === lang) o.selected = true; sel.appendChild(o); });

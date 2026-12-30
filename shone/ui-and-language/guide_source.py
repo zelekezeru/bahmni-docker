@@ -25,7 +25,8 @@ UI = {
     "OPEN_SCREEN": ("Open this screen", "ይህን ገጽ ክፈት"),
     "TRAINING_HUB": ("Training hub", "የሥልጠና ማዕከል"),
     "TOUR_AGAIN": ("Show the welcome tour", "የእንኳን ደህና መጡ ጉብኝቱን አሳይ"),
-    "MY_PROFILE": ("My phone and national ID", "የእኔ ስልክና ብሔራዊ መታወቂያ"),
+    "MY_PROFILE": ("My photo, phone and national ID", "የእኔ ፎቶ፣ ስልክና ብሔራዊ መታወቂያ"),
+    "MY_PHOTO": ("Add or change my photo", "ፎቶዬን ጨምር ወይም ቀይር"),
     "YOUR_ROLES": ("Your roles", "የእርስዎ ሚናዎች"),
     "YOUR_DEPTS": ("Your departments", "የእርስዎ ክፍሎች"),
     "TODAY": ("Today", "ዛሬ"),
@@ -37,14 +38,14 @@ UI = {
     "LATER": ("Later", "በኋላ"),
     "SAVE": ("Save", "አስቀምጥ"),
     "SAVED": ("Saved. Thank you.", "ተቀምጧል። እናመሰግናለን።"),
-    "WELCOME": ("Welcome to Bahmni at Shone General Hospital", "እንኳን ወደ ሾኔ ጠቅላላ ሆስፒታል ባህምኒ በደህና መጡ"),
+    "WELCOME": ("Welcome to Bahmni at {facility}", "እንኳን ወደ {facility} ባህምኒ በደህና መጡ"),
     "WELCOME_SUB": ("A short tour of what your role does. You can open it again from the ? button.",
                     "ሚናዎ የሚሠራውን የሚያሳይ አጭር ጉብኝት። ከ ? ቁልፉ እንደገና መክፈት ይችላሉ።"),
     "TOUR_HELP": ("Press ? on any screen to see what to do and where the patient goes next.",
                   "በማንኛውም ገጽ ? ን ይጫኑ፤ ምን ማድረግ እንዳለብዎና ታካሚው ቀጥሎ የት እንደሚሄድ ያያሉ።"),
     "TOUR_MENU": ("Your home screen shows only the tiles your role needs, and the department list shows only your departments.",
                   "የመነሻ ገጽዎ ሚናዎ የሚፈልጋቸውን ብቻ ያሳያል፤ የክፍል ዝርዝሩም የእርስዎን ክፍሎች ብቻ ያሳያል።"),
-    "PROFILE_ASK": ("Please add your phone number and national ID", "እባክዎ ስልክ ቁጥርዎንና ብሔራዊ መታወቂያዎን ያስገቡ"),
+    "PROFILE_ASK": ("Your photo, phone number and national ID", "ፎቶዎ፣ ስልክ ቁጥርዎና ብሔራዊ መታወቂያዎ"),
     "PROFILE_WHY": ("The hospital needs these to reach you and to identify who did each record.",
                     "ሆስፒታሉ እርስዎን ለማግኘትና እያንዳንዱን መዝገብ ማን እንደሠራ ለመለየት ይህ ያስፈልገዋል።"),
     "PHONE": ("Phone number", "ስልክ ቁጥር"),
@@ -55,8 +56,8 @@ UI = {
     "ADD_MISSING": ("Add missing details", "የጎደለውን መረጃ ጨምር"),
     "DOWNLOAD_RECORD": ("Download medical record (PDF)", "የሕክምና መዝገብ አውርድ (PDF)"),
     "RECORD_NOTE": ("Every download is recorded with your name.", "እያንዳንዱ ማውረድ በስምዎ ይመዘገባል።"),
-    "PORTAL": ("Shone General Hospital EMR Portal (admin)", "የሾኔ ጠቅላላ ሆስፒታል EMR ፖርታል (አስተዳዳሪ)"),
-    "HUB_TITLE": ("Shone training hub", "የሾኔ የሥልጠና ማዕከል"),
+    "PORTAL": ("{facility} EMR Portal (admin)", "{facility} EMR ፖርታል (አስተዳዳሪ)"),
+    "HUB_TITLE": ("{facility} training hub", "{facility} የሥልጠና ማዕከል"),
     "HUB_SUB": ("Learn what each role does, step by step, and how a patient moves through the hospital.",
                 "እያንዳንዱ ሚና የሚሠራውን ደረጃ በደረጃ፣ እና ታካሚ በሆስፒታሉ እንዴት እንደሚንቀሳቀስ ይማሩ።"),
     "HUB_MINE": ("Your roles", "የእርስዎ ሚናዎች"),
@@ -122,13 +123,14 @@ screen("reg-new", r"/bahmni/registration/.*#/patient/new",
        [("Write the name in the order the patient uses: first name, father's name, grandfather's name.", "ስሙን ታካሚው በሚጠቀምበት ቅደም ተከተል ይጻፉ፦ ስም፣ የአባት ስም፣ የአያት ስም።"),
         ("Enter sex and age or date of birth. If only the age is known, type the age.", "ጾታና ዕድሜ ወይም የትውልድ ቀን ያስገቡ። ዕድሜ ብቻ ከታወቀ ዕድሜውን ይጻፉ።"),
         ("Add the phone number and national ID (Fayda) if the patient has them.", "ታካሚው ካለው ስልክ ቁጥርና ብሔራዊ መታወቂያ (ፋይዳ) ያስገቡ።"),
+        ("Take the patient's photo with the camera button, or upload a picture from the computer.", "በካሜራ ቁልፉ የታካሚውን ፎቶ ያንሱ ወይም ከኮምፒውተሩ ምስል ይጫኑ።"),
         ("Add the address (kebele/village), then press Save.", "አድራሻ (ቀበሌ/መንደር) ያስገቡ፣ ከዚያ «አስቀምጥ» ይጫኑ።")],
        ("After saving, start the visit and print the card. Send the patient to triage.", "ካስቀመጡ በኋላ ጉብኝቱን ይጀምሩና ካርዱን ያትሙ። ታካሚውን ወደ ትሪያጅ ይላኩ።"),
        roles=["Shone Registration Clerk"], lesson="registration")
 screen("reg-edit", r"/bahmni/registration/.*#/patient/[0-9a-f-]{36}(?!/visit)",
        ("Patient record", "የታካሚ መዝገብ"),
        [("Check the name, age and phone with the patient. Fix anything wrong.", "ስም፣ ዕድሜና ስልክን ከታካሚው ጋር ያረጋግጡ። የተሳሳተውን ያስተካክሉ።"),
-        ("Fill in missing details: phone number and national ID.", "የጎደሉትን ይሙሉ፦ ስልክ ቁጥርና ብሔራዊ መታወቂያ።"),
+        ("Fill in missing details: phone number, national ID and photo.", "የጎደሉትን ይሙሉ፦ ስልክ ቁጥር፣ ብሔራዊ መታወቂያና ፎቶ።"),
         ("Choose the visit type at the bottom and press Start visit.", "ከታች የጉብኝት ዓይነቱን ይምረጡና «ጉብኝት ጀምር» ይጫኑ።")],
        ("Send the patient to triage (or straight to emergency if very sick).", "ታካሚውን ወደ ትሪያጅ ይላኩ (በጣም ከታመመ ቀጥታ ወደ ድንገተኛ)።"),
        roles=["Shone Registration Clerk"], lesson="registration")
@@ -225,8 +227,8 @@ screen("reports", r"/bahmni/reports/",
 screen("admin", r"/bahmni/admin/",
        ("Administration", "አስተዳደር"),
        [("CSV upload, order sets and the audit log live here.", "የCSV መጫኛ፣ የትዕዛዝ ስብስቦችና የኦዲት መዝገብ እዚህ ይገኛሉ።"),
-        ("Staff activity reports and the language dictionary are in the Shone General Hospital EMR Portal.", "የሠራተኞች ሪፖርትና የቋንቋ መዝገበ ቃላት በየሾኔ ጠቅላላ ሆስፒታል EMR ፖርታል ውስጥ ናቸው።")],
-       ("Open the Shone General Hospital EMR Portal from the ? panel.", "የሾኔ ጠቅላላ ሆስፒታል EMR ፖርታልን ከ ? ፓነሉ ይክፈቱ።"), lesson="admin")
+        ("Staff activity reports and the language dictionary are in the EMR Portal.", "የሠራተኞች ሪፖርትና የቋንቋ መዝገበ ቃላት በEMR ፖርታሉ ውስጥ ናቸው።")],
+       ("Open the EMR Portal from the ? panel.", "EMR ፖርታሉን ከ ? ፓነሉ ይክፈቱ።"), lesson="admin")
 screen("lab", r"/openelis/",
        ("Laboratory (OpenELIS)", "ላቦራቶሪ (OpenELIS)"),
        [("New orders from doctors arrive in the sample collection list.", "ከሐኪሞች የሚመጡ አዲስ ትዕዛዞች በናሙና መሰብሰቢያ ዝርዝር ይደርሳሉ።"),
@@ -298,7 +300,27 @@ ROLE_LESSONS = {
 }
 
 
-def build():
+DEPARTMENTS = os.path.join(HERE, "..", "roles-and-access", "departments.csv")
+
+
+def read_departments(path):
+    """Departments come from the facility's own file, so every hospital or clinic shows its own."""
+    out = []
+    with open(path, encoding="utf-8-sig") as fh:
+        for row in csv.DictReader(fh):
+            out.append({"name": row["location_name"], "names": {"en": row["location_name"], "am": row.get("amharic_name") or row["location_name"]},
+                        "section": row.get("section", ""), "roles": [x for x in (row.get("roles_working_here") or "").split(";") if x]})
+    return out
+
+
+def build_content_only(departments_csv, apps_dir):
+    """Rebuild only content.json (screens, roles, this facility's departments) into a config folder."""
+    global DEPARTMENTS
+    DEPARTMENTS = departments_csv
+    return build(apps_out=apps_dir, write_words=False)
+
+
+def build(apps_out=None, write_words=True):
     en, am = {}, {}
     for k, (e, a) in UI.items():
         en[f"UI_{k}"], am[f"UI_{k}"] = e, a
@@ -335,22 +357,22 @@ def build():
         en[f"R_{rk}_DOES"], am[f"R_{rk}_DOES"] = r["does"]["en"], r["does"]["am"]
         role_out.append({"name": r["name"], "label": f"R_{rk}", "does": f"R_{rk}_DOES",
                          "lessons": ROLE_LESSONS.get(r["name"].replace("Shone ", ""), [])})
-    depts = []
-    with open(os.path.join(HERE, "..", "roles-and-access", "departments.csv"), encoding="utf-8") as fh:
-        for i, row in enumerate(csv.DictReader(fh), 1):
-            en[f"D{i}"], am[f"D{i}"] = row["location_name"], row["amharic_name"]
-            depts.append({"name": row["location_name"], "label": f"D{i}", "section": row["section"],
-                          "roles": [x for x in row["roles_working_here"].split(";") if x]})
+    depts = read_departments(DEPARTMENTS)
     content = {"version": 4, "screens": screens, "journey": journey, "lessons": lessons, "roles": role_out, "departments": depts}
     i18n = os.path.join(OVL, "i18n", "shone-guide")
-    apps = os.path.join(OVL, "apps", "shone-guide")
-    os.makedirs(i18n, exist_ok=True)
+    apps = apps_out or os.path.join(OVL, "apps", "shone-guide")
     os.makedirs(apps, exist_ok=True)
-    for name, data in (("locale_en.json", en), ("locale_am.json", am)):
-        json.dump(data, open(os.path.join(i18n, name), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if write_words:
+        os.makedirs(i18n, exist_ok=True)
+        for name, data in (("locale_en.json", en), ("locale_am.json", am)):
+            json.dump(data, open(os.path.join(i18n, name), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(content, open(os.path.join(apps, "content.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{len(en)} guide words, {len(screens)} screens, {len(role_out)} roles, {len(depts)} departments")
 
 
 if __name__ == "__main__":
-    build()
+    import sys
+    if len(sys.argv) == 3:  # guide_source.py <departments.csv> <config apps/shone-guide folder>
+        build_content_only(sys.argv[1], sys.argv[2])
+    else:
+        build()

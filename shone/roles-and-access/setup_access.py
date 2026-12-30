@@ -159,7 +159,7 @@ def setup(api, args):
         parent = api.post("location", {"name": args.hospital, "tags": [tags["Visit Location"]["uuid"]]})
         say(f"  + hospital location {args.hospital}")
     say(f"  departments go under: {parent['display'] if 'display' in parent else parent['name']}")
-    for row in csv.DictReader(open(os.path.join(HERE, "departments.csv"), encoding="utf-8")):
+    for row in csv.DictReader(open(facility_file("departments.csv"), encoding="utf-8")):
         name = row["location_name"]
         if name in by_loc:
             loc = by_loc[name]
@@ -214,7 +214,7 @@ def strong_password():
 
 def department_roles():
     out = {}
-    for row in csv.DictReader(open(os.path.join(HERE, "departments.csv"), encoding="utf-8")):
+    for row in csv.DictReader(open(facility_file("departments.csv"), encoding="utf-8")):
         for role in filter(None, row["roles_working_here"].split(";")):
             out.setdefault(role.strip(), []).append(row["location_name"])
     return out
@@ -323,11 +323,26 @@ def set_provider_attrs(api, provider, prats, locations, locs, row):
                      {"attributeType": prats[type_name]["uuid"], "value": value})
 
 
+def facility_file(name):
+    for d in ("/config/openmrs/apps/facility", HERE):
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            return p
+    return os.path.join(HERE, name)
+
+
+def facility_name():
+    p = facility_file("facility.json")
+    if os.path.exists(p):
+        return json.load(open(p, encoding="utf-8")).get("name") or "Hospital"
+    return "Shone General Hospital"
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("setup")
-    s.add_argument("--hospital", default="Shone General Hospital")
+    s.add_argument("--hospital", default=facility_name())
     s.add_argument("--reset-service-password", action="store_true")
     t = sub.add_parser("staff")
     t.add_argument("--file", default=os.path.join(HERE, "staff_assignments.csv"))

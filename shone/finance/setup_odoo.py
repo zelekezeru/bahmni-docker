@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set up Odoo 16 (Bahmni's billing, pharmacy and stock system) for Shone General Hospital.
+"""Set up Odoo 16 (Bahmni's billing, pharmacy and stock system) for the facility in facility.json.
 
 Runs inside the shone-portal container, which can reach Odoo at http://odoo:8069.
 
@@ -37,7 +37,18 @@ STAMP = time.strftime("%Y%m%d-%H%M%S")
 os.makedirs(os.path.join(HERE, "logs"), exist_ok=True)
 LOG = open(os.path.join(HERE, "logs", f"odoo_{STAMP}.log"), "w", encoding="utf-8")
 
-HOSPITAL = {"name": "Shone General Hospital", "city": "Shone", "street": "Shone City Administration, Hadiya Zone"}
+def facility():
+    """The hospital or clinic this installation serves (filled in by setup_facility.py)."""
+    import json
+    for path in (os.environ.get("FACILITY_FILE", ""), "/config/openmrs/apps/facility/facility.json"):
+        if path and os.path.exists(path):
+            return json.load(open(path, encoding="utf-8"))
+    return {"name": "Hospital"}
+
+
+_F = facility()
+HOSPITAL = {k: v for k, v in {"name": _F.get("name"), "city": _F.get("city"), "street": _F.get("address"),
+                              "phone": _F.get("phone"), "email": _F.get("email")}.items() if v}
 SCHEMES = [  # name, discount %, journal code, what it means
     ("Cash", 0, None, "Patient pays at the cashier"),
     ("CBHI", 0, "CBHI", "Community-Based Health Insurance member: the hospital claims from the CBHI scheme"),
@@ -184,13 +195,17 @@ def setup(o, args):
     values = {**HOSPITAL, "country_id": eth}
     try:
         o.call("res.company", "write", [company], {**values, "currency_id": etb})
-        say("  = Shone General Hospital, Ethiopian Birr (ETB)")
+        say(f"  = {HOSPITAL.get('name')}, Ethiopian Birr (ETB)")
     except xmlrpc.client.Fault as exc:
         o.call("res.company", "write", [company], values)
         say(f"  ! currency not changed (Odoo already has entries in another currency): {exc.faultString[:120]}")
     o.call("res.users", "write", [o.uid], {"tz": "Africa/Addis_Ababa"})
     # Health services are VAT-exempt in Ethiopia: no default sales tax on bills (add one per item in Odoo if needed).
     o.call("res.company", "write", [company], {"account_sale_tax_id": False})
+    logo = "/config/openmrs/apps/facility/logo.png"
+    if os.path.exists(logo):
+        import base64
+        o.call("res.company", "write", [company], {"logo": base64.b64encode(open(logo, "rb").read()).decode()})
     taxed = o.search("product.template", [("taxes_id", "!=", False)])
     for pid in taxed:  # Bahmni's product model accepts one item per write
         o.call("product.template", "write", [pid], {"taxes_id": [(5, 0, 0)]})
@@ -311,7 +326,8 @@ def setup_accounts(o, company):
         if made:
             say(f"  + {code} {name}")
     # Ethiopian fiscal year ends on 7 July (Sene 30)
-    o.call("res.company", "write", [company], {"fiscalyear_last_day": 7, "fiscalyear_last_month": "7"})
+    month, day = (_F.get("fiscal_year_end") or "07-07").split("-")
+    o.call("res.company", "write", [company], {"fiscalyear_last_day": int(day), "fiscalyear_last_month": str(int(month))})
     say("  = fiscal year ends 7 July (Ethiopian fiscal year)")
     # Revenue per service line: each product category books to its own revenue account
     cats = o.read("product.category", [], ["name", "complete_name"])

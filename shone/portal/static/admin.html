@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shone General Hospital EMR Portal</title>
+<title>EMR Portal</title>
 <link rel="stylesheet" href="/bahmni_config/openmrs/apps/shone-theme/theme.css?v=2">
 <style>
   :root{--p:#0f5c63;--a:#15803d;--bg:#f4f6f8;--line:#dde3e7;--muted:#5f6f78;--warn:#b45309}
@@ -18,8 +18,8 @@
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
   input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
   input:focus,select:focus,textarea:focus{outline:2px solid #9fd3cf;border-color:var(--p)}
-  .btn{background:var(--p);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
-  .btn.green{background:var(--a)} .btn.ghost{background:#eef3f4;color:var(--p)}
+  .btn{background:var(--p) !important;color:#fff !important;border:0 !important;border-radius:8px !important;padding:8px 14px !important;font:inherit;cursor:pointer;box-shadow:none !important;min-width:0 !important}
+  .btn.green{background:var(--a) !important} .btn.ghost{background:#eef3f4 !important;color:var(--p) !important}
   .btn:disabled{opacity:.5;cursor:default}
   table{width:100%;border-collapse:collapse;font-size:14px} th{text-align:left;color:var(--muted);font-weight:600;border-bottom:2px solid var(--line);padding:8px}
   td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
@@ -43,7 +43,7 @@
 </head>
 <body>
 <header>
-  <h1 data-t="title">Shone General Hospital EMR Portal</h1><span class="sp"></span>
+  <h1 data-t="title">EMR Portal</h1><span class="sp"></span>
   <span id="who" class="muted" style="color:#d7ecea"></span>
   <button id="langBtn">አማርኛ</button>
   <a href="/bahmni/home/" data-t="back">Back to Bahmni</a>
@@ -53,6 +53,7 @@
   <button data-tab="reports" data-t="reports">Staff reports</button>
   <button data-tab="finance" data-t="finance">Finance and stock</button>
   <button data-tab="prices" data-t="prices">Prices</button>
+  <button data-tab="settings" data-t="settings">Settings</button>
   <button data-tab="history" data-t="history">Change history</button>
 </nav>
 <main>
@@ -135,6 +136,26 @@
     <div id="pDone"></div>
   </section>
 
+  <section id="tab-settings" class="hide">
+    <div style="display:flex;gap:28px;flex-wrap:wrap">
+      <form id="facForm" style="flex:1;min-width:320px">
+        <h3 data-t="facility">Hospital or clinic</h3>
+        <div id="facFields"></div>
+        <button class="btn green" data-t="save">Save</button> <span id="facMsg" class="muted"></span>
+      </form>
+      <div style="width:320px">
+        <h3 data-t="logo">Logo</h3>
+        <div style="border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;min-height:120px">
+          <img id="logoPreview" alt="" style="max-width:260px;max-height:140px"><p id="noLogo" class="muted" data-t="noLogo">No logo yet</p>
+        </div>
+        <label class="btn" style="margin-top:10px"><span data-t="uploadLogo">Upload logo</span><input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+        <p class="muted" data-t="logoHelp">Shown on Bahmni's login and home pages, this portal and every PDF.</p>
+        <h3 data-t="plan">Plan</h3>
+        <div id="planBox" class="muted"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-history" class="hide">
     <table><thead><tr><th data-t="when">When</th><th data-t="who">Who</th><th data-t="what">What</th><th data-t="lang">Language</th><th data-t="word">Word</th><th data-t="old">Before</th><th data-t="new">After</th></tr></thead>
       <tbody id="hist"></tbody></table>
@@ -167,21 +188,24 @@
 (function(){
   var API = "/openmrs/shone-portal/api";
   var T = {
-    en:{title:"Shone General Hospital EMR Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
+    en:{title:"{facility} EMR Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
         reportHelp:"Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.",
         addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
         importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
         published:"Published. Staff see the change after they sign in again.",saved:"Saved",confirmPublish:"Publish all languages to Bahmni now?",
-        finance:"Finance and stock",prices:"Prices",sales:"Sales performance",salesPdf:"Sales PDF",revenue:"Revenue, CBHI and stock",pricesHelp:"A price change needs two people: one proposes, another approves. Only approved changes reach the bills.",searchItems:"Search items…",allGroups:"All groups",uploadPrices:"Upload price CSV",priceListPdf:"Price list PDF",waiting:"Waiting for approval",group:"Group",item:"Item",price:"Price (ETB)",newPrice:"New price",reason:"Reason",decided:"Decided changes",propose:"Propose",approve:"Approve",reject:"Reject",billed:"Billed",bills:"Bills",patients:"Patients billed",perPatient:"Average per patient",vsPrev:"vs previous period",noPending:"Nothing is waiting.",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",serviceLine:"By service line",setting:"Outpatient and inpatient",byDoctor:"By ordering doctor",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
-    am:{title:"የሾኔ ጠቅላላ ሆስፒታል EMR ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
+        finance:"Finance and stock",prices:"Prices",settings:"Settings",facility:"Hospital or clinic",logo:"Logo",noLogo:"No logo yet",uploadLogo:"Upload logo",logoHelp:"Shown on Bahmni's login and home pages, this portal and every PDF.",plan:"Plan",
+        f_name:"Name (English)",f_name_am:"Name (Amharic)",f_short_name:"Short name",f_address:"Address",f_city:"Town or city",f_region:"Region",f_phone:"Phone",f_email:"Email",sales:"Sales performance",salesPdf:"Sales PDF",revenue:"Revenue, CBHI and stock",pricesHelp:"A price change needs two people: one proposes, another approves. Only approved changes reach the bills.",searchItems:"Search items…",allGroups:"All groups",uploadPrices:"Upload price CSV",priceListPdf:"Price list PDF",waiting:"Waiting for approval",group:"Group",item:"Item",price:"Price (ETB)",newPrice:"New price",reason:"Reason",decided:"Decided changes",propose:"Propose",approve:"Approve",reject:"Reject",billed:"Billed",bills:"Bills",patients:"Patients billed",perPatient:"Average per patient",vsPrev:"vs previous period",noPending:"Nothing is waiting.",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",serviceLine:"By service line",setting:"Outpatient and inpatient",byDoctor:"By ordering doctor",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
+    am:{title:"{facility} EMR ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
         reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
         addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
         importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",
         published:"ታትሟል። ሠራተኞች እንደገና ሲገቡ ለውጡን ያያሉ።",saved:"ተቀምጧል",confirmPublish:"ሁሉንም ቋንቋዎች አሁን ወደ ባህምኒ ላትም?",
-        finance:"ፋይናንስና ክምችት",prices:"ዋጋዎች",sales:"የሽያጭ አፈጻጸም",salesPdf:"የሽያጭ PDF",revenue:"ገቢ፣ CBHI እና ክምችት",pricesHelp:"የዋጋ ለውጥ ሁለት ሰው ይፈልጋል፦ አንዱ ያቀርባል፣ ሌላው ያጸድቃል። የጸደቁ ለውጦች ብቻ ወደ ደረሰኝ ይደርሳሉ።",searchItems:"ዕቃ ፈልግ…",allGroups:"ሁሉም ምድቦች",uploadPrices:"የዋጋ CSV ጫን",priceListPdf:"የዋጋ ዝርዝር PDF",waiting:"ማጽደቅ የሚጠብቁ",group:"ምድብ",item:"ዕቃ",price:"ዋጋ (ብር)",newPrice:"አዲስ ዋጋ",reason:"ምክንያት",decided:"የተወሰኑ ለውጦች",propose:"አቅርብ",approve:"አጽድቅ",reject:"ውድቅ አድርግ",billed:"የተጠየቀ",bills:"ደረሰኞች",patients:"የተከፈለባቸው ታካሚዎች",perPatient:"አማካይ በታካሚ",vsPrev:"ከቀዳሚው ወቅት ጋር",noPending:"የሚጠብቅ የለም።",revenuePdf:"የገቢ PDF",cbhiPdf:"የCBHI ጥያቄ PDF",cbhiCsv:"የCBHI ጥያቄ CSV",lowStock:"ከዝቅተኛው ክምችት በታች ያሉ ዕቃዎች",serviceLine:"በአገልግሎት ዘርፍ",setting:"ተመላላሽና ተኝቶ",byDoctor:"በአዘዘው ሐኪም",collected:"የተሰበሰበ",invoiced:"የተጠየቀ",unpaid:"ያልተከፈለ (ሁሉም ጊዜ)",byScheme:"በክፍያ ዓይነት",byCashier:"በገንዘብ ተቀባይ",byDept:"በክፍል",topItems:"ዋና ዋና ዕቃዎች",cbhiTotal:"የወቅቱ የCBHI ጥያቄ",noLow:"ከዝቅተኛው በታች ያለ ዕቃ የለም።"}
+        finance:"ፋይናንስና ክምችት",prices:"ዋጋዎች",settings:"ቅንብሮች",facility:"ሆስፒታል ወይም ክሊኒክ",logo:"አርማ",noLogo:"እስካሁን አርማ የለም",uploadLogo:"አርማ ጫን",logoHelp:"በባህምኒ መግቢያና መነሻ ገጾች፣ በዚህ ፖርታልና በሁሉም PDF ላይ ይታያል።",plan:"የአገልግሎት ጥቅል",
+        f_name:"ስም (እንግሊዝኛ)",f_name_am:"ስም (አማርኛ)",f_short_name:"አጭር ስም",f_address:"አድራሻ",f_city:"ከተማ",f_region:"ክልል",f_phone:"ስልክ",f_email:"ኢሜይል",sales:"የሽያጭ አፈጻጸም",salesPdf:"የሽያጭ PDF",revenue:"ገቢ፣ CBHI እና ክምችት",pricesHelp:"የዋጋ ለውጥ ሁለት ሰው ይፈልጋል፦ አንዱ ያቀርባል፣ ሌላው ያጸድቃል። የጸደቁ ለውጦች ብቻ ወደ ደረሰኝ ይደርሳሉ።",searchItems:"ዕቃ ፈልግ…",allGroups:"ሁሉም ምድቦች",uploadPrices:"የዋጋ CSV ጫን",priceListPdf:"የዋጋ ዝርዝር PDF",waiting:"ማጽደቅ የሚጠብቁ",group:"ምድብ",item:"ዕቃ",price:"ዋጋ (ብር)",newPrice:"አዲስ ዋጋ",reason:"ምክንያት",decided:"የተወሰኑ ለውጦች",propose:"አቅርብ",approve:"አጽድቅ",reject:"ውድቅ አድርግ",billed:"የተጠየቀ",bills:"ደረሰኞች",patients:"የተከፈለባቸው ታካሚዎች",perPatient:"አማካይ በታካሚ",vsPrev:"ከቀዳሚው ወቅት ጋር",noPending:"የሚጠብቅ የለም።",revenuePdf:"የገቢ PDF",cbhiPdf:"የCBHI ጥያቄ PDF",cbhiCsv:"የCBHI ጥያቄ CSV",lowStock:"ከዝቅተኛው ክምችት በታች ያሉ ዕቃዎች",serviceLine:"በአገልግሎት ዘርፍ",setting:"ተመላላሽና ተኝቶ",byDoctor:"በአዘዘው ሐኪም",collected:"የተሰበሰበ",invoiced:"የተጠየቀ",unpaid:"ያልተከፈለ (ሁሉም ጊዜ)",byScheme:"በክፍያ ዓይነት",byCashier:"በገንዘብ ተቀባይ",byDept:"በክፍል",topItems:"ዋና ዋና ዕቃዎች",cbhiTotal:"የወቅቱ የCBHI ጥያቄ",noLow:"ከዝቅተኛው በታች ያለ ዕቃ የለም።"}
   };
   var ui = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") === "en" ? "en" : (localStorage.getItem("shonePortalUi") || "am"); } catch(e){ return "am"; } })();
-  function t(k){ return (T[ui] && T[ui][k]) || T.en[k] || k; }
+  var facility = {};
+  function t(k){ return String((T[ui] && T[ui][k]) || T.en[k] || k).replace(/\{facility\}/g, (ui === "am" && facility.name_am) || facility.name || ""); }
   function paint(){
     document.querySelectorAll("[data-t]").forEach(function(el){ el.textContent = t(el.dataset.t); });
     document.querySelectorAll("[data-tp]").forEach(function(el){ el.placeholder = t(el.dataset.tp); });
@@ -203,11 +227,12 @@
   // Tabs
   document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
     document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x === b); });
-    ["dict","reports","finance","prices","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
+    ["dict","reports","finance","prices","settings","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
     if (b.dataset.tab === "history") loadHistory();
     if (b.dataset.tab === "reports" && !document.getElementById("rTable").innerHTML) runReport();
     if (b.dataset.tab === "finance" && !document.getElementById("fCards").innerHTML) { runSales(); runFinance(); }
     if (b.dataset.tab === "prices" && !document.getElementById("pRows").innerHTML) loadPrices();
+    if (b.dataset.tab === "settings") loadSettings();
   }; });
 
   // ---------------- dictionary
@@ -451,6 +476,34 @@
     }).catch(function(e){ msg("pMsg", e, true); });
   };
 
+  // ---------------- settings: name, logo, plan
+  var FAC_FIELDS = ["name","name_am","short_name","address","city","region","phone","email"];
+  function loadSettings(){
+    api("/facility").then(function(f){
+      facFields.innerHTML = FAC_FIELDS.map(function(k){
+        return "<label style='display:block;margin:8px 0'><span class='muted'>"+esc(t("f_"+k))+"</span><br><input name='"+k+"' value='"+esc(f[k]||"")+"' style='width:100%'"+(k==="name"?" required":"")+"></label>"; }).join("");
+      if (f.logo){ logoPreview.src = f.logo; logoPreview.classList.remove("hide"); noLogo.classList.add("hide"); } else { logoPreview.classList.add("hide"); noLogo.classList.remove("hide"); }
+      planBox.innerHTML = "<b>"+esc(f.plan_label||"—")+"</b><br>"+f.features.map(function(x){ return "<span class='tag' style='display:inline-block;background:#eef4f5;border-radius:20px;padding:2px 9px;margin:2px;font-size:12px'>"+esc(x)+"</span>"; }).join("");
+    }).catch(function(e){ facMsg.textContent = e; });
+  }
+  facForm.onsubmit = function(ev){
+    ev.preventDefault();
+    var body = {}; FAC_FIELDS.forEach(function(k){ body[k] = facForm.elements[k].value; });
+    api("/facility", {method:"PUT", json: body}).then(function(r){ facMsg.textContent = t("saved"); facility = r.facility; paint(); document.title = t("title"); })
+      .catch(function(e){ facMsg.textContent = e; });
+  };
+  logoFile.onchange = function(){
+    var f = logoFile.files[0]; if (!f) return;
+    var fd = new FormData(); fd.append("file", f);
+    api("/facility/logo", {method:"POST", body: fd}).then(function(r){ logoFile.value = ""; facility.logo = r.logo; loadSettings(); showLogo(); })
+      .catch(function(e){ facMsg.textContent = e; });
+  };
+  function showLogo(){
+    var h = document.querySelector("header h1");
+    var img = document.getElementById("hdrLogo");
+    if (facility.logo){ if (!img){ img = document.createElement("img"); img.id = "hdrLogo"; img.style.cssText = "height:34px;border-radius:6px;background:#fff;padding:2px"; h.parentNode.insertBefore(img, h); } img.src = facility.logo; }
+  }
+
   // ---------------- history
   function loadHistory(){
     api("/history").then(function(d){
@@ -462,12 +515,18 @@
 
   // ---------------- start
   paint();
+  fetch("/bahmni_config/openmrs/apps/facility/facility.json", {credentials:"same-origin"}).then(function(r){ return r.ok ? r.json() : {}; })
+    .then(function(f){ facility = f || {}; paint(); document.title = t("title"); showLogo(); }).catch(function(){});
   api("/me").then(function(me){
     document.getElementById("who").textContent = me.username;
     var canReports = me.is_admin || me.privileges.indexOf("Shone Staff Reports") >= 0;
     var canFinance = me.is_admin || me.privileges.indexOf("Shone Finance Reports") >= 0;
     var canPrices = canFinance || me.privileges.indexOf("Shone Price Editor") >= 0 || me.privileges.indexOf("Shone Price Approver") >= 0;
     pstate.me = me.username;
+    if (!me.is_admin) document.querySelector("[data-tab=settings]").classList.add("hide");
+    var feats = me.features || [];
+    [["dict","dictionary"],["reports","staff_reports"],["finance","finance"],["prices","prices"]].forEach(function(x){
+      if (feats.indexOf(x[1]) < 0) document.querySelector("[data-tab="+x[0]+"]").classList.add("hide"); });
     if (!canPrices) document.querySelector("[data-tab=prices]").classList.add("hide");
     if (!canReports) document.querySelector("[data-tab=reports]").classList.add("hide");
     if (!canFinance) document.querySelector("[data-tab=finance]").classList.add("hide");
@@ -479,6 +538,10 @@
       else if (canPrices){ document.querySelector("[data-tab=prices]").click(); }
       if (!canReports && !canFinance && !canPrices) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
       return;
+    }
+    if (feats.indexOf("dictionary") < 0) {
+      var first = Array.prototype.filter.call(document.querySelectorAll("nav button"), function(b){ return !b.classList.contains("hide"); })[0];
+      document.getElementById("tab-dict").classList.add("hide"); if (first) first.click(); return;
     }
     loadLangs().then(loadRows);
   }).catch(function(e){

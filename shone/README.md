@@ -77,6 +77,13 @@ docker compose --profile openelis up -d
 docker compose --profile pacs up -d
 ```
 
+### 3a. Who this installation is for (any hospital or clinic)
+
+```bash
+sudo python3 shone/product/setup_facility.py
+```
+Name (English and Amharic), type, subscription plan, address and departments. See `shone/product/README.md`.
+
 ### 3b. Languages, modern look and the ? help guide
 
 ```bash

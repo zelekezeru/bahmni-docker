@@ -248,8 +248,19 @@ def _pdf_base(title, subtitle, landscape_page=True):
     doc = SimpleDocTemplate(buf, pagesize=size, leftMargin=14 * mm, rightMargin=14 * mm,
                             topMargin=14 * mm, bottomMargin=14 * mm, title=title)
     st = getSampleStyleSheet()
-    story = [Paragraph(f"<font color='#0f5c63'>Shone General Hospital</font> — {title}", st["Title"]),
-             Paragraph(subtitle, st["Normal"]), Spacer(1, 6 * mm)]
+    import facility
+    from pdftext import eth
+    story = []
+    logo = facility.logo_path()
+    if logo:
+        from reportlab.platypus import Image as RLImage
+        from reportlab.lib.utils import ImageReader
+        w, h = ImageReader(logo).getSize()
+        story.append(RLImage(logo, width=18 * mm * w / max(h, 1), height=18 * mm))
+    f = facility.load()
+    head = eth(f.get("name") or "Hospital") + (f" · {eth(f['name_am'])}" if f.get("name_am") else "")
+    story += [Paragraph(f"<font color='#0f5c63'>{head}</font> — {title}", st["Title"]),
+              Paragraph(subtitle, st["Normal"]), Spacer(1, 6 * mm)]
     return buf, doc, story, st
 
 

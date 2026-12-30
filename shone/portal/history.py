@@ -118,7 +118,16 @@ def history_pdf(rec, made_by):
                                ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#cfd8dc")), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
         return t
 
-    story = [Paragraph("<font color='#0f5c63'>Shone General Hospital</font> — Patient medical record", st["Title"])]
+    import facility
+    f = facility.load()
+    story = []
+    if facility.logo_path():
+        from reportlab.platypus import Image as RLImage
+        from reportlab.lib.utils import ImageReader
+        iw, ih = ImageReader(facility.logo_path()).getSize()
+        story.append(RLImage(facility.logo_path(), width=16 * mm * iw / max(ih, 1), height=16 * mm))
+    head = x(f.get("name") or "Hospital") + (f" · {x(f['name_am'])}" if f.get("name_am") else "")
+    story.append(Paragraph(f"<font color='#0f5c63'>{head}</font> — Patient medical record", st["Title"]))
     address = ", ".join(filter(None, [p.get("address1"), p.get("city_village"), p.get("county_district"), p.get("state_province")]))
     demo = [["Name", p["name"] or "", "Patient ID", p["identifier"] or ""],
             ["Sex", p["gender"] or "", "Age / born", f"{age(p['birthdate'])} / {fmt(p['birthdate'])}"],

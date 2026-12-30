@@ -38,10 +38,11 @@ if ! grep -q '^OPENELIS_DB_PASSWORD=' "$ENVF"; then
   fi
 fi
 
-log "2/6 Let the portal write translations (only the i18n folder and the language list)"
-mkdir -p "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home"
-chgrp -R 1500 "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home"
-chmod -R g+rwX "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home"
+log "2/6 Let the portal write translations, the language list and the facility settings (name, logo)"
+mkdir -p "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"
+chgrp -R 1500 "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"
+chmod -R g+rwX "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"
+[ -f "$CONFIG/openmrs/apps/facility/facility.json" ] || log "   No facility set up yet: run  sudo python3 shone/product/setup_facility.py  (name, plan, departments)"
 
 log "3/6 Build and start the portal (needs internet once, for Python packages)"
 docker compose build shone-portal 2>&1 | tail -5 | tee -a "$LOG"
