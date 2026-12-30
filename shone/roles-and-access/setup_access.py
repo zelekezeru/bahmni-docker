@@ -95,10 +95,10 @@ def setup(api, args):
     roles_cfg = json.load(open(os.path.join(HERE, "roles.json"), encoding="utf-8"))["roles"]
     privs = by_name(api.all("privilege", v="default"))
     roles = by_name(api.all("role", v="default"))
-    ensure_privilege(api, privs, "Shone Dictionary Admin", "Manage languages and translations in the Shone portal")
-    ensure_privilege(api, privs, "Shone Staff Reports", "See staff activity reports in the Shone portal")
-    ensure_privilege(api, privs, "Shone Finance Reports", "See revenue, CBHI claims and stock reports in the Shone portal")
-    ensure_privilege(api, privs, "Shone Price Editor", "Propose price changes in the Shone portal")
+    ensure_privilege(api, privs, "Shone Dictionary Admin", "Manage languages and translations in the Shone General Hospital EMR Portal")
+    ensure_privilege(api, privs, "Shone Staff Reports", "See staff activity reports in the Shone General Hospital EMR Portal")
+    ensure_privilege(api, privs, "Shone Finance Reports", "See revenue, CBHI claims and stock reports in the Shone General Hospital EMR Portal")
+    ensure_privilege(api, privs, "Shone Price Editor", "Propose price changes in the Shone General Hospital EMR Portal")
     ensure_privilege(api, privs, "Shone Price Approver", "Approve price changes proposed by someone else")
 
     say("Roles:")
@@ -184,7 +184,7 @@ def setup(api, args):
     if SERVICE_ROLE in roles:
         api.post(f"role/{roles[SERVICE_ROLE]['uuid']}", {"privileges": svc_privs})
     else:
-        roles[SERVICE_ROLE] = api.post("role", {"name": SERVICE_ROLE, "description": "Used only by the Shone portal",
+        roles[SERVICE_ROLE] = api.post("role", {"name": SERVICE_ROLE, "description": "Used only by the Shone General Hospital EMR Portal",
                                                 "privileges": svc_privs})
     users = api.get("user", q=SERVICE_USERNAME, v="default").get("results", [])
     if users and os.path.exists(SECRETS_FILE) and not args.reset_service_password:

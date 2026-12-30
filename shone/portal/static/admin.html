@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shone Portal</title>
+<title>Shone General Hospital EMR Portal</title>
 <link rel="stylesheet" href="/bahmni_config/openmrs/apps/shone-theme/theme.css?v=2">
 <style>
   :root{--p:#0f5c63;--a:#15803d;--bg:#f4f6f8;--line:#dde3e7;--muted:#5f6f78;--warn:#b45309}
@@ -43,7 +43,7 @@
 </head>
 <body>
 <header>
-  <h1 data-t="title">Shone Portal</h1><span class="sp"></span>
+  <h1 data-t="title">Shone General Hospital EMR Portal</h1><span class="sp"></span>
   <span id="who" class="muted" style="color:#d7ecea"></span>
   <button id="langBtn">አማርኛ</button>
   <a href="/bahmni/home/" data-t="back">Back to Bahmni</a>
@@ -167,13 +167,13 @@
 (function(){
   var API = "/openmrs/shone-portal/api";
   var T = {
-    en:{title:"Shone Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
+    en:{title:"Shone General Hospital EMR Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
         reportHelp:"Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.",
         addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
         importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
         published:"Published. Staff see the change after they sign in again.",saved:"Saved",confirmPublish:"Publish all languages to Bahmni now?",
         finance:"Finance and stock",prices:"Prices",sales:"Sales performance",salesPdf:"Sales PDF",revenue:"Revenue, CBHI and stock",pricesHelp:"A price change needs two people: one proposes, another approves. Only approved changes reach the bills.",searchItems:"Search items…",allGroups:"All groups",uploadPrices:"Upload price CSV",priceListPdf:"Price list PDF",waiting:"Waiting for approval",group:"Group",item:"Item",price:"Price (ETB)",newPrice:"New price",reason:"Reason",decided:"Decided changes",propose:"Propose",approve:"Approve",reject:"Reject",billed:"Billed",bills:"Bills",patients:"Patients billed",perPatient:"Average per patient",vsPrev:"vs previous period",noPending:"Nothing is waiting.",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",serviceLine:"By service line",setting:"Outpatient and inpatient",byDoctor:"By ordering doctor",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
-    am:{title:"ሾኔ ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
+    am:{title:"የሾኔ ጠቅላላ ሆስፒታል EMR ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
         reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
         addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
         importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",

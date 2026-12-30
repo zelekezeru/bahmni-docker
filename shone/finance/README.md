@@ -43,7 +43,7 @@ docker compose run --rm --user root shone-portal python /finance/setup_odoo.py u
 * `stock_levels.csv`: minimum and maximum per item. Below the minimum = low-stock alert; "suggested order" fills up to the maximum.
 * `users`: Cashier, Pharmacist, Store Keeper, Auditor, Management and Super Admin get an Odoo login with the right Odoo groups (same username as Bahmni). Temporary passwords go to a root-only file in `logs/`.
 
-## Prices on the portal, with approval (Shone portal → Prices)
+## Prices on the portal, with approval (Shone General Hospital EMR Portal → Prices)
 * Every billable item with its current price, searchable by name or group; export as CSV or a price-list PDF.
 * A **price editor** types a new price and a reason, or uploads a price CSV (same columns as `prices.csv`). Nothing changes yet.
 * A **price approver** — always a different person — approves or rejects. Only then is the price written to Odoo, and read back to confirm. If someone changed the price in Odoo in the meantime, the approval is stopped and must be proposed again.
@@ -59,12 +59,12 @@ docker compose run --rm --user root shone-portal python /finance/setup_odoo.py u
 * The accounting kit adds profit and loss, balance sheet, cash flow, trial balance, general ledger, aged receivables and budgets inside Odoo → Accounting. The Super Admin manages the chart of accounts there.
 * Have the hospital's accountant confirm the account names against their reporting requirements before the first year-end.
 
-## Sales performance (Shone portal → Finance and stock)
+## Sales performance (Shone General Hospital EMR Portal → Finance and stock)
 Billed, collected, number of bills, patients billed and average per patient, each compared with the previous
 period of the same length; trend over time; by department, service line, outpatient/inpatient, ordering doctor,
 payment scheme; top items. Downloadable as PDF.
 
-## Reports (Shone portal → Finance and stock)
+## Reports (Shone General Hospital EMR Portal → Finance and stock)
 Collected and billed per period; by payment scheme, by cashier and by department; top items; unpaid
 balances; a **CBHI claim** for any period (PDF with signature lines, and CSV) listing each member's CBHI number,
 services and amounts; items below minimum stock with a suggested order. The staff report also shows each

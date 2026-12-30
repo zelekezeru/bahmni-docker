@@ -6,7 +6,7 @@ Run it to rebuild:
   bahmni_config_overlay/openmrs/i18n/shone-guide/locale_am.json   (Amharic)
   bahmni_config_overlay/openmrs/apps/shone-guide/content.json     (screens, steps, next steps -> keys)
 
-Other languages are added in the Shone portal dictionary (screen "shone-guide").
+Other languages are added in the Shone General Hospital EMR Portal dictionary (screen "shone-guide").
 """
 import csv
 import json
@@ -55,7 +55,7 @@ UI = {
     "ADD_MISSING": ("Add missing details", "የጎደለውን መረጃ ጨምር"),
     "DOWNLOAD_RECORD": ("Download medical record (PDF)", "የሕክምና መዝገብ አውርድ (PDF)"),
     "RECORD_NOTE": ("Every download is recorded with your name.", "እያንዳንዱ ማውረድ በስምዎ ይመዘገባል።"),
-    "PORTAL": ("Shone portal (admin)", "ሾኔ ፖርታል (አስተዳዳሪ)"),
+    "PORTAL": ("Shone General Hospital EMR Portal (admin)", "የሾኔ ጠቅላላ ሆስፒታል EMR ፖርታል (አስተዳዳሪ)"),
     "HUB_TITLE": ("Shone training hub", "የሾኔ የሥልጠና ማዕከል"),
     "HUB_SUB": ("Learn what each role does, step by step, and how a patient moves through the hospital.",
                 "እያንዳንዱ ሚና የሚሠራውን ደረጃ በደረጃ፣ እና ታካሚ በሆስፒታሉ እንዴት እንደሚንቀሳቀስ ይማሩ።"),
@@ -225,8 +225,8 @@ screen("reports", r"/bahmni/reports/",
 screen("admin", r"/bahmni/admin/",
        ("Administration", "አስተዳደር"),
        [("CSV upload, order sets and the audit log live here.", "የCSV መጫኛ፣ የትዕዛዝ ስብስቦችና የኦዲት መዝገብ እዚህ ይገኛሉ።"),
-        ("Staff activity reports and the language dictionary are in the Shone portal.", "የሠራተኞች ሪፖርትና የቋንቋ መዝገበ ቃላት በሾኔ ፖርታል ውስጥ ናቸው።")],
-       ("Open the Shone portal from the ? panel.", "ሾኔ ፖርታልን ከ ? ፓነሉ ይክፈቱ።"), lesson="admin")
+        ("Staff activity reports and the language dictionary are in the Shone General Hospital EMR Portal.", "የሠራተኞች ሪፖርትና የቋንቋ መዝገበ ቃላት በየሾኔ ጠቅላላ ሆስፒታል EMR ፖርታል ውስጥ ናቸው።")],
+       ("Open the Shone General Hospital EMR Portal from the ? panel.", "የሾኔ ጠቅላላ ሆስፒታል EMR ፖርታልን ከ ? ፓነሉ ይክፈቱ።"), lesson="admin")
 screen("lab", r"/openelis/",
        ("Laboratory (OpenELIS)", "ላቦራቶሪ (OpenELIS)"),
        [("New orders from doctors arrive in the sample collection list.", "ከሐኪሞች የሚመጡ አዲስ ትዕዛዞች በናሙና መሰብሰቢያ ዝርዝር ይደርሳሉ።"),

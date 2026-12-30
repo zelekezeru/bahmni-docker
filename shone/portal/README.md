@@ -1,4 +1,4 @@
-# Shone portal
+# Shone General Hospital EMR Portal
 
 A small service next to Bahmni, at `https://<server>/openmrs/shone-portal/`. Sign in to Bahmni first;
 the portal checks your Bahmni session on every request. Every change and every download is kept in

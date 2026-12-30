@@ -270,7 +270,7 @@ def setup(o, args):
     rgroups = [g for g in (o.ref("base.group_user"), o.ref("account.group_account_readonly"),
                            o.ref("sales_team.group_sale_salesman_all_leads"), o.ref("stock.group_stock_user")) if g]
     rid, made = o.ensure("res.users", [("login", "=", reader)],
-                         {"name": "Shone portal (reports)", "login": reader, "groups_id": [(6, 0, rgroups)]})
+                         {"name": "Shone General Hospital EMR Portal (reports)", "login": reader, "groups_id": [(6, 0, rgroups)]})
     rpw = read_secrets().get("ODOO_READER_PASSWORD") or strong_password()
     o.call("res.users", "write", [rid], {"password": rpw})
     write_secret("ODOO_READER_USER", reader)
@@ -282,7 +282,7 @@ def setup(o, args):
     say("Price account for the portal (writes prices only after a second person approves):")
     pgroups = [g for g in (o.ref("base.group_user"), o.ref("sales_team.group_sale_manager")) if g]
     pid_, made = o.ensure("res.users", [("login", "=", "shone-portal-prices")],
-                          {"name": "Shone portal (approved prices)", "login": "shone-portal-prices", "groups_id": [(6, 0, pgroups)]})
+                          {"name": "Shone General Hospital EMR Portal (approved prices)", "login": "shone-portal-prices", "groups_id": [(6, 0, pgroups)]})
     ppw = read_secrets().get("ODOO_PRICES_PASSWORD") or strong_password()
     o.call("res.users", "write", [pid_], {"password": ppw})
     write_secret("ODOO_PRICES_USER", "shone-portal-prices")

@@ -86,7 +86,7 @@ Amharic, Afaan Oromo, Tigrinya, Somali, Afar, Sidaamu Afoo, English and the othe
 the theme; the **?** help button, first-login tour and training hub on every screen.
 See `shone/ui-and-language/README.md`.
 
-### 3c. Shone portal, roles and departments
+### 3c. Shone General Hospital EMR Portal, roles and departments
 
 ```bash
 sudo bash shone/portal/install_portal.sh        # asks for the OpenMRS admin password once
