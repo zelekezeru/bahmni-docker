@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shone Portal</title>
+<link rel="stylesheet" href="/bahmni_config/openmrs/apps/shone-theme/theme.css?v=2">
+<style>
+  :root{--p:#0f5c63;--a:#15803d;--bg:#f4f6f8;--line:#dde3e7;--muted:#5f6f78;--warn:#b45309}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:Inter,"Noto Sans Ethiopic",system-ui,sans-serif;color:#1d2a30}
+  header{background:var(--p);color:#fff;display:flex;align-items:center;gap:16px;padding:12px 20px}
+  header h1{font-size:18px;margin:0;font-weight:600} header .sp{flex:1}
+  header a,header button{color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer;text-decoration:none}
+  nav{display:flex;gap:6px;padding:12px 20px 0}
+  nav button{border:0;background:transparent;padding:10px 16px;border-radius:10px 10px 0 0;font:inherit;color:var(--muted);cursor:pointer}
+  nav button.on{background:#fff;color:var(--p);font-weight:600}
+  main{background:#fff;margin:0 20px 20px;border-radius:0 12px 12px 12px;padding:18px;min-height:70vh}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  input:focus,select:focus,textarea:focus{outline:2px solid #9fd3cf;border-color:var(--p)}
+  .btn{background:var(--p);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+  .btn.green{background:var(--a)} .btn.ghost{background:#eef3f4;color:var(--p)}
+  .btn:disabled{opacity:.5;cursor:default}
+  table{width:100%;border-collapse:collapse;font-size:14px} th{text-align:left;color:var(--muted);font-weight:600;border-bottom:2px solid var(--line);padding:8px}
+  td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+  td.en{width:36%} td.key{font-size:11px;color:var(--muted);word-break:break-all;width:18%}
+  textarea{width:100%;min-height:34px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+  textarea.saved{border-color:var(--a);background:#f0fdf4} textarea.err{border-color:#dc2626;background:#fef2f2}
+  .cards{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:150px;cursor:pointer}
+  .card.on{border-color:var(--p);box-shadow:0 0 0 2px #9fd3cf}
+  .card b{display:block;font-size:15px} .bar{height:6px;background:#e5eaec;border-radius:4px;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--a)}
+  .muted{color:var(--muted);font-size:13px} .warn{color:var(--warn);font-size:13px}
+  .msg{padding:10px 12px;border-radius:8px;background:#eef7f6;margin:8px 0} .msg.e{background:#fef2f2;color:#991b1b}
+  .hbar{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}
+  .hbar span:first-child{width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar .b{height:14px;background:var(--a);border-radius:4px} .hbar .m{color:var(--muted)}
+  .below{color:var(--warn)} .above{color:var(--a)}
+  dialog{border:0;border-radius:14px;max-width:640px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title">Shone Portal</h1><span class="sp"></span>
+  <span id="who" class="muted" style="color:#d7ecea"></span>
+  <button id="langBtn">አማርኛ</button>
+  <a href="/bahmni/home/" data-t="back">Back to Bahmni</a>
+</header>
+<nav>
+  <button data-tab="dict" class="on" data-t="dict">Language dictionary</button>
+  <button data-tab="reports" data-t="reports">Staff reports</button>
+  <button data-tab="history" data-t="history">Change history</button>
+</nav>
+<main>
+  <div id="denied" class="msg e hide"></div>
+
+  <section id="tab-dict">
+    <div class="cards" id="langCards"></div>
+    <div class="row">
+      <input id="q" placeholder="Search words…" data-tp="search" size="28">
+      <select id="module"><option value="" data-t="allScreens">All screens</option></select>
+      <label><input type="checkbox" id="missing"> <span data-t="onlyMissing">Only words not translated yet</span></label>
+      <span class="sp" style="flex:1"></span>
+      <button class="btn ghost" id="addLangBtn" data-t="addLang">+ Add language</button>
+      <button class="btn ghost" id="importBtn" data-t="import">Import CSV / PDF</button>
+      <a class="btn ghost" id="exportBtn" data-t="export">Export CSV</a>
+      <button class="btn green" id="publishBtn" data-t="publish">Publish to Bahmni</button>
+    </div>
+    <div id="dictMsg"></div>
+    <table><thead><tr><th data-t="screen">Screen</th><th data-t="english">English</th><th data-t="translation">Translation</th><th data-t="by">Last change</th></tr></thead>
+      <tbody id="rows"></tbody></table>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="prev">‹</button><span id="pageInfo" class="muted"></span><button class="btn ghost" id="next">›</button></div>
+  </section>
+
+  <section id="tab-reports" class="hide">
+    <div class="row">
+      <label><span data-t="from">From</span> <input type="date" id="rStart"></label>
+      <label><span data-t="to">To</span> <input type="date" id="rEnd"></label>
+      <select id="rRole"><option value="" data-t="allRoles">All roles</option></select>
+      <button class="btn" id="rRun" data-t="show">Show</button>
+      <a class="btn green" id="rPdf" data-t="pdf">Download PDF</a>
+    </div>
+    <p class="muted" data-t="reportHelp">Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.</p>
+    <div id="rMsg"></div>
+    <div id="rCharts"></div>
+    <div style="overflow:auto"><table id="rTable"></table></div>
+  </section>
+
+  <section id="tab-history" class="hide">
+    <table><thead><tr><th data-t="when">When</th><th data-t="who">Who</th><th data-t="what">What</th><th data-t="lang">Language</th><th data-t="word">Word</th><th data-t="old">Before</th><th data-t="new">After</th></tr></thead>
+      <tbody id="hist"></tbody></table>
+  </section>
+</main>
+
+<dialog id="langDlg"><form method="dialog" id="langForm">
+  <h3 data-t="addLang">Add language</h3>
+  <p class="muted" data-t="addLangHelp">After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.</p>
+  <div class="row"><input id="lCode" placeholder="code, e.g. gez" required pattern="[a-z]{2,3}(_[A-Z]{2})?" size="10">
+    <input id="lName" placeholder="Name in English, e.g. Ge'ez" required>
+    <input id="lNative" placeholder="Name in the language, e.g. ግዕዝ"></div>
+  <div class="row"><button class="btn" value="ok" data-t="save">Save</button><button class="btn ghost" value="cancel" formnovalidate data-t="cancel">Cancel</button></div>
+</form></dialog>
+
+<dialog id="impDlg"><form method="dialog" id="impForm">
+  <h3 data-t="import">Import CSV / PDF</h3>
+  <p class="muted" data-t="importHelp">CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.</p>
+  <input type="file" id="impFile" accept=".csv,.txt,.pdf" required>
+  <label class="row"><input type="checkbox" id="impOver"> <span data-t="overwrite">Replace words that already have a translation</span></label>
+  <div id="impResult"></div>
+  <div class="row"><button class="btn" id="impPreview" value="preview" data-t="preview">Preview</button>
+    <button class="btn green hide" id="impApply" value="apply" data-t="apply">Apply</button>
+    <button class="btn ghost" value="cancel" formnovalidate data-t="close">Close</button></div>
+</form></dialog>
+
+<dialog id="userDlg"><div id="userBody"></div><div class="row"><a class="btn green" id="userPdf" data-t="pdf">Download PDF</a><button class="btn ghost" onclick="userDlg.close()" data-t="close">Close</button></div></dialog>
+
+<script>
+(function(){
+  var API = "/openmrs/shone-portal/api";
+  var T = {
+    en:{title:"Shone Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
+        reportHelp:"Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.",
+        addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
+        importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
+        published:"Published. Staff see the change after they sign in again.",saved:"Saved",confirmPublish:"Publish all languages to Bahmni now?"},
+    am:{title:"ሾኔ ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
+        reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
+        addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
+        importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",
+        published:"ታትሟል። ሠራተኞች እንደገና ሲገቡ ለውጡን ያያሉ።",saved:"ተቀምጧል",confirmPublish:"ሁሉንም ቋንቋዎች አሁን ወደ ባህምኒ ላትም?"}
+  };
+  var ui = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") === "en" ? "en" : (localStorage.getItem("shonePortalUi") || "am"); } catch(e){ return "am"; } })();
+  function t(k){ return (T[ui] && T[ui][k]) || T.en[k] || k; }
+  function paint(){
+    document.querySelectorAll("[data-t]").forEach(function(el){ el.textContent = t(el.dataset.t); });
+    document.querySelectorAll("[data-tp]").forEach(function(el){ el.placeholder = t(el.dataset.tp); });
+    document.getElementById("langBtn").textContent = ui === "am" ? "English" : "አማርኛ";
+  }
+  document.getElementById("langBtn").onclick = function(){ ui = ui === "am" ? "en" : "am"; try{localStorage.setItem("shonePortalUi", ui);}catch(e){} paint(); };
+
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function api(path, opts){
+    opts = opts || {}; opts.credentials = "same-origin";
+    if (opts.json){ opts.body = JSON.stringify(opts.json); opts.headers = {"Content-Type":"application/json"}; }
+    return fetch(API + path, opts).then(function(r){
+      var ct = r.headers.get("content-type") || "";
+      return (ct.indexOf("json") >= 0 ? r.json() : r.text()).then(function(b){ if(!r.ok) throw (b && b.error) || r.statusText; return b; });
+    });
+  }
+  function msg(id, text, isErr){ var el = document.getElementById(id); el.innerHTML = text ? '<div class="msg'+(isErr?' e':'')+'">'+esc(typeof text === "string" ? text : JSON.stringify(text))+'</div>' : ""; }
+
+  // Tabs
+  document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
+    document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    ["dict","reports","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
+    if (b.dataset.tab === "history") loadHistory();
+    if (b.dataset.tab === "reports" && !document.getElementById("rTable").innerHTML) runReport();
+  }; });
+
+  // ---------------- dictionary
+  var state = {lang:"am", page:1, langs:[]};
+  var MODULES = ["registration","clinical","adt","ipd","orders","ot","appointments","document-upload","reports","admin","home","shone-guide"];
+  MODULES.forEach(function(m){ var o = document.createElement("option"); o.value = m; o.textContent = m; document.getElementById("module").appendChild(o); });
+
+  function loadLangs(){
+    return api("/languages").then(function(d){
+      state.langs = d.languages;
+      var box = document.getElementById("langCards"); box.innerHTML = "";
+      d.languages.forEach(function(l){
+        var pct = d.total ? Math.round(100 * l.done / d.total) : 0;
+        var c = document.createElement("div"); c.className = "card" + (l.code === state.lang ? " on" : "");
+        c.innerHTML = "<b>"+esc(l.native_name)+"</b><span class='muted'>"+esc(l.name)+" · "+esc(l.code)+(l.enabled ? "" : " · off")+"</span>"+
+          "<div class='bar'><i style='width:"+pct+"%'></i></div><span class='muted'>"+l.done+" / "+d.total+" ("+pct+"%)</span>";
+        c.onclick = function(){ state.lang = l.code; state.page = 1; loadLangs(); loadRows(); };
+        box.appendChild(c);
+      });
+      document.getElementById("exportBtn").href = API + "/export?lang=" + encodeURIComponent(state.lang);
+    });
+  }
+  var timer;
+  function loadRows(){
+    var q = "/entries?lang="+encodeURIComponent(state.lang)+"&q="+encodeURIComponent(document.getElementById("q").value)+
+            "&module="+encodeURIComponent(document.getElementById("module").value)+"&missing="+(document.getElementById("missing").checked?1:0)+"&page="+state.page;
+    api(q).then(function(d){
+      var tb = document.getElementById("rows"); tb.innerHTML = "";
+      d.rows.forEach(function(r){
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td class='key'>"+esc(r.module)+"<br>"+esc(r.key)+"</td><td class='en'>"+esc(r.en)+"</td><td><textarea></textarea></td>"+
+          "<td class='muted'>"+esc(r.updated_by||"")+(r.updated_at? "<br>"+new Date(r.updated_at*1000).toLocaleString():"")+"</td>";
+        var ta = tr.querySelector("textarea"); ta.value = r.text || "";
+        ta.onchange = function(){
+          ta.classList.remove("saved","err");
+          api("/translation", {method:"PUT", json:{lang:state.lang, module:r.module, key:r.key, text:ta.value}})
+            .then(function(){ ta.classList.add("saved"); ta.title = t("saved"); })
+            .catch(function(e){ ta.classList.add("err"); ta.title = e; msg("dictMsg", e, true); });
+        };
+        tb.appendChild(tr);
+      });
+      var pages = Math.max(1, Math.ceil(d.count / 100));
+      document.getElementById("pageInfo").textContent = d.page + " / " + pages + " · " + d.count;
+      document.getElementById("prev").disabled = d.page <= 1; document.getElementById("next").disabled = d.page >= pages;
+    }).catch(function(e){ msg("dictMsg", e, true); });
+  }
+  document.getElementById("q").oninput = function(){ clearTimeout(timer); timer = setTimeout(function(){ state.page = 1; loadRows(); }, 300); };
+  document.getElementById("module").onchange = document.getElementById("missing").onchange = function(){ state.page = 1; loadRows(); };
+  document.getElementById("prev").onclick = function(){ state.page--; loadRows(); };
+  document.getElementById("next").onclick = function(){ state.page++; loadRows(); };
+
+  document.getElementById("addLangBtn").onclick = function(){ document.getElementById("langDlg").showModal(); };
+  document.getElementById("langForm").onsubmit = function(ev){
+    if (ev.submitter && ev.submitter.value === "cancel") return;
+    ev.preventDefault();
+    api("/languages", {method:"POST", json:{code:lCode.value.trim(), name:lName.value.trim(), native_name:lNative.value.trim()}})
+      .then(function(){ state.lang = lCode.value.trim(); document.getElementById("langDlg").close(); loadLangs(); loadRows(); })
+      .catch(function(e){ alertBox(e); });
+  };
+  function alertBox(e){ msg("dictMsg", e, true); }
+
+  document.getElementById("importBtn").onclick = function(){ document.getElementById("impResult").innerHTML = ""; document.getElementById("impApply").classList.add("hide"); document.getElementById("impDlg").showModal(); };
+  document.getElementById("impForm").onsubmit = function(ev){
+    var action = ev.submitter && ev.submitter.value;
+    if (action === "cancel") return;
+    ev.preventDefault();
+    var f = document.getElementById("impFile").files[0]; if (!f) return;
+    var fd = new FormData(); fd.append("file", f); fd.append("lang", state.lang);
+    fd.append("dry_run", action === "apply" ? "0" : "1"); fd.append("overwrite", document.getElementById("impOver").checked ? "1" : "0");
+    api("/import", {method:"POST", body:fd}).then(function(r){
+      var html = "<div class='msg'>"+(r.dry_run ? "Preview" : "Done")+": "+r.rows+" rows read · <b>"+r.will_change+"</b> words "+(r.dry_run?"will change":"changed")+
+        " · "+r.kept_existing+" kept (already translated) · "+r.not_found_count+" not found</div>";
+      if (r.placeholder_mismatch.length) html += "<p class='warn'>Skipped, special parts like {{name}} differ: "+esc(r.placeholder_mismatch.slice(0,10).join(" · "))+"</p>";
+      if (r.not_found.length) html += "<p class='muted'>Not found: "+esc(r.not_found.slice(0,30).join(" · "))+"</p>";
+      document.getElementById("impResult").innerHTML = html;
+      document.getElementById("impApply").classList.toggle("hide", !r.dry_run || !r.will_change);
+      if (!r.dry_run){ loadLangs(); loadRows(); }
+    }).catch(function(e){ document.getElementById("impResult").innerHTML = "<div class='msg e'>"+esc(e)+"</div>"; });
+  };
+
+  document.getElementById("publishBtn").onclick = function(){
+    if (!confirm(t("confirmPublish"))) return;
+    var b = this; b.disabled = true;
+    api("/publish", {method:"POST", json:{}}).then(function(r){ msg("dictMsg", t("published") + " (" + r.files + " files · " + r.allowed_locales + ")"); })
+      .catch(function(e){ msg("dictMsg", e, true); }).then(function(){ b.disabled = false; });
+  };
+
+  // ---------------- reports
+  var today = new Date(), first = new Date(today.getFullYear(), today.getMonth(), 1);
+  function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  rStart.value = iso(first); rEnd.value = iso(today);
+  function rq(){ return "start="+rStart.value+"&end="+rEnd.value+"&role="+encodeURIComponent(rRole.value); }
+  function runReport(){
+    rPdf.href = API + "/reports/staff.pdf?" + rq();
+    msg("rMsg", "…");
+    api("/reports/staff?" + rq()).then(function(d){
+      msg("rMsg", d.notes.length ? d.notes.join(" · ") : "", false);
+      if (!d.notes.length) document.getElementById("rMsg").innerHTML = "";
+      var roles = {}; d.staff.forEach(function(s){ (s.roles||"").split("; ").forEach(function(r){ if(r) roles[r]=1; }); });
+      if (rRole.options.length <= 1) Object.keys(roles).sort().forEach(function(r){ var o=document.createElement("option"); o.value=r; o.textContent=r.replace("Shone ",""); rRole.appendChild(o); });
+      var labels = d.labels.filter(function(l){ return d.staff.some(function(s){ return s.counts[l[0]]; }); });
+      // chart: days on Bahmni
+      var act = d.staff.filter(function(s){ return s.counts.days_active; }).sort(function(a,b){ return b.counts.days_active - a.counts.days_active; }).slice(0,25);
+      var max = Math.max.apply(null, act.map(function(s){ return s.counts.days_active; }).concat([1]));
+      document.getElementById("rCharts").innerHTML = act.length ? "<h3>"+(ui==="am"?"በባህምኒ የሠሩባቸው ቀናት":"Days on Bahmni")+"</h3>" + act.map(function(s){
+        return "<div class='hbar'><span title='"+esc(s.username)+"'>"+esc(s.name||s.username)+"</span><span class='b' style='width:"+(300*s.counts.days_active/max)+"px'></span><span>"+s.counts.days_active+"</span>"+
+               "<span class='m'>median "+(s.role_median ? s.role_median.days_active : 0)+"</span></div>"; }).join("") : "";
+      var head = "<tr><th>Staff</th><th>Main role</th>" + labels.map(function(l){ return "<th>"+esc(l[1])+"</th>"; }).join("") + "</tr>";
+      var body = d.staff.map(function(s){
+        return "<tr><td><a href='#' data-u='"+esc(s.username)+"'>"+esc(s.name||s.username)+"</a><br><span class='muted'>"+esc(s.username)+"</span></td><td>"+esc((s.main_role||"").replace("Shone ",""))+"</td>" +
+          labels.map(function(l){ var v = s.counts[l[0]]||0, m = s.role_median ? s.role_median[l[0]] : 0;
+            var cls = s.role_size > 2 && m ? (v < m/2 ? "below" : (v > m*1.5 ? "above" : "")) : "";
+            return "<td class='"+cls+"' title='median "+m+"'>"+v+"</td>"; }).join("") + "</tr>";
+      }).join("");
+      var tbl = document.getElementById("rTable"); tbl.innerHTML = "<thead>"+head+"</thead><tbody>"+body+"</tbody>";
+      tbl.querySelectorAll("a[data-u]").forEach(function(a){ a.onclick = function(e){ e.preventDefault(); openUser(a.dataset.u); }; });
+    }).catch(function(e){ msg("rMsg", e, true); });
+  }
+  rRun.onclick = runReport;
+  function openUser(u){
+    var q = "start="+rStart.value+"&end="+rEnd.value;
+    userPdf.href = API + "/reports/user/" + encodeURIComponent(u) + "?format=pdf&" + q;
+    userBody.innerHTML = "…"; userDlg.showModal();
+    api("/reports/user/" + encodeURIComponent(u) + "?" + q).then(function(d){
+      var s = d.summary || {counts:{}};
+      userBody.innerHTML = "<h3>"+esc((s.name||u))+"</h3><p class='muted'>"+esc(s.roles||"")+" · "+d.start+" → "+d.end+"</p>" +
+        "<table>"+d.labels.filter(function(l){ return s.counts[l[0]]; }).map(function(l){ return "<tr><td>"+esc(l[1])+"</td><td><b>"+s.counts[l[0]]+"</b></td><td class='muted'>median "+(s.role_median?s.role_median[l[0]]:0)+"</td></tr>"; }).join("")+"</table>" +
+        "<h4>"+(ui==="am"?"የተግባር መዝገብ":"Activity log")+" ("+d.events.length+")</h4><div style='max-height:40vh;overflow:auto'><table>"+
+        d.events.slice(0,300).map(function(ev){ return "<tr><td class='muted'>"+esc(ev.at)+"</td><td>"+esc(ev.what)+"</td><td>"+esc(ev.patient||"")+"</td></tr>"; }).join("")+"</table></div>";
+    }).catch(function(e){ userBody.innerHTML = "<div class='msg e'>"+esc(e)+"</div>"; });
+  }
+
+  // ---------------- history
+  function loadHistory(){
+    api("/history").then(function(d){
+      document.getElementById("hist").innerHTML = d.rows.map(function(r){
+        return "<tr><td class='muted'>"+new Date(r.ts*1000).toLocaleString()+"</td><td>"+esc(r.user)+"</td><td>"+esc(r.action)+"</td><td>"+esc(r.lang)+"</td><td class='key'>"+esc(r.module)+" "+esc(r.key)+"</td><td>"+esc(r.old)+"</td><td>"+esc(r.new)+"</td></tr>";
+      }).join("");
+    });
+  }
+
+  // ---------------- start
+  paint();
+  api("/me").then(function(me){
+    document.getElementById("who").textContent = me.username;
+    var canReports = me.is_admin || me.privileges.indexOf("Shone Staff Reports") >= 0;
+    if (!canReports) document.querySelector("[data-tab=reports]").classList.add("hide");
+    if (!me.is_admin){
+      document.querySelector("[data-tab=dict]").classList.add("hide"); document.querySelector("[data-tab=history]").classList.add("hide");
+      document.getElementById("tab-dict").classList.add("hide");
+      if (canReports){ document.querySelector("[data-tab=reports]").click(); }
+      else { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
+      return;
+    }
+    loadLangs().then(loadRows);
+  }).catch(function(e){
+    var d = document.getElementById("denied"); d.textContent = e; d.classList.remove("hide");
+    document.getElementById("tab-dict").classList.add("hide");
+  });
+})();
+</script>
+</body>
+</html>

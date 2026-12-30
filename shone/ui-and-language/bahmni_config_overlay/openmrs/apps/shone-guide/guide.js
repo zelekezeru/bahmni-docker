@@ -1,0 +1,292 @@
+/* Shone guide: the ? help button, first-login tour, staff profile prompt,
+ * patient details shortcut and medical record download.
+ * Loaded on every Bahmni page by the proxy. Plain ES5, no libraries.
+ * It only reads the page address and calls Bahmni/OpenMRS and the Shone
+ * portal with the user's own session; it never changes Bahmni's screens. */
+(function () {
+  "use strict";
+  if (window.__shoneGuide) { return; }
+  window.__shoneGuide = true;
+
+  var BASE = "/bahmni_config/openmrs";
+  var PORTAL = "/openmrs/shone-portal/api";
+  var lang = "en", words = {}, content = null, me = null, current = null;
+
+  function store(k, v) { try { if (v === undefined) { return window.localStorage.getItem(k); } window.localStorage.setItem(k, v); } catch (e) { return null; } }
+  function sess(k, v) { try { if (v === undefined) { return window.sessionStorage.getItem(k); } window.sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  function t(key) { return words[key] || key; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (html != null) { e.innerHTML = html; } return e; }
+
+  function getJSON(url) {
+    return new Promise(function (resolve) {
+      var x = new XMLHttpRequest();
+      x.open("GET", url, true);
+      x.withCredentials = true;
+      x.onload = function () { try { resolve(x.status < 400 ? JSON.parse(x.responseText) : null); } catch (e) { resolve(null); } };
+      x.onerror = function () { resolve(null); };
+      x.send();
+    });
+  }
+  function postJSON(url, body) {
+    return new Promise(function (resolve) {
+      var x = new XMLHttpRequest();
+      x.open("POST", url, true);
+      x.setRequestHeader("Content-Type", "application/json");
+      x.onload = function () { var b = null; try { b = JSON.parse(x.responseText); } catch (e) { } resolve({ ok: x.status < 400, body: b }); };
+      x.onerror = function () { resolve({ ok: false, body: { error: "network" } }); };
+      x.send(JSON.stringify(body));
+    });
+  }
+
+  /* ---------- Ethiopian calendar ---------- */
+  var ET_MONTHS = ["መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ", "ጥር", "የካቲት", "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜ"];
+  var ET_MONTHS_LATIN = ["Meskerem", "Tikimt", "Hidar", "Tahsas", "Tir", "Yekatit", "Megabit", "Miyazya", "Ginbot", "Sene", "Hamle", "Nehase", "Pagume"];
+  function toEthiopian(d) {
+    var a = Math.floor((14 - (d.getMonth() + 1)) / 12), y = d.getFullYear() + 4800 - a, m = d.getMonth() + 1 + 12 * a - 3;
+    var jdn = d.getDate() + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+    var r = (jdn - 1723856) % 1461, n = (r % 365) + 365 * Math.floor(r / 1460);
+    return { year: 4 * Math.floor((jdn - 1723856) / 1461) + Math.floor(r / 365) - Math.floor(r / 1460), month: Math.floor(n / 30) + 1, day: (n % 30) + 1 };
+  }
+  function etDateText(d) {
+    var e = toEthiopian(d);
+    var names = (lang === "am" || lang === "ti") ? ET_MONTHS : ET_MONTHS_LATIN;
+    return names[e.month - 1] + " " + e.day + ", " + e.year;
+  }
+  window.ShoneEthiopianDate = toEthiopian;
+
+  /* ---------- which screen ---------- */
+  function findScreen() {
+    if (!content) { return null; }
+    var url = location.pathname + location.hash, found = null;
+    for (var i = 0; i < content.screens.length; i++) {
+      try { if (new RegExp(content.screens[i].pattern).test(url)) { found = content.screens[i]; } } catch (e) { }
+    }
+    return found;
+  }
+  function patientUuid() {
+    var m = (location.hash + location.search).match(/patient(?:Uuid=|\/)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+    return m ? m[1] : null;
+  }
+  function myRoles() { return me ? me.roles : []; }
+  function hasPriv(p) { return me && me.privileges.indexOf(p) >= 0; }
+
+  /* ---------- the ? button and panel ---------- */
+  var btn, panel, body;
+  function build() {
+    btn = el("button", "shg-fab", "?");
+    btn.type = "button";
+    btn.setAttribute("aria-label", t("UI_HELP"));
+    btn.title = t("UI_HELP_TITLE");
+    btn.onclick = function () { panel.classList.contains("open") ? close() : open(); };
+    panel = el("aside", "shg-panel");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", t("UI_HELP"));
+    document.body.appendChild(btn);
+    document.body.appendChild(panel);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { close(); }
+      if (e.key === "F1" || (e.key === "?" && e.shiftKey && !/input|textarea|select/i.test((e.target || {}).tagName || ""))) { e.preventDefault(); open(); }
+    });
+  }
+  function close() { panel.classList.remove("open"); }
+  function open() { render(); panel.classList.add("open"); var q = panel.querySelector(".shg-ask input"); if (q) { q.focus(); } }
+
+  function stepsHtml(s) {
+    var next = s.next;
+    var roles = myRoles();
+    for (var r in s.role_next) { if (roles.indexOf(r) >= 0) { next = s.role_next[r]; } }
+    return "<h3>" + esc(t("UI_WHAT_HERE")) + "</h3><ol class='shg-steps'>" +
+      s.steps.map(function (k) { return "<li>" + esc(t(k)) + "</li>"; }).join("") + "</ol>" +
+      "<div class='shg-next'><b>" + esc(t("UI_NEXT_STEP")) + "</b><span>" + esc(t(next)) + "</span></div>";
+  }
+
+  function render() {
+    current = findScreen();
+    var now = new Date();
+    var html = "<header><div><small>" + esc(t("UI_TODAY")) + ": " + now.toISOString().slice(0, 10) +
+      " · " + esc(etDateText(now)) + " <span class='shg-muted'>(" + esc(t("UI_ET_CAL")) + ")</span></small>" +
+      "<h2>" + esc(current ? t(current.title) : t("UI_HELP_TITLE")) + "</h2></div>" +
+      "<button type='button' class='shg-x' aria-label='" + esc(t("UI_CLOSE")) + "'>×</button></header>";
+    html += "<div class='shg-body'>";
+    html += current ? stepsHtml(current) : "<p>" + esc(t("UI_TOUR_HELP")) + "</p>";
+    html += "<div class='shg-patient'></div>";
+    html += "<div class='shg-ask'><input type='search' placeholder='" + esc(t("UI_ASK")) + "'><div class='shg-answers'></div></div>";
+    html += "<div class='shg-links'>" +
+      "<a class='shg-btn' href='" + BASE + "/apps/shone-guide/hub.html'>" + esc(t("UI_TRAINING_HUB")) + "</a>" +
+      "<button type='button' class='shg-btn ghost' data-act='tour'>" + esc(t("UI_TOUR_AGAIN")) + "</button>" +
+      "<button type='button' class='shg-btn ghost' data-act='profile'>" + esc(t("UI_MY_PROFILE")) + "</button>" +
+      (me && (me.is_admin || hasPriv("Shone Staff Reports")) ? "<a class='shg-btn ghost' href='/openmrs/shone-portal/'>" + esc(t("UI_PORTAL")) + "</a>" : "") +
+      "</div>";
+    if (me && me.roles.length) {
+      html += "<p class='shg-muted'>" + esc(t("UI_YOUR_ROLES")) + ": " + me.roles.filter(function (r) { return r.indexOf("Shone ") === 0; })
+        .map(function (r) { var c = roleCfg(r); return esc(c ? t(c.label) : r); }).join(" · ") + "</p>";
+    }
+    html += "</div>";
+    panel.innerHTML = html;
+    panel.querySelector(".shg-x").onclick = close;
+    panel.querySelector("[data-act=tour]").onclick = function () { close(); tour(true); };
+    panel.querySelector("[data-act=profile]").onclick = function () { close(); profileForm(true); };
+    var input = panel.querySelector(".shg-ask input");
+    input.oninput = function () { answer(input.value, panel.querySelector(".shg-answers")); };
+    renderPatient(panel.querySelector(".shg-patient"));
+  }
+
+  function roleCfg(name) {
+    if (!content) { return null; }
+    for (var i = 0; i < content.roles.length; i++) { if (content.roles[i].name === name) { return content.roles[i]; } }
+    return null;
+  }
+
+  /* Search every screen's words in the user's language and English. */
+  function norm(s) { return String(s || "").toLowerCase().replace(/[?.,!:;]/g, " "); }
+  function answer(q, box) {
+    q = norm(q).trim();
+    if (q.length < 2) { box.innerHTML = ""; return; }
+    var terms = q.split(/\s+/).filter(function (w) { return w.length > 1; });
+    var scored = content.screens.map(function (s) {
+      var text = norm([t(s.title)].concat(s.steps.map(t), [t(s.next)]).join(" ") + " " + s.id.replace("-", " "));
+      var score = 0;
+      terms.forEach(function (w) { if (text.indexOf(w) >= 0) { score += 1; } });
+      if (current && s.id === current.id) { score += 0.5; }
+      if (s.roles.some(function (r) { return myRoles().indexOf(r) >= 0; })) { score += 0.25; }
+      return { s: s, score: score };
+    }).filter(function (x) { return x.score >= 1; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 4);
+    if (!scored.length) { box.innerHTML = "<p class='shg-muted'>" + esc(t("UI_NO_MATCH")) + "</p>"; return; }
+    box.innerHTML = scored.map(function (x) {
+      return "<details><summary>" + esc(t(x.s.title)) + "</summary>" + stepsHtml(x.s) + "</details>";
+    }).join("");
+  }
+
+  /* ---------- patient: missing details + record download ---------- */
+  function renderPatient(box) {
+    var uuid = patientUuid();
+    if (!uuid || !me) { return; }
+    var canRecord = me.is_admin || hasPriv("app:clinical") || hasPriv("app:registration") || hasPriv("app:adt");
+    var html = "";
+    if (canRecord) {
+      html += "<a class='shg-btn green' href='" + PORTAL + "/patient/" + uuid + "/record.pdf'>" + esc(t("UI_DOWNLOAD_RECORD")) + "</a>" +
+        "<p class='shg-muted'>" + esc(t("UI_RECORD_NOTE")) + "</p>";
+    }
+    box.innerHTML = html;
+    if (!me.can_edit_patient_details) { return; }
+    getJSON(PORTAL + "/patient/" + uuid + "/details").then(function (d) {
+      if (!d || !d.missing || !d.missing.length) { return; }
+      var miss = d.missing.map(function (m) { return t(m === "phone" ? "UI_MISSING_PHONE" : "UI_MISSING_NATIONAL_ID"); }).join(", ");
+      var card = el("div", "shg-warn", "<b>" + esc(t("UI_PATIENT_MISSING")) + "</b><span>" + esc(miss) + "</span>");
+      var b = el("button", "shg-btn", esc(t("UI_ADD_MISSING")));
+      b.type = "button";
+      b.onclick = function () { patientForm(uuid, d.values || {}); };
+      card.appendChild(b);
+      box.insertBefore(card, box.firstChild);
+    });
+  }
+
+  var PHONE = /^\+?[0-9 ]{9,15}$/, NID = /^[0-9A-Za-z \-]{6,20}$/;
+  function field(name, label, value, rx) {
+    return "<label class='shg-field'><span>" + esc(t(label)) + "</span><input name='" + name + "' value='" + esc(value || "") +
+      "' inputmode='" + (name === "national_id" ? "text" : "tel") + "' data-rx='" + (rx === PHONE ? "p" : "n") + "'><em>" + esc(t("UI_INVALID")) + "</em></label>";
+  }
+  function modal(title, sub, inner, onSave, laterLabel) {
+    var wrap = el("div", "shg-modal");
+    wrap.innerHTML = "<form class='shg-card' novalidate><h2>" + esc(title) + "</h2>" + (sub ? "<p class='shg-muted'>" + esc(sub) + "</p>" : "") + inner +
+      "<div class='shg-msg'></div><div class='shg-row'><button type='submit' class='shg-btn green'>" + esc(t("UI_SAVE")) + "</button>" +
+      "<button type='button' class='shg-btn ghost' data-act='later'>" + esc(t(laterLabel || "UI_CLOSE")) + "</button></div></form>";
+    document.body.appendChild(wrap);
+    var form = wrap.querySelector("form");
+    var first = form.querySelector("input"); if (first) { first.focus(); }
+    wrap.querySelector("[data-act=later]").onclick = function () { wrap.parentNode.removeChild(wrap); };
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var data = {}, ok = true;
+      Array.prototype.forEach.call(form.querySelectorAll("input"), function (i) {
+        var v = i.value.trim(), rx = i.getAttribute("data-rx") === "p" ? PHONE : NID;
+        var bad = v && !rx.test(v);
+        i.parentNode.classList.toggle("bad", !!bad);
+        if (bad) { ok = false; }
+        data[i.name] = v;
+      });
+      if (!ok) { return; }
+      onSave(data).then(function (r) {
+        if (r.ok) { form.querySelector(".shg-msg").textContent = t("UI_SAVED"); setTimeout(function () { if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); } }, 900); }
+        else { form.querySelector(".shg-msg").textContent = (r.body && (typeof r.body.error === "string" ? r.body.error : JSON.stringify(r.body.error))) || "Error"; }
+      });
+    };
+  }
+  function patientForm(uuid, values) {
+    modal(t("UI_ADD_MISSING"), "", field("phone", "UI_PHONE", values.phone, PHONE) + field("alt_phone", "UI_ALT_PHONE", values.alt_phone, PHONE) +
+      field("national_id", "UI_NATIONAL_ID", values.national_id, NID), function (data) {
+        return postJSON(PORTAL + "/patient/" + uuid + "/details", data).then(function (r) { if (r.ok) { setTimeout(render, 1000); } return r; });
+      });
+  }
+  function profileForm(force) {
+    if (!me) { return; }
+    if (!force && (!me.missing || !me.missing.length || sess("shoneProfileLater"))) { return; }
+    modal(t("UI_PROFILE_ASK"), t("UI_PROFILE_WHY"), field("phone", "UI_PHONE", me.profile.phone, PHONE) +
+      field("national_id", "UI_NATIONAL_ID", me.profile.national_id, NID), function (data) {
+        return postJSON(PORTAL + "/me/profile", data).then(function (r) { if (r.ok) { me.missing = []; } return r; });
+      }, "UI_LATER");
+    sess("shoneProfileLater", "1");
+  }
+
+  /* ---------- first-login tour, by role ---------- */
+  function tour(force) {
+    if (!me || !content) { return; }
+    var key = "shoneTourSeen:" + me.username + ":" + content.version;
+    if (!force && store(key)) { profileForm(false); return; }
+    var mine = myRoles().map(roleCfg).filter(Boolean);
+    var pages = [{ title: t("UI_WELCOME"), text: t("UI_WELCOME_SUB") }];
+    mine.forEach(function (r) {
+      var lessons = r.lessons.map(function (l) { return "<li>" + esc(t(content.lessons[l])) + "</li>"; }).join("");
+      pages.push({ title: t(r.label), text: t(r.does), extra: lessons ? "<ul class='shg-steps'>" + lessons + "</ul>" : "" });
+    });
+    pages.push({ title: t("UI_HELP"), text: t("UI_TOUR_MENU") + " " + t("UI_TOUR_HELP") });
+    var i = 0, wrap = el("div", "shg-modal");
+    document.body.appendChild(wrap);
+    function show() {
+      var p = pages[i];
+      wrap.innerHTML = "<div class='shg-card shg-tour'><div class='shg-dots'>" + pages.map(function (_, j) { return "<i" + (j === i ? " class='on'" : "") + "></i>"; }).join("") +
+        "</div><h2>" + esc(p.title) + "</h2><p>" + esc(p.text) + "</p>" + (p.extra || "") +
+        "<div class='shg-row'>" + (i > 0 ? "<button type='button' class='shg-btn ghost' data-a='b'>" + esc(t("UI_BACK")) + "</button>" : "") +
+        "<button type='button' class='shg-btn " + (i === pages.length - 1 ? "green" : "") + "' data-a='n'>" + esc(t(i === pages.length - 1 ? "UI_DONE" : "UI_NEXT")) + "</button>" +
+        "<a class='shg-btn ghost' href='" + BASE + "/apps/shone-guide/hub.html'>" + esc(t("UI_TRAINING_HUB")) + "</a></div></div>";
+      var b = wrap.querySelector("[data-a=b]"); if (b) { b.onclick = function () { i--; show(); }; }
+      wrap.querySelector("[data-a=n]").onclick = function () {
+        if (i < pages.length - 1) { i++; show(); return; }
+        store(key, "1"); wrap.parentNode.removeChild(wrap); profileForm(false);
+      };
+    }
+    show();
+  }
+
+  /* ---------- start ---------- */
+  function loadWords() {
+    lang = store("NG_TRANSLATE_LANG_KEY") || "en";
+    return Promise.all([getJSON(BASE + "/i18n/shone-guide/locale_en.json"),
+      lang === "en" ? Promise.resolve({}) : getJSON(BASE + "/i18n/shone-guide/locale_" + lang + ".json")])
+      .then(function (r) { words = {}; [r[0] || {}, r[1] || {}].forEach(function (o) { for (var k in o) { if (o[k]) { words[k] = o[k]; } } }); });
+  }
+  function start() {
+    if (!document.body) { return setTimeout(start, 100); }
+    var css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=3";
+    document.head.appendChild(css);
+    Promise.all([loadWords(), getJSON(BASE + "/apps/shone-guide/content.json")]).then(function (r) {
+      content = r[1];
+      if (!content) { return; }
+      build();
+      var signedIn = !/#\/login/.test(location.hash);
+      if (!signedIn) { return; }
+      getJSON(PORTAL + "/me").then(function (m) {
+        me = m;
+        if (me) { setTimeout(function () { tour(false); }, 800); }
+      });
+    });
+    window.addEventListener("hashchange", function () {
+      if (store("NG_TRANSLATE_LANG_KEY") !== lang) { loadWords().then(function () { if (panel && panel.classList.contains("open")) { render(); } }); }
+      if (panel && panel.classList.contains("open")) { render(); }
+      if (!me && !/#\/login/.test(location.hash)) { getJSON(PORTAL + "/me").then(function (m) { me = m; if (me) { tour(false); } }); }
+    });
+  }
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }
+})();

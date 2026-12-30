@@ -1,0 +1,488 @@
+{
+ "_about": "Single source for Shone roles. setup_roles_and_access.sh creates these in OpenMRS; the help panel and training hub read the same file. A user can hold several roles: their screens are the sum of them.",
+ "roles": [
+  {
+   "name": "Shone Registration Clerk",
+   "am": "የምዝገባ ሠራተኛ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Registration-App",
+    "PatientDocuments-App"
+   ],
+   "privileges": [
+    "app:registration",
+    "app:patient-documents",
+    "app:appointments"
+   ],
+   "does": {
+    "en": "Registers new patients, finds returning patients, opens visits, prints cards, adds phone and national ID.",
+    "am": "አዲስ ታካሚ ይመዘግባል፣ ተመላሽ ታካሚ ያገኛል፣ ጉብኝት ይከፍታል፣ ካርድ ያትማል፣ ስልክና ብሔራዊ መታወቂያ ያስገባል።"
+   }
+  },
+  {
+   "name": "Shone Records Officer",
+   "am": "የመረጃ ባለሙያ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Registration-App",
+    "PatientDocuments-App",
+    "Reports-App"
+   ],
+   "privileges": [
+    "app:registration",
+    "app:patient-documents",
+    "app:reports"
+   ],
+   "does": {
+    "en": "Keeps patient records complete, scans and uploads documents, runs record reports.",
+    "am": "የታካሚ መረጃ የተሟላ እንዲሆን ይጠብቃል፣ ሰነዶችን ይስካናል፣ ሪፖርቶችን ያወጣል።"
+   }
+  },
+  {
+   "name": "Shone Triage Nurse",
+   "am": "የትሪያጅ ነርስ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Registration-App-Read-Only"
+   ],
+   "privileges": [
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Takes vital signs and the chief complaint, sets urgency, sends the patient to the right clinic.",
+    "am": "የሕይወት ምልክቶችንና ዋና ቅሬታን ይመዘግባል፣ አጣዳፊነትን ይወስናል፣ ታካሚውን ወደ ትክክለኛው ክሊኒክ ይልካል።"
+   }
+  },
+  {
+   "name": "Shone OPD Nurse",
+   "am": "የOPD ነርስ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Clinical-App-Treatment",
+    "Registration-App-Read-Only"
+   ],
+   "privileges": [
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Prepares patients for the doctor, records observations, gives treatments ordered in clinic.",
+    "am": "ታካሚዎችን ለሐኪም ያዘጋጃል፣ ምልከታዎችን ይመዘግባል፣ የታዘዘ ሕክምና ይሰጣል።"
+   }
+  },
+  {
+   "name": "Shone OPD Doctor",
+   "am": "የOPD ሐኪም",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App",
+    "Registration-App-Read-Only",
+    "PatientDocuments-App",
+    "Programs-App"
+   ],
+   "privileges": [
+    "app:clinical",
+    "app:patient-documents",
+    "app:appointments"
+   ],
+   "does": {
+    "en": "Consults, diagnoses, orders lab and imaging, prescribes, admits or discharges, books follow-up.",
+    "am": "ያማክራል፣ ይመረምራል፣ ላብና ምስል ያዛል፣ መድኃኒት ያዛል፣ ያስተኛል ወይም ያሰናብታል፣ ቀጠሮ ይይዛል።"
+   }
+  },
+  {
+   "name": "Shone Emergency Nurse",
+   "am": "የድንገተኛ ነርስ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Clinical-App-Treatment"
+   ],
+   "privileges": [
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Receives emergency patients, records vitals, gives urgent treatment, prepares admission.",
+    "am": "የድንገተኛ ታካሚ ይቀበላል፣ ምልክቶችን ይመዘግባል፣ አስቸኳይ ሕክምና ይሰጣል፣ ለመተኛት ያዘጋጃል።"
+   }
+  },
+  {
+   "name": "Shone Emergency Doctor",
+   "am": "የድንገተኛ ሐኪም",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App",
+    "Registration-App-Read-Only",
+    "PatientDocuments-App"
+   ],
+   "privileges": [
+    "app:clinical",
+    "app:patient-documents"
+   ],
+   "does": {
+    "en": "Assesses emergencies, orders urgent tests, treats, admits, refers or discharges.",
+    "am": "ድንገተኛ ታካሚን ይገመግማል፣ አስቸኳይ ምርመራ ያዛል፣ ያክማል፣ ያስተኛል፣ ይልካል ወይም ያሰናብታል።"
+   }
+  },
+  {
+   "name": "Shone Ward Nurse",
+   "am": "የዋርድ ነርስ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "InPatient-App",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Clinical-App-Treatment"
+   ],
+   "privileges": [
+    "app:adt",
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Assigns beds, records ward observations, gives drugs on the drug chart, prepares discharge.",
+    "am": "አልጋ ይመድባል፣ የዋርድ ምልከታ ይመዘግባል፣ በመድኃኒት ቻርት መሠረት መድኃኒት ይሰጣል፣ ስንብት ያዘጋጃል።"
+   }
+  },
+  {
+   "name": "Shone Ward Doctor",
+   "am": "የዋርድ ሐኪም",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App",
+    "InPatient-App",
+    "PatientDocuments-App"
+   ],
+   "privileges": [
+    "app:clinical",
+    "app:adt",
+    "app:patient-documents"
+   ],
+   "does": {
+    "en": "Does ward rounds, updates diagnoses and treatment, orders tests, transfers or discharges.",
+    "am": "የዋርድ ዙር ያደርጋል፣ ምርመራና ሕክምና ያሻሽላል፣ ምርመራ ያዛል፣ ያዘዋውራል ወይም ያሰናብታል።"
+   }
+  },
+  {
+   "name": "Shone ICU Nurse",
+   "am": "የICU ነርስ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "InPatient-App",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Clinical-App-Treatment"
+   ],
+   "privileges": [
+    "app:adt",
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Close monitoring of critical patients, frequent observations, drug chart.",
+    "am": "ጽኑ ሕሙማንን በቅርበት ይከታተላል፣ ተደጋጋሚ ምልከታ፣ የመድኃኒት ቻርት።"
+   }
+  },
+  {
+   "name": "Shone NICU Nurse",
+   "am": "የNICU ነርስ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "InPatient-App",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Clinical-App-Treatment"
+   ],
+   "privileges": [
+    "app:adt",
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Cares for newborns in NICU: weight, feeding, observations, drug chart.",
+    "am": "በNICU ያሉ ጨቅላ ሕፃናትን ይንከባከባል፦ ክብደት፣ አመጋገብ፣ ምልከታ፣ የመድኃኒት ቻርት።"
+   }
+  },
+  {
+   "name": "Shone Midwife",
+   "am": "አዋላጅ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "InPatient-App",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Clinical-App-Diagnosis",
+    "Clinical-App-Treatment",
+    "Programs-App"
+   ],
+   "privileges": [
+    "app:adt",
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Antenatal care, labour and delivery records, newborn registration, postnatal care.",
+    "am": "የቅድመ ወሊድ ክትትል፣ የምጥና ወሊድ መዝገብ፣ የአራስ ልጅ ምዝገባ፣ የድኅረ ወሊድ እንክብካቤ።"
+   }
+  },
+  {
+   "name": "Shone ANC Midwife",
+   "am": "የANC አዋላጅ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Clinical-App-Diagnosis",
+    "Programs-App",
+    "Registration-App-Read-Only"
+   ],
+   "privileges": [
+    "app:clinical",
+    "app:appointments"
+   ],
+   "does": {
+    "en": "Runs the ANC clinic: enrols mothers, records visits, books the next ANC visit.",
+    "am": "የANC ክሊኒክን ያካሂዳል፦ እናቶችን ይመዘግባል፣ ጉብኝት ይመዘግባል፣ ቀጣይ ቀጠሮ ይይዛል።"
+   }
+  },
+  {
+   "name": "Shone ART Nurse",
+   "am": "የART ነርስ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Common",
+    "Clinical-App-Observations",
+    "Clinical-App-Treatment",
+    "Programs-App",
+    "Registration-App-Read-Only"
+   ],
+   "privileges": [
+    "app:clinical",
+    "app:appointments"
+   ],
+   "does": {
+    "en": "Follows ART clients in the HIV program: visits, adherence, refills, next appointment.",
+    "am": "በHIV ፕሮግራም ያሉ ተገልጋዮችን ይከታተላል፦ ጉብኝት፣ ተከታታይነት፣ መድኃኒት መሙላት፣ ቀጣይ ቀጠሮ።"
+   }
+  },
+  {
+   "name": "Shone Surgeon",
+   "am": "የቀዶ ሕክምና ሐኪም",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App",
+    "InPatient-App",
+    "PatientDocuments-App"
+   ],
+   "privileges": [
+    "app:clinical",
+    "app:adt",
+    "app:ot"
+   ],
+   "does": {
+    "en": "Plans and records surgery, books theatre time, writes operation notes and post-op orders.",
+    "am": "ቀዶ ሕክምናን ያቅዳል፣ የቀዶ ክፍል ጊዜ ይይዛል፣ የቀዶ ማስታወሻና የድኅረ ቀዶ ትዕዛዝ ይጽፋል።"
+   }
+  },
+  {
+   "name": "Shone Theatre Staff",
+   "am": "የቀዶ ሕክምና ቡድን",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Read-Only"
+   ],
+   "privileges": [
+    "app:ot"
+   ],
+   "does": {
+    "en": "Theatre reception and nurses: see the theatre schedule, check patients in and out of theatre.",
+    "am": "የቀዶ ክፍል መቀበያና ነርሶች፦ የቀዶ መርሐ ግብር ያያሉ፣ ታካሚን ያስገባሉ ያስወጣሉ።"
+   }
+  },
+  {
+   "name": "Shone Lab Technician",
+   "am": "የላቦራቶሪ ባለሙያ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Read-Only"
+   ],
+   "privileges": [
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Receives lab orders, collects samples and enters results in the lab system (OpenELIS).",
+    "am": "የላብ ትዕዛዝ ይቀበላል፣ ናሙና ይወስዳል፣ ውጤትን በላብ ሲስተም (OpenELIS) ያስገባል።"
+   }
+  },
+  {
+   "name": "Shone Lab Head",
+   "am": "የላቦራቶሪ ኃላፊ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Read-Only",
+    "Reports-App"
+   ],
+   "privileges": [
+    "app:clinical",
+    "app:reports"
+   ],
+   "does": {
+    "en": "Supervises the lab, validates results, runs lab reports.",
+    "am": "ላቦራቶሪውን ይቆጣጠራል፣ ውጤቶችን ያረጋግጣል፣ የላብ ሪፖርት ያወጣል።"
+   }
+  },
+  {
+   "name": "Shone Radiology Technician",
+   "am": "የራዲዮሎጂ ባለሙያ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Radiology-App",
+    "OrderFulfillment-App",
+    "Clinical-App-Read-Only"
+   ],
+   "privileges": [
+    "app:orders",
+    "app:radiology-upload"
+   ],
+   "does": {
+    "en": "Receives imaging orders, does the X-ray or ultrasound, uploads images and reports.",
+    "am": "የምስል ትዕዛዝ ይቀበላል፣ ኤክስሬይ ወይም አልትራሳውንድ ይሰራል፣ ምስልና ሪፖርት ይጭናል።"
+   }
+  },
+  {
+   "name": "Shone Pharmacist",
+   "am": "ፋርማሲስት",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Clinical-App-Read-Only"
+   ],
+   "privileges": [
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Sees prescriptions ordered by doctors and dispenses them.",
+    "am": "በሐኪሞች የታዘዙ መድኃኒቶችን ያያል፣ ይሰጣል።"
+   }
+  },
+  {
+   "name": "Shone Store Keeper",
+   "am": "የመጋዘን ሠራተኛ",
+   "inherits": [
+    "Bahmni-App-User-Login"
+   ],
+   "privileges": [],
+   "does": {
+    "en": "Drug store stock. Bahmni EMR has no stock module in this setup; uses the training hub.",
+    "am": "የመድኃኒት መጋዘን ክምችት። በዚህ ዝግጅት Bahmni የክምችት ክፍል የለውም፤ የሥልጠና ማዕከሉን ይጠቀማል።"
+   }
+  },
+  {
+   "name": "Shone Cashier",
+   "am": "ገንዘብ ተቀባይ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Registration-App-Read-Only"
+   ],
+   "privileges": [
+    "app:registration"
+   ],
+   "does": {
+    "en": "Finds the patient to confirm who is paying. Billing is outside Bahmni EMR in this setup.",
+    "am": "የሚከፍለውን ታካሚ ለማረጋገጥ ያገኛል። ክፍያ በዚህ ዝግጅት ከBahmni EMR ውጭ ነው።"
+   }
+  },
+  {
+   "name": "Shone Auditor",
+   "am": "ኦዲተር",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Reports-App",
+    "Clinical-App-Read-Only"
+   ],
+   "privileges": [
+    "app:reports",
+    "app:clinical",
+    "app:admin"
+   ],
+   "does": {
+    "en": "Reads reports and the audit log of who did what.",
+    "am": "ሪፖርቶችንና ማን ምን እንዳደረገ የሚያሳየውን የኦዲት መዝገብ ያነባል።"
+   }
+  },
+  {
+   "name": "Shone HR Officer",
+   "am": "የሰው ኃይል ባለሙያ",
+   "inherits": [
+    "Bahmni-App-User-Login"
+   ],
+   "privileges": [],
+   "does": {
+    "en": "Staff records are kept outside Bahmni; can use the training hub and own profile.",
+    "am": "የሠራተኛ መረጃ ከBahmni ውጭ ይያዛል፤ የሥልጠና ማዕከሉንና የራሱን መገለጫ ይጠቀማል።"
+   }
+  },
+  {
+   "name": "Shone Quality Officer",
+   "am": "የጥራት ባለሙያ",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Reports-App",
+    "Clinical-App-Read-Only"
+   ],
+   "privileges": [
+    "app:reports",
+    "app:clinical"
+   ],
+   "does": {
+    "en": "Reviews records and reports for quality of care.",
+    "am": "ለእንክብካቤ ጥራት መዝገቦችንና ሪፖርቶችን ይገመግማል።"
+   }
+  },
+  {
+   "name": "Shone Management",
+   "am": "ማኔጅመንት",
+   "inherits": [
+    "Bahmni-App-User-Login",
+    "Reports-App",
+    "Clinical-App-Read-Only"
+   ],
+   "privileges": [
+    "app:reports",
+    "app:clinical"
+   ],
+   "does": {
+    "en": "CEO, medical director, finance head: see reports and dashboards, no data entry.",
+    "am": "ሥራ አስፈጻሚ፣ የሕክምና ዳይሬክተር፣ የፋይናንስ ኃላፊ፦ ሪፖርትና ዳሽቦርድ ያያሉ፤ መረጃ አያስገቡም።"
+   }
+  },
+  {
+   "name": "Shone Dictionary Admin",
+   "am": "የመዝገበ ቃላት አስተዳዳሪ",
+   "inherits": [
+    "Bahmni-App-User-Login"
+   ],
+   "privileges": [
+    "Shone Dictionary Admin"
+   ],
+   "does": {
+    "en": "Manages languages and translations in the Shone portal.",
+    "am": "በሾኔ ፖርታል ቋንቋዎችንና ትርጉሞችን ያስተዳድራል።"
+   }
+  },
+  {
+   "name": "Shone Super Admin",
+   "am": "ዋና አስተዳዳሪ",
+   "inherits": [
+    "System Developer"
+   ],
+   "privileges": [
+    "Shone Dictionary Admin",
+    "Shone Staff Reports"
+   ],
+   "does": {
+    "en": "Full system administration: users, roles, settings, dictionary.",
+    "am": "ሙሉ የሲስተም አስተዳደር፦ ተጠቃሚዎች፣ ሚናዎች፣ ቅንብሮች፣ መዝገበ ቃላት።"
+   }
+  }
+ ]
+}

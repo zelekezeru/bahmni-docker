@@ -1,10 +1,10 @@
 #!/bin/bash
 # Shone General Hospital - Amharic language and modern theme
 # Run on the server AFTER 02_restore_on_new_bahmni.sh (needs the new Bahmni running).
-#  - copies the Amharic screen translations, language list and theme into the hospital's bahmni_config
+#  - copies the theme, help guide, training hub, translations and language list into the hospital's bahmni_config
 #  - turns on Amharic, English and the other Bahmni languages on the login page
 #  - restarts the web screens and the proxy
-# Usage:  sudo bash shone/ui-and-language/apply_ui_and_language.sh
+# Usage:  sudo bash shone/ui-and-language/apply_ui_and_language.sh [--force-translations]
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 STD="$HERE/../../bahmni-standard"
@@ -17,8 +17,18 @@ STAMP=$(date +%Y%m%d-%H%M)
 log "Saving a copy of the current configuration: $CONFIG.before-language-$STAMP"
 cp -a "$CONFIG" "$CONFIG.before-language-$STAMP"
 
-log "Copying Amharic translations, language list and theme"
-cp -a "$HERE/bahmni_config_overlay/openmrs/." "$CONFIG/openmrs/"
+log "Copying the theme, help guide and training hub (always the newest)"
+mkdir -p "$CONFIG/openmrs/apps"
+cp -a "$HERE/bahmni_config_overlay/openmrs/apps/shone-theme" "$HERE/bahmni_config_overlay/openmrs/apps/shone-guide" "$CONFIG/openmrs/apps/"
+cp -a "$HERE/bahmni_config_overlay/openmrs/i18n/shone-guide/locale_en.json" "$CONFIG/openmrs/i18n/shone-guide/" 2>/dev/null || \
+  { mkdir -p "$CONFIG/openmrs/i18n/shone-guide"; cp -a "$HERE/bahmni_config_overlay/openmrs/i18n/shone-guide/locale_en.json" "$CONFIG/openmrs/i18n/shone-guide/"; }
+# Translations: once the Shone portal is in use, words edited there must not be overwritten.
+# So translation files are copied only where none exist yet, unless --force-translations is given.
+if [ "${1:-}" = "--force-translations" ]; then CPFLAG="-a"; log "Replacing all translation files (--force-translations)"; else CPFLAG="-an"; fi
+log "Copying translations (Amharic, Afaan Oromo, Tigrinya, Somali, Afar, Sidaamu Afoo) and the language list"
+cp $CPFLAG "$HERE/bahmni_config_overlay/openmrs/i18n/." "$CONFIG/openmrs/i18n/"
+mkdir -p "$CONFIG/openmrs/apps/home"
+cp $CPFLAG "$HERE/bahmni_config_overlay/openmrs/apps/home/locale_languages.json" "$CONFIG/openmrs/apps/home/"
 
 # Shone's own screens (dashboards, forms, custom buttons) may have their own English labels.
 # List any of those that still have no Amharic text, so they can be translated too.

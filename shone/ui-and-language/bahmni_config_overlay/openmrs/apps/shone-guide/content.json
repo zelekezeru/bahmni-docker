@@ -1,0 +1,922 @@
+{
+ "version": 3,
+ "screens": [
+  {
+   "id": "login",
+   "pattern": "/bahmni/home/(index\\.html)?#/login",
+   "title": "S_LOGIN_TITLE",
+   "steps": [
+    "S_LOGIN_STEP1",
+    "S_LOGIN_STEP2",
+    "S_LOGIN_STEP3"
+   ],
+   "next": "S_LOGIN_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": null
+  },
+  {
+   "id": "location",
+   "pattern": "/bahmni/home/(index\\.html)?#/loginLocation",
+   "title": "S_LOCATION_TITLE",
+   "steps": [
+    "S_LOCATION_STEP1",
+    "S_LOCATION_STEP2",
+    "S_LOCATION_STEP3"
+   ],
+   "next": "S_LOCATION_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": null
+  },
+  {
+   "id": "home",
+   "pattern": "/bahmni/home/(index\\.html)?#/dashboard",
+   "title": "S_HOME_TITLE",
+   "steps": [
+    "S_HOME_STEP1",
+    "S_HOME_STEP2"
+   ],
+   "next": "S_HOME_NEXT",
+   "role_next": {
+    "Shone Registration Clerk": "S_HOME_NEXT_REGISTRATION_CLERK",
+    "Shone Triage Nurse": "S_HOME_NEXT_TRIAGE_NURSE",
+    "Shone Lab Technician": "S_HOME_NEXT_LAB_TECHNICIAN",
+    "Shone Radiology Technician": "S_HOME_NEXT_RADIOLOGY_TECHNICIAN",
+    "Shone Ward Nurse": "S_HOME_NEXT_WARD_NURSE"
+   },
+   "roles": [],
+   "lesson": null
+  },
+  {
+   "id": "reg-search",
+   "pattern": "/bahmni/registration/.*#/search",
+   "title": "S_REG_SEARCH_TITLE",
+   "steps": [
+    "S_REG_SEARCH_STEP1",
+    "S_REG_SEARCH_STEP2",
+    "S_REG_SEARCH_STEP3"
+   ],
+   "next": "S_REG_SEARCH_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Registration Clerk",
+    "Shone Records Officer"
+   ],
+   "lesson": "registration"
+  },
+  {
+   "id": "reg-new",
+   "pattern": "/bahmni/registration/.*#/patient/new",
+   "title": "S_REG_NEW_TITLE",
+   "steps": [
+    "S_REG_NEW_STEP1",
+    "S_REG_NEW_STEP2",
+    "S_REG_NEW_STEP3",
+    "S_REG_NEW_STEP4"
+   ],
+   "next": "S_REG_NEW_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Registration Clerk"
+   ],
+   "lesson": "registration"
+  },
+  {
+   "id": "reg-edit",
+   "pattern": "/bahmni/registration/.*#/patient/[0-9a-f-]{36}(?!/visit)",
+   "title": "S_REG_EDIT_TITLE",
+   "steps": [
+    "S_REG_EDIT_STEP1",
+    "S_REG_EDIT_STEP2",
+    "S_REG_EDIT_STEP3"
+   ],
+   "next": "S_REG_EDIT_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Registration Clerk"
+   ],
+   "lesson": "registration"
+  },
+  {
+   "id": "reg-visit",
+   "pattern": "/bahmni/registration/.*#/patient/[0-9a-f-]{36}/visit",
+   "title": "S_REG_VISIT_TITLE",
+   "steps": [
+    "S_REG_VISIT_STEP1",
+    "S_REG_VISIT_STEP2"
+   ],
+   "next": "S_REG_VISIT_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Registration Clerk"
+   ],
+   "lesson": "registration"
+  },
+  {
+   "id": "clin-search",
+   "pattern": "/bahmni/clinical/.*#/[^/]+/patient/search",
+   "title": "S_CLIN_SEARCH_TITLE",
+   "steps": [
+    "S_CLIN_SEARCH_STEP1",
+    "S_CLIN_SEARCH_STEP2"
+   ],
+   "next": "S_CLIN_SEARCH_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "consultation"
+  },
+  {
+   "id": "clin-dashboard",
+   "pattern": "/bahmni/clinical/.*#/[^/]+/patient/[0-9a-f-]{36}/dashboard",
+   "title": "S_CLIN_DASHBOARD_TITLE",
+   "steps": [
+    "S_CLIN_DASHBOARD_STEP1",
+    "S_CLIN_DASHBOARD_STEP2",
+    "S_CLIN_DASHBOARD_STEP3"
+   ],
+   "next": "S_CLIN_DASHBOARD_NEXT",
+   "role_next": {
+    "Shone Triage Nurse": "S_CLIN_DASHBOARD_NEXT_TRIAGE_NURSE"
+   },
+   "roles": [],
+   "lesson": "consultation"
+  },
+  {
+   "id": "clin-obs",
+   "pattern": "/bahmni/clinical/.*#/[^/]+/patient/[0-9a-f-]{36}/(concept-set-group|consultation.*observations)",
+   "title": "S_CLIN_OBS_TITLE",
+   "steps": [
+    "S_CLIN_OBS_STEP1",
+    "S_CLIN_OBS_STEP2",
+    "S_CLIN_OBS_STEP3"
+   ],
+   "next": "S_CLIN_OBS_NEXT",
+   "role_next": {
+    "Shone Triage Nurse": "S_CLIN_OBS_NEXT_TRIAGE_NURSE"
+   },
+   "roles": [],
+   "lesson": "consultation"
+  },
+  {
+   "id": "clin-diagnosis",
+   "pattern": "/bahmni/clinical/.*#/.*/diagnosis",
+   "title": "S_CLIN_DIAGNOSIS_TITLE",
+   "steps": [
+    "S_CLIN_DIAGNOSIS_STEP1",
+    "S_CLIN_DIAGNOSIS_STEP2"
+   ],
+   "next": "S_CLIN_DIAGNOSIS_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "consultation"
+  },
+  {
+   "id": "clin-orders",
+   "pattern": "/bahmni/clinical/.*#/.*/(orders|investigation)",
+   "title": "S_CLIN_ORDERS_TITLE",
+   "steps": [
+    "S_CLIN_ORDERS_STEP1",
+    "S_CLIN_ORDERS_STEP2",
+    "S_CLIN_ORDERS_STEP3"
+   ],
+   "next": "S_CLIN_ORDERS_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "consultation"
+  },
+  {
+   "id": "clin-treatment",
+   "pattern": "/bahmni/clinical/.*#/.*/treatment",
+   "title": "S_CLIN_TREATMENT_TITLE",
+   "steps": [
+    "S_CLIN_TREATMENT_STEP1",
+    "S_CLIN_TREATMENT_STEP2",
+    "S_CLIN_TREATMENT_STEP3"
+   ],
+   "next": "S_CLIN_TREATMENT_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "consultation"
+  },
+  {
+   "id": "clin-disposition",
+   "pattern": "/bahmni/clinical/.*#/.*/disposition",
+   "title": "S_CLIN_DISPOSITION_TITLE",
+   "steps": [
+    "S_CLIN_DISPOSITION_STEP1",
+    "S_CLIN_DISPOSITION_STEP2"
+   ],
+   "next": "S_CLIN_DISPOSITION_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "consultation"
+  },
+  {
+   "id": "adt",
+   "pattern": "/bahmni/(adt|bedmanagement)/",
+   "title": "S_ADT_TITLE",
+   "steps": [
+    "S_ADT_STEP1",
+    "S_ADT_STEP2",
+    "S_ADT_STEP3"
+   ],
+   "next": "S_ADT_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Ward Nurse",
+    "Shone ICU Nurse",
+    "Shone NICU Nurse",
+    "Shone Midwife"
+   ],
+   "lesson": "ward"
+  },
+  {
+   "id": "ipd",
+   "pattern": "/bahmni/ipd/",
+   "title": "S_IPD_TITLE",
+   "steps": [
+    "S_IPD_STEP1",
+    "S_IPD_STEP2"
+   ],
+   "next": "S_IPD_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "ward"
+  },
+  {
+   "id": "orders",
+   "pattern": "/bahmni/orders/",
+   "title": "S_ORDERS_TITLE",
+   "steps": [
+    "S_ORDERS_STEP1",
+    "S_ORDERS_STEP2"
+   ],
+   "next": "S_ORDERS_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Radiology Technician"
+   ],
+   "lesson": "imaging"
+  },
+  {
+   "id": "documents",
+   "pattern": "/bahmni/document-upload/",
+   "title": "S_DOCUMENTS_TITLE",
+   "steps": [
+    "S_DOCUMENTS_STEP1",
+    "S_DOCUMENTS_STEP2"
+   ],
+   "next": "S_DOCUMENTS_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "imaging"
+  },
+  {
+   "id": "ot",
+   "pattern": "/bahmni/ot/",
+   "title": "S_OT_TITLE",
+   "steps": [
+    "S_OT_STEP1",
+    "S_OT_STEP2",
+    "S_OT_STEP3"
+   ],
+   "next": "S_OT_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Surgeon",
+    "Shone Theatre Staff"
+   ],
+   "lesson": "theatre"
+  },
+  {
+   "id": "appointments",
+   "pattern": "/appointments/",
+   "title": "S_APPOINTMENTS_TITLE",
+   "steps": [
+    "S_APPOINTMENTS_STEP1",
+    "S_APPOINTMENTS_STEP2"
+   ],
+   "next": "S_APPOINTMENTS_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "appointments"
+  },
+  {
+   "id": "reports",
+   "pattern": "/bahmni/reports/",
+   "title": "S_REPORTS_TITLE",
+   "steps": [
+    "S_REPORTS_STEP1",
+    "S_REPORTS_STEP2"
+   ],
+   "next": "S_REPORTS_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "management"
+  },
+  {
+   "id": "admin",
+   "pattern": "/bahmni/admin/",
+   "title": "S_ADMIN_TITLE",
+   "steps": [
+    "S_ADMIN_STEP1",
+    "S_ADMIN_STEP2"
+   ],
+   "next": "S_ADMIN_NEXT",
+   "role_next": {},
+   "roles": [],
+   "lesson": "admin"
+  },
+  {
+   "id": "lab",
+   "pattern": "/openelis/",
+   "title": "S_LAB_TITLE",
+   "steps": [
+    "S_LAB_STEP1",
+    "S_LAB_STEP2",
+    "S_LAB_STEP3"
+   ],
+   "next": "S_LAB_NEXT",
+   "role_next": {},
+   "roles": [
+    "Shone Lab Technician",
+    "Shone Lab Head"
+   ],
+   "lesson": "lab"
+  }
+ ],
+ "journey": [
+  {
+   "title": "J1_TITLE",
+   "text": "J1_TEXT"
+  },
+  {
+   "title": "J2_TITLE",
+   "text": "J2_TEXT"
+  },
+  {
+   "title": "J3_TITLE",
+   "text": "J3_TEXT"
+  },
+  {
+   "title": "J4_TITLE",
+   "text": "J4_TEXT"
+  },
+  {
+   "title": "J5_TITLE",
+   "text": "J5_TEXT"
+  },
+  {
+   "title": "J6_TITLE",
+   "text": "J6_TEXT"
+  },
+  {
+   "title": "J7_TITLE",
+   "text": "J7_TEXT"
+  },
+  {
+   "title": "J8_TITLE",
+   "text": "J8_TEXT"
+  }
+ ],
+ "lessons": {
+  "registration": "L_REGISTRATION",
+  "consultation": "L_CONSULTATION",
+  "ward": "L_WARD",
+  "lab": "L_LAB",
+  "imaging": "L_IMAGING",
+  "theatre": "L_THEATRE",
+  "appointments": "L_APPOINTMENTS",
+  "management": "L_MANAGEMENT",
+  "admin": "L_ADMIN"
+ },
+ "roles": [
+  {
+   "name": "Shone Registration Clerk",
+   "label": "R_REGISTRATION_CLERK",
+   "does": "R_REGISTRATION_CLERK_DOES",
+   "lessons": [
+    "registration",
+    "appointments"
+   ]
+  },
+  {
+   "name": "Shone Records Officer",
+   "label": "R_RECORDS_OFFICER",
+   "does": "R_RECORDS_OFFICER_DOES",
+   "lessons": [
+    "registration",
+    "imaging",
+    "management"
+   ]
+  },
+  {
+   "name": "Shone Triage Nurse",
+   "label": "R_TRIAGE_NURSE",
+   "does": "R_TRIAGE_NURSE_DOES",
+   "lessons": [
+    "consultation"
+   ]
+  },
+  {
+   "name": "Shone OPD Nurse",
+   "label": "R_OPD_NURSE",
+   "does": "R_OPD_NURSE_DOES",
+   "lessons": [
+    "consultation"
+   ]
+  },
+  {
+   "name": "Shone OPD Doctor",
+   "label": "R_OPD_DOCTOR",
+   "does": "R_OPD_DOCTOR_DOES",
+   "lessons": [
+    "consultation",
+    "appointments"
+   ]
+  },
+  {
+   "name": "Shone Emergency Nurse",
+   "label": "R_EMERGENCY_NURSE",
+   "does": "R_EMERGENCY_NURSE_DOES",
+   "lessons": [
+    "consultation",
+    "ward"
+   ]
+  },
+  {
+   "name": "Shone Emergency Doctor",
+   "label": "R_EMERGENCY_DOCTOR",
+   "does": "R_EMERGENCY_DOCTOR_DOES",
+   "lessons": [
+    "consultation",
+    "ward"
+   ]
+  },
+  {
+   "name": "Shone Ward Nurse",
+   "label": "R_WARD_NURSE",
+   "does": "R_WARD_NURSE_DOES",
+   "lessons": [
+    "ward"
+   ]
+  },
+  {
+   "name": "Shone Ward Doctor",
+   "label": "R_WARD_DOCTOR",
+   "does": "R_WARD_DOCTOR_DOES",
+   "lessons": [
+    "consultation",
+    "ward"
+   ]
+  },
+  {
+   "name": "Shone ICU Nurse",
+   "label": "R_ICU_NURSE",
+   "does": "R_ICU_NURSE_DOES",
+   "lessons": [
+    "ward"
+   ]
+  },
+  {
+   "name": "Shone NICU Nurse",
+   "label": "R_NICU_NURSE",
+   "does": "R_NICU_NURSE_DOES",
+   "lessons": [
+    "ward"
+   ]
+  },
+  {
+   "name": "Shone Midwife",
+   "label": "R_MIDWIFE",
+   "does": "R_MIDWIFE_DOES",
+   "lessons": [
+    "ward",
+    "consultation"
+   ]
+  },
+  {
+   "name": "Shone ANC Midwife",
+   "label": "R_ANC_MIDWIFE",
+   "does": "R_ANC_MIDWIFE_DOES",
+   "lessons": [
+    "consultation",
+    "appointments"
+   ]
+  },
+  {
+   "name": "Shone ART Nurse",
+   "label": "R_ART_NURSE",
+   "does": "R_ART_NURSE_DOES",
+   "lessons": [
+    "consultation",
+    "appointments"
+   ]
+  },
+  {
+   "name": "Shone Surgeon",
+   "label": "R_SURGEON",
+   "does": "R_SURGEON_DOES",
+   "lessons": [
+    "theatre",
+    "consultation",
+    "ward"
+   ]
+  },
+  {
+   "name": "Shone Theatre Staff",
+   "label": "R_THEATRE_STAFF",
+   "does": "R_THEATRE_STAFF_DOES",
+   "lessons": [
+    "theatre"
+   ]
+  },
+  {
+   "name": "Shone Lab Technician",
+   "label": "R_LAB_TECHNICIAN",
+   "does": "R_LAB_TECHNICIAN_DOES",
+   "lessons": [
+    "lab"
+   ]
+  },
+  {
+   "name": "Shone Lab Head",
+   "label": "R_LAB_HEAD",
+   "does": "R_LAB_HEAD_DOES",
+   "lessons": [
+    "lab",
+    "management"
+   ]
+  },
+  {
+   "name": "Shone Radiology Technician",
+   "label": "R_RADIOLOGY_TECHNICIAN",
+   "does": "R_RADIOLOGY_TECHNICIAN_DOES",
+   "lessons": [
+    "imaging"
+   ]
+  },
+  {
+   "name": "Shone Pharmacist",
+   "label": "R_PHARMACIST",
+   "does": "R_PHARMACIST_DOES",
+   "lessons": [
+    "consultation"
+   ]
+  },
+  {
+   "name": "Shone Store Keeper",
+   "label": "R_STORE_KEEPER",
+   "does": "R_STORE_KEEPER_DOES",
+   "lessons": []
+  },
+  {
+   "name": "Shone Cashier",
+   "label": "R_CASHIER",
+   "does": "R_CASHIER_DOES",
+   "lessons": [
+    "registration"
+   ]
+  },
+  {
+   "name": "Shone Auditor",
+   "label": "R_AUDITOR",
+   "does": "R_AUDITOR_DOES",
+   "lessons": [
+    "management",
+    "admin"
+   ]
+  },
+  {
+   "name": "Shone HR Officer",
+   "label": "R_HR_OFFICER",
+   "does": "R_HR_OFFICER_DOES",
+   "lessons": []
+  },
+  {
+   "name": "Shone Quality Officer",
+   "label": "R_QUALITY_OFFICER",
+   "does": "R_QUALITY_OFFICER_DOES",
+   "lessons": [
+    "management"
+   ]
+  },
+  {
+   "name": "Shone Management",
+   "label": "R_MANAGEMENT",
+   "does": "R_MANAGEMENT_DOES",
+   "lessons": [
+    "management"
+   ]
+  },
+  {
+   "name": "Shone Dictionary Admin",
+   "label": "R_DICTIONARY_ADMIN",
+   "does": "R_DICTIONARY_ADMIN_DOES",
+   "lessons": [
+    "admin"
+   ]
+  },
+  {
+   "name": "Shone Super Admin",
+   "label": "R_SUPER_ADMIN",
+   "does": "R_SUPER_ADMIN_DOES",
+   "lessons": [
+    "admin",
+    "management"
+   ]
+  }
+ ],
+ "departments": [
+  {
+   "name": "Registration and Record Room",
+   "label": "D1",
+   "section": "D",
+   "roles": [
+    "Shone Registration Clerk",
+    "Shone Records Officer"
+   ]
+  },
+  {
+   "name": "Central Triage",
+   "label": "D2",
+   "section": "D",
+   "roles": [
+    "Shone Triage Nurse"
+   ]
+  },
+  {
+   "name": "OPD Room",
+   "label": "D3",
+   "section": "D",
+   "roles": [
+    "Shone OPD Doctor",
+    "Shone OPD Nurse"
+   ]
+  },
+  {
+   "name": "Medical-Surgical OPD",
+   "label": "D4",
+   "section": "D",
+   "roles": [
+    "Shone OPD Doctor",
+    "Shone OPD Nurse"
+   ]
+  },
+  {
+   "name": "Pediatric OPD",
+   "label": "D5",
+   "section": "D",
+   "roles": [
+    "Shone OPD Doctor",
+    "Shone OPD Nurse"
+   ]
+  },
+  {
+   "name": "Dental Clinic",
+   "label": "D6",
+   "section": "D",
+   "roles": [
+    "Shone OPD Doctor"
+   ]
+  },
+  {
+   "name": "Ophthalmology Clinic",
+   "label": "D7",
+   "section": "D",
+   "roles": [
+    "Shone OPD Doctor"
+   ]
+  },
+  {
+   "name": "TB Inspection Room",
+   "label": "D8",
+   "section": "D",
+   "roles": [
+    "Shone OPD Doctor",
+    "Shone Triage Nurse"
+   ]
+  },
+  {
+   "name": "Central Pharmacy",
+   "label": "D9",
+   "section": "D",
+   "roles": [
+    "Shone Pharmacist"
+   ]
+  },
+  {
+   "name": "Community Health Insurance Office",
+   "label": "D10",
+   "section": "D",
+   "roles": [
+    "Shone Records Officer"
+   ]
+  },
+  {
+   "name": "Adult Emergency",
+   "label": "D11",
+   "section": "B",
+   "roles": [
+    "Shone Emergency Doctor",
+    "Shone Emergency Nurse"
+   ]
+  },
+  {
+   "name": "Pediatric Emergency",
+   "label": "D12",
+   "section": "B",
+   "roles": [
+    "Shone Emergency Doctor",
+    "Shone Emergency Nurse"
+   ]
+  },
+  {
+   "name": "Emergency Laboratory",
+   "label": "D13",
+   "section": "B",
+   "roles": [
+    "Shone Lab Technician",
+    "Shone Lab Head"
+   ]
+  },
+  {
+   "name": "OPD Laboratory",
+   "label": "D14",
+   "section": "B",
+   "roles": [
+    "Shone Lab Technician",
+    "Shone Lab Head"
+   ]
+  },
+  {
+   "name": "Imaging (Radiology)",
+   "label": "D15",
+   "section": "B",
+   "roles": [
+    "Shone Radiology Technician"
+   ]
+  },
+  {
+   "name": "Finance",
+   "label": "D16",
+   "section": "B",
+   "roles": [
+    "Shone Cashier",
+    "Shone Auditor"
+   ]
+  },
+  {
+   "name": "Liaison Office",
+   "label": "D17",
+   "section": "B",
+   "roles": [
+    "Shone Records Officer"
+   ]
+  },
+  {
+   "name": "Biomedical Workshop",
+   "label": "D18",
+   "section": "B",
+   "roles": [
+    "Shone Super Admin"
+   ]
+  },
+  {
+   "name": "Inpatient Ward (IPD)",
+   "label": "D19",
+   "section": "C",
+   "roles": [
+    "Shone Ward Nurse",
+    "Shone Ward Doctor"
+   ]
+  },
+  {
+   "name": "Medical Ward",
+   "label": "D20",
+   "section": "C",
+   "roles": [
+    "Shone Ward Nurse",
+    "Shone Ward Doctor"
+   ]
+  },
+  {
+   "name": "ICU",
+   "label": "D21",
+   "section": "C",
+   "roles": [
+    "Shone ICU Nurse",
+    "Shone Ward Doctor"
+   ]
+  },
+  {
+   "name": "Operating Room Reception",
+   "label": "D22",
+   "section": "C",
+   "roles": [
+    "Shone Theatre Staff"
+   ]
+  },
+  {
+   "name": "Operating Room",
+   "label": "D23",
+   "section": "C",
+   "roles": [
+    "Shone Surgeon",
+    "Shone Theatre Staff"
+   ]
+  },
+  {
+   "name": "Delivery Room",
+   "label": "D24",
+   "section": "C",
+   "roles": [
+    "Shone Midwife"
+   ]
+  },
+  {
+   "name": "NICU",
+   "label": "D25",
+   "section": "C",
+   "roles": [
+    "Shone NICU Nurse",
+    "Shone Ward Doctor"
+   ]
+  },
+  {
+   "name": "TB Inpatient",
+   "label": "D26",
+   "section": "C",
+   "roles": [
+    "Shone Ward Nurse",
+    "Shone Ward Doctor"
+   ]
+  },
+  {
+   "name": "Quality Office",
+   "label": "D27",
+   "section": "C",
+   "roles": [
+    "Shone Quality Officer"
+   ]
+  },
+  {
+   "name": "ANC Clinic",
+   "label": "D28",
+   "section": "A",
+   "roles": [
+    "Shone ANC Midwife"
+   ]
+  },
+  {
+   "name": "ART Clinic",
+   "label": "D29",
+   "section": "A",
+   "roles": [
+    "Shone ART Nurse",
+    "Shone OPD Doctor"
+   ]
+  },
+  {
+   "name": "Community Laboratory",
+   "label": "D30",
+   "section": "A",
+   "roles": [
+    "Shone Lab Technician"
+   ]
+  },
+  {
+   "name": "Drug Store",
+   "label": "D31",
+   "section": "A",
+   "roles": [
+    "Shone Store Keeper"
+   ]
+  },
+  {
+   "name": "Human Resources",
+   "label": "D32",
+   "section": "A",
+   "roles": [
+    "Shone HR Officer"
+   ]
+  },
+  {
+   "name": "Medical Director Office",
+   "label": "D33",
+   "section": "A",
+   "roles": [
+    "Shone Management"
+   ]
+  },
+  {
+   "name": "CEO Office",
+   "label": "D34",
+   "section": "A",
+   "roles": [
+    "Shone Management"
+   ]
+  }
+ ]
+}

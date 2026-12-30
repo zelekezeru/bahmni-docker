@@ -44,3 +44,21 @@ Log in once in English and once in Amharic, and open: registration, a patient da
 consultation (orders, medications, diagnoses), lab results, admission, appointments and reports.
 Ask a nurse and a doctor to read the Amharic wording and note any word they would change;
 corrections go straight into the `locale_am.json` files.
+
+## Languages added on 30 Dec 2026
+| Language | Code | State |
+|---|---|---|
+| Afaan Oromo | om | 541 of 550 short screen words (buttons, labels, menus) drafted; longer messages in English |
+| Tigrinya | ti | same as Afaan Oromo |
+| Somali | so | same as Afaan Oromo |
+| Afar | aa | on the login list; words in English until translated in the portal |
+| Sidaamu Afoo | sid | same as Afar |
+
+All of these are drafts. A native speaker who knows clinical words should check them in the portal's
+language dictionary before staff rely on them. Every file holds every word, so no screen ever shows a raw key.
+
+## Help guide, tour and training hub
+* `guide_source.py` holds the guide text (English and Amharic) for 23 screens, the patient journey, lessons, roles and departments. Run it to rebuild the files in `bahmni_config_overlay/openmrs/apps/shone-guide/` and `i18n/shone-guide/`.
+* `guide.js` adds a round **?** button to every Bahmni screen (also Appointments and OpenELIS). It shows what to do on this screen, the next step for the user's role, an ask box that searches all guide text, today's Ethiopian date, the training hub, the tour, the user's own profile, and on patient screens the missing-details button and the record download. Keyboard: F1 or Shift+?.
+* `hub.html` is the training hub: patient journey, the user's roles first, lessons per screen, all roles, departments and who works there. It follows the chosen language.
+* The guide's words can be translated into any language in the portal (screen "shone-guide").

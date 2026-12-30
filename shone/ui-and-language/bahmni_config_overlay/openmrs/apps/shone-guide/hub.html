@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shone training hub</title>
+<link rel="stylesheet" href="../shone-theme/theme.css?v=2">
+<style>
+  :root{--p:#0f5c63;--a:#15803d;--line:#e1e7ea;--muted:#5f6f78;--bg:#f4f6f8}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:Inter,"Noto Sans Ethiopic",system-ui,sans-serif;color:#1d2a30;line-height:1.55}
+  header{background:var(--p);color:#fff;padding:26px 28px 22px}
+  header h1{margin:0;font-size:26px;font-weight:600} header p{margin:6px 0 0;opacity:.85}
+  header a{color:#fff;opacity:.9;font-size:14px}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .bar input{flex:1;min-width:220px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit}
+  .bar select{padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit}
+  h2{color:var(--p);font-size:19px;margin:26px 0 10px}
+  .journey{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+  .step{flex:0 0 170px;background:#fff;border-radius:14px;padding:12px 14px;border:1px solid var(--line);position:relative}
+  .step b{display:block;color:var(--p)} .step span{font-size:13px;color:var(--muted)}
+  .step i{position:absolute;top:10px;right:12px;font-style:normal;color:#c4d0d4;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .role{background:#fff;border-radius:16px;border:1px solid var(--line);padding:16px 18px}
+  .role.mine{border-color:var(--a);box-shadow:0 0 0 2px #bbf7d0}
+  .role h3{margin:0 0 4px;font-size:17px} .role p{margin:4px 0 8px;font-size:14px}
+  .tag{display:inline-block;background:#eef4f5;color:var(--p);border-radius:20px;padding:2px 10px;font-size:12px;margin:2px}
+  details.lesson{background:#fff;border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:10px 14px}
+  details.lesson summary{cursor:pointer;font-weight:600;color:var(--p)}
+  details.lesson h4{margin:12px 0 4px} ol{margin:4px 0 8px;padding-left:22px} li{margin:4px 0}
+  .next{background:#ecfdf3;border-left:4px solid var(--a);border-radius:8px;padding:6px 10px;font-size:14px}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+  td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top} th{color:var(--muted)}
+  .muted{color:var(--muted);font-size:13px} .hide{display:none}
+  @media print{header a,.bar{display:none}}
+</style>
+</head>
+<body>
+<header><a href="/bahmni/home/">← Bahmni</a><h1 data-k="UI_HUB_TITLE">Shone training hub</h1><p data-k="UI_HUB_SUB"></p></header>
+<div class="wrap">
+  <div class="bar"><input id="q" type="search"><select id="lang"></select></div>
+  <h2 data-k="UI_HUB_JOURNEY"></h2><div class="journey" id="journey"></div>
+  <h2 data-k="UI_HUB_MINE" id="mineTitle" class="hide"></h2><div class="grid" id="mine"></div>
+  <h2 data-k="UI_HUB_LESSONS"></h2><div id="lessons"></div>
+  <h2 data-k="UI_HUB_ALL"></h2><div class="grid" id="all"></div>
+  <h2 data-k="UI_HUB_DEPTS"></h2><table id="depts"></table>
+</div>
+<script>
+(function(){
+  var BASE = "/bahmni_config/openmrs", words = {}, content, me = null;
+  var lang = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") || "en"; } catch(e){ return "en"; } })();
+  function j(u){ return fetch(u, {credentials:"same-origin"}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }
+  function t(k){ return words[k] || k; }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function loadWords(){
+    return Promise.all([j(BASE+"/i18n/shone-guide/locale_en.json"), lang === "en" ? {} : j(BASE+"/i18n/shone-guide/locale_"+lang+".json")]).then(function(r){
+      words = {}; [r[0]||{}, r[1]||{}].forEach(function(o){ for (var k in o) if (o[k]) words[k] = o[k]; });
+    });
+  }
+  function roleCard(r, mine){
+    var depts = content.departments.filter(function(d){ return d.roles.indexOf(r.name) >= 0; }).map(function(d){ return "<span class='tag'>"+esc(t(d.label))+"</span>"; }).join("");
+    var lessons = r.lessons.map(function(l){ return "<a class='tag' href='#lesson-"+l+"'>"+esc(t(content.lessons[l]))+"</a>"; }).join("");
+    return "<div class='role"+(mine?" mine":"")+"' data-text='"+esc((t(r.label)+" "+t(r.does)).toLowerCase())+"'><h3>"+esc(t(r.label))+"</h3>"+
+      "<p>"+esc(t(r.does))+"</p>"+(depts ? "<div class='muted'>"+esc(t("UI_HUB_WORKS_IN"))+"</div>"+depts : "")+(lessons ? "<div>"+lessons+"</div>" : "")+"</div>";
+  }
+  function render(){
+    document.querySelectorAll("[data-k]").forEach(function(e){ e.textContent = t(e.dataset.k); });
+    document.getElementById("q").placeholder = t("UI_HUB_SEARCH");
+    document.getElementById("journey").innerHTML = content.journey.map(function(s, i){
+      return "<div class='step'><i>"+(i+1)+"</i><b>"+esc(t(s.title))+"</b><span>"+esc(t(s.text))+"</span></div>"; }).join("");
+    var mineNames = me ? me.roles : [];
+    var mine = content.roles.filter(function(r){ return mineNames.indexOf(r.name) >= 0; });
+    document.getElementById("mineTitle").classList.toggle("hide", !mine.length);
+    document.getElementById("mine").innerHTML = mine.map(function(r){ return roleCard(r, true); }).join("");
+    document.getElementById("all").innerHTML = content.roles.map(function(r){ return roleCard(r, mineNames.indexOf(r.name) >= 0); }).join("");
+    var myLessons = {}; mine.forEach(function(r){ r.lessons.forEach(function(l){ myLessons[l] = 1; }); });
+    document.getElementById("lessons").innerHTML = Object.keys(content.lessons).map(function(l){
+      var screens = content.screens.filter(function(s){ return s.lesson === l; });
+      if (!screens.length) return "";
+      return "<details class='lesson' id='lesson-"+l+"'"+(myLessons[l] ? " open" : "")+" data-text='"+esc(screens.map(function(s){ return t(s.title)+" "+s.steps.map(t).join(" "); }).join(" ").toLowerCase())+"'>"+
+        "<summary>"+esc(t(content.lessons[l]))+"</summary>"+screens.map(function(s){
+          return "<h4>"+esc(t(s.title))+"</h4><ol>"+s.steps.map(function(k){ return "<li>"+esc(t(k))+"</li>"; }).join("")+"</ol><div class='next'><b>"+esc(t("UI_NEXT_STEP"))+":</b> "+esc(t(s.next))+"</div>";
+        }).join("")+"</details>";
+    }).join("");
+    var sections = {A:"A",B:"B",C:"C",D:"D"};
+    document.getElementById("depts").innerHTML = "<tr><th></th><th>"+esc(t("UI_YOUR_DEPTS"))+"</th><th>"+esc(t("UI_YOUR_ROLES"))+"</th></tr>" +
+      content.departments.map(function(d){
+        return "<tr><td>"+esc(sections[d.section]||"")+"</td><td>"+esc(t(d.label))+"</td><td>"+d.roles.map(function(r){
+          var c = content.roles.filter(function(x){ return x.name === r; })[0]; return "<span class='tag'>"+esc(c ? t(c.label) : r)+"</span>"; }).join("")+"</td></tr>";
+      }).join("");
+    filter();
+  }
+  function filter(){
+    var q = document.getElementById("q").value.toLowerCase().trim();
+    document.querySelectorAll("[data-text]").forEach(function(e){ e.classList.toggle("hide", q && e.dataset.text.indexOf(q) < 0); });
+    if (q) document.querySelectorAll("details.lesson:not(.hide)").forEach(function(d){ d.open = true; });
+  }
+  document.getElementById("q").oninput = filter;
+  Promise.all([j(BASE+"/apps/shone-guide/content.json"), j("/openmrs/shone-portal/api/me"), j(BASE+"/apps/home/locale_languages.json")]).then(function(r){
+    content = r[0]; me = r[1];
+    var sel = document.getElementById("lang");
+    ((r[2] && (r[2].locales || r[2])) || [{code:"en",nativeName:"English"},{code:"am",nativeName:"አማርኛ"}]).forEach(function(l){
+      var o = document.createElement("option"); o.value = l.code; o.textContent = l.nativeName; if (l.code === lang) o.selected = true; sel.appendChild(o); });
+    sel.onchange = function(){ lang = sel.value; try { localStorage.setItem("NG_TRANSLATE_LANG_KEY", lang); } catch(e){} loadWords().then(render); };
+    return loadWords().then(render);
+  });
+})();
+</script>
+</body>
+</html>

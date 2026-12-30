@@ -1,0 +1,922 @@
+"""Shone Portal: language dictionary, staff profile and patient contact details.
+
+Runs as one small container next to Bahmni. The proxy sends
+/openmrs/shone-portal/... here, so the browser's OpenMRS session cookie
+comes with every request. Each request is checked against OpenMRS
+(/ws/rest/v1/session) before anything is read or changed.
+
+Every change is written to the history table with who, when, old and new.
+"""
+import csv
+import io
+import json
+import os
+import re
+import sqlite3
+import tempfile
+import threading
+import time
+from functools import wraps
+
+import requests
+from flask import Flask, Response, g, jsonify, request, send_from_directory
+
+OPENMRS = os.environ.get("OPENMRS_URL", "http://openmrs:8080/openmrs")
+BAHMNI_WEB = os.environ.get("BAHMNI_WEB_URL", "http://bahmni-web:8091")
+CONFIG = os.environ.get("CONFIG_DIR", "/config")
+DB_PATH = os.environ.get("DB_PATH", "/data/shone_portal.db")
+SERVICE_USER = os.environ.get("PORTAL_SERVICE_USER", "")
+SERVICE_PASS = os.environ.get("PORTAL_SERVICE_PASSWORD", "")
+ADMIN_PRIVILEGE = "Shone Dictionary Admin"
+ADMIN_ROLES = {"System Developer"}
+PATIENT_EDIT_PRIVILEGE = "app:registration"
+PATIENT_EDIT_ROLES = set(filter(None, os.environ.get(
+    "PATIENT_DETAIL_EDIT_ROLES", "Shone OPD Doctor,Shone Emergency Doctor").split(",")))
+
+MODULES = ["admin", "adt", "appointments", "clinical", "document-upload", "home",
+           "ipd", "orders", "ot", "registration", "reports", "shone-guide"]
+# Languages Bahmni web ships itself. For these, a custom file only needs the
+# words we change; for any other language the file must hold every word.
+BAHMNI_SHIPPED = {"en", "ar", "de", "el", "es", "fr", "hi", "hr", "it", "km", "ko",
+                  "lo", "pt", "pt_BR", "ru", "te", "vi", "zh"}
+SEED_LANGUAGES = [
+    ("am", "Amharic", "አማርኛ"), ("om", "Afaan Oromo", "Afaan Oromoo"),
+    ("ti", "Tigrinya", "ትግርኛ"), ("so", "Somali", "Af-Soomaali"),
+    ("aa", "Afar", "Qafar af"), ("sid", "Sidama", "Sidaamu Afoo"),
+]
+PATIENT_FIELDS = {"phone": "phoneNumber", "alt_phone": "alternatePhoneNumber",
+                  "national_id": "nationalId"}
+PROVIDER_FIELDS = {"phone": "Phone Number", "national_id": "National ID"}
+PHONE_RE = re.compile(r"^\+?[0-9 ]{9,15}$")
+NATIONAL_ID_RE = re.compile(r"^[0-9A-Za-z \-]{6,20}$")
+CODE_RE = re.compile(r"^[a-z]{2,3}(_[A-Z]{2})?$")
+
+app = Flask(__name__, static_folder="static")
+from flask.json.provider import DefaultJSONProvider
+
+
+class _Json(DefaultJSONProvider):
+    def default(self, o):
+        import datetime as _dt
+        import decimal
+        if isinstance(o, (_dt.date, _dt.datetime)):
+            return o.isoformat()
+        if isinstance(o, decimal.Decimal):
+            return float(o)
+        if isinstance(o, set):
+            return sorted(o)
+        return super().default(o)
+
+
+app.json = _Json(app)
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+publish_lock = threading.Lock()
+
+
+# ---------------------------------------------------------------- database
+def db():
+    if "db" not in g:
+        g.db = sqlite3.connect(DB_PATH)
+        g.db.row_factory = sqlite3.Row
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(_):
+    conn = g.pop("db", None)
+    if conn:
+        conn.close()
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS languages(code TEXT PRIMARY KEY, name TEXT, native_name TEXT,
+  enabled INTEGER DEFAULT 1, created_by TEXT, created_at REAL);
+CREATE TABLE IF NOT EXISTS entries(module TEXT, key TEXT, en TEXT, PRIMARY KEY(module,key));
+CREATE TABLE IF NOT EXISTS translations(lang TEXT, module TEXT, key TEXT, text TEXT,
+  updated_by TEXT, updated_at REAL, PRIMARY KEY(lang,module,key));
+CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, user TEXT,
+  action TEXT, lang TEXT, module TEXT, key TEXT, old TEXT, new TEXT);
+"""
+
+
+def log(user, action, lang="", module="", key="", old="", new=""):
+    db().execute("INSERT INTO history(ts,user,action,lang,module,key,old,new) VALUES(?,?,?,?,?,?,?,?)",
+                 (time.time(), user, action, lang, module, key, old or "", new or ""))
+
+
+# ------------------------------------------------------------ locale files
+def flatten(obj, prefix=""):
+    out = {}
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, dict):
+                out.update(flatten(v, f"{prefix}{k}."))
+            elif isinstance(v, str):
+                out[f"{prefix}{k}"] = v
+    return out
+
+
+def custom_path(module, lang):
+    return os.path.join(CONFIG, "openmrs", "i18n", module, f"locale_{lang}.json")
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def base_english(module):
+    if module == "shone-guide":
+        return read_json(custom_path(module, "en")) or {}
+    try:
+        r = requests.get(f"{BAHMNI_WEB}/bahmni/i18n/{module}/locale_en.json", timeout=15)
+        if r.ok:
+            return r.json()
+    except requests.RequestException:
+        pass
+    return {}
+
+
+def refresh_entries(conn):
+    """Load every English word Bahmni and the hospital use, module by module."""
+    count = 0
+    for module in MODULES:
+        words = flatten(base_english(module))
+        if module != "shone-guide":
+            words.update(flatten(read_json(custom_path(module, "en")) or {}))
+        for key, en in words.items():
+            conn.execute("INSERT INTO entries(module,key,en) VALUES(?,?,?) "
+                         "ON CONFLICT(module,key) DO UPDATE SET en=excluded.en", (module, key, en))
+            count += 1
+    return count
+
+
+def seed(conn):
+    conn.executescript(SCHEMA)
+    for code, name, native in SEED_LANGUAGES:
+        conn.execute("INSERT OR IGNORE INTO languages VALUES(?,?,?,1,'setup',?)",
+                     (code, name, native, time.time()))
+    if conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0] == 0:
+        refresh_entries(conn)
+    if conn.execute("SELECT COUNT(*) FROM translations").fetchone()[0] == 0:
+        # Take in the translations already on the server, so nothing is lost.
+        for (code,) in conn.execute("SELECT code FROM languages").fetchall():
+            for module in MODULES:
+                words = flatten(read_json(custom_path(module, code)) or {})
+                for key, text in words.items():
+                    row = conn.execute("SELECT en FROM entries WHERE module=? AND key=?",
+                                       (module, key)).fetchone()
+                    if row and text and text != row[0]:
+                        conn.execute("INSERT OR IGNORE INTO translations VALUES(?,?,?,?,'setup',?)",
+                                     (code, module, key, text, time.time()))
+    conn.commit()
+
+
+# ---------------------------------------------------------------- security
+def openmrs_session():
+    cookie = request.headers.get("Cookie", "")
+    if not cookie:
+        return None
+    try:
+        r = requests.get(f"{OPENMRS}/ws/rest/v1/session",
+                         params={"v": "custom:(authenticated,user:(uuid,username,display,"
+                                      "person:(uuid),privileges:(name),roles:(name)))"},
+                         headers={"Cookie": cookie}, timeout=15)
+    except requests.RequestException:
+        return None
+    if not r.ok:
+        return None
+    data = r.json()
+    if not data.get("authenticated"):
+        return None
+    user = data["user"]
+    user["privilege_names"] = {p["name"] for p in user.get("privileges") or []}
+    user["role_names"] = {x["name"] for x in user.get("roles") or []}
+    return user
+
+
+def signed_in(fn):
+    @wraps(fn)
+    def wrapper(*a, **kw):
+        user = openmrs_session()
+        if not user:
+            return jsonify(error="Please sign in to Bahmni first."), 401
+        g.user = user
+        return fn(*a, **kw)
+    return wrapper
+
+
+def is_admin(user):
+    return ADMIN_PRIVILEGE in user["privilege_names"] or bool(ADMIN_ROLES & user["role_names"])
+
+
+def can_edit_patient(user):
+    return (PATIENT_EDIT_PRIVILEGE in user["privilege_names"]
+            or bool(PATIENT_EDIT_ROLES & user["role_names"]) or is_admin(user))
+
+
+def admin_only(fn):
+    @wraps(fn)
+    @signed_in
+    def wrapper(*a, **kw):
+        if not is_admin(g.user):
+            return jsonify(error="Only the dictionary administrator can do this."), 403
+        return fn(*a, **kw)
+    return wrapper
+
+
+def same_origin(fn):
+    """Changes must come from a Bahmni page on this server (blocks cross-site posts)."""
+    @wraps(fn)
+    def wrapper(*a, **kw):
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            origin = request.headers.get("Origin") or request.headers.get("Referer") or ""
+            host = request.headers.get("X-Forwarded-Host") or request.host
+            if origin and host.split(",")[0].strip() not in origin:
+                return jsonify(error="Request refused."), 403
+        return fn(*a, **kw)
+    return wrapper
+
+
+def svc(method, path, **kw):
+    """Call OpenMRS as the portal's own service user (writes only, after checks)."""
+    if not SERVICE_USER:
+        raise RuntimeError("PORTAL_SERVICE_USER is not set on the server.")
+    return requests.request(method, f"{OPENMRS}/ws/rest/v1/{path}",
+                            auth=(SERVICE_USER, SERVICE_PASS), timeout=20, **kw)
+
+
+def uname():
+    return g.user.get("username") or g.user.get("display") or "?"
+
+
+# ----------------------------------------------------- staff own profile
+def attr_type_uuid(kind, name):
+    r = svc("GET", f"{kind}", params={"q": name, "v": "default"})
+    for t in r.json().get("results", []):
+        if t.get("display") == name or t.get("name") == name:
+            return t["uuid"]
+    return None
+
+
+def own_provider(user):
+    """The staff (provider) record linked to this user's person."""
+    person_uuid = (user.get("person") or {}).get("uuid")
+    if not person_uuid:
+        return None
+    candidates = []
+    for q in (user.get("username", ""), user.get("display", "")):
+        if q:
+            r = svc("GET", "provider", params={"q": q, "v": "full"})
+            candidates += r.json().get("results", []) if r.ok else []
+    if not any((p.get("person") or {}).get("uuid") == person_uuid for p in candidates):
+        person = svc("GET", f"person/{person_uuid}", params={"v": "default"})
+        name = person.json().get("display", "") if person.ok else ""
+        if name:
+            r = svc("GET", "provider", params={"q": name, "v": "full"})
+            candidates += r.json().get("results", []) if r.ok else []
+    for p in candidates:
+        if (p.get("person") or {}).get("uuid") == person_uuid and not p.get("retired"):
+            return p
+    return None
+
+
+def provider_values(provider):
+    vals = {}
+    for a in provider.get("attributes") or []:
+        if a.get("voided"):
+            continue
+        name = (a.get("attributeType") or {}).get("display")
+        for field, type_name in PROVIDER_FIELDS.items():
+            if name == type_name:
+                vals[field] = a.get("value")
+    return vals
+
+
+@app.get("/api/me")
+@signed_in
+def me():
+    out = {"username": uname(), "roles": sorted(g.user["role_names"]),
+           "privileges": sorted(g.user["privilege_names"]), "is_admin": is_admin(g.user),
+           "can_edit_patient_details": can_edit_patient(g.user), "profile": {}, "missing": []}
+    try:
+        provider = own_provider(g.user)
+        if provider:
+            out["profile"] = provider_values(provider)
+            out["missing"] = [f for f in PROVIDER_FIELDS if not out["profile"].get(f)]
+    except Exception as exc:  # the help panel still works without this
+        out["profile_error"] = str(exc)
+    return jsonify(out)
+
+
+@app.post("/api/me/profile")
+@same_origin
+@signed_in
+def save_profile():
+    body = request.get_json(force=True) or {}
+    errors = validate(body, {"phone": PHONE_RE, "national_id": NATIONAL_ID_RE})
+    if errors:
+        return jsonify(error=errors), 400
+    provider = own_provider(g.user)
+    if not provider:
+        return jsonify(error="No staff (provider) record is linked to your account. Ask the admin."), 404
+    current = provider_values(provider)
+    for field, type_name in PROVIDER_FIELDS.items():
+        value = (body.get(field) or "").strip()
+        if not value or value == current.get(field):
+            continue
+        type_uuid = attr_type_uuid("providerattributetype", type_name)
+        if not type_uuid:
+            return jsonify(error=f"Attribute '{type_name}' is missing. Run the setup script."), 500
+        for a in provider.get("attributes") or []:
+            if (a.get("attributeType") or {}).get("display") == type_name and not a.get("voided"):
+                svc("DELETE", f"provider/{provider['uuid']}/attribute/{a['uuid']}")
+        r = svc("POST", f"provider/{provider['uuid']}/attribute",
+                json={"attributeType": type_uuid, "value": value})
+        if not r.ok:
+            return jsonify(error=f"OpenMRS refused the change: {r.text[:200]}"), 502
+        log(uname(), "staff-profile", key=field, old=current.get(field), new=value)
+    db().commit()
+    return jsonify(ok=True)
+
+
+# -------------------------------------------------- patient contact details
+def patient_person(patient_uuid):
+    r = svc("GET", f"person/{patient_uuid}", params={"v": "full"})
+    return r.json() if r.ok else None
+
+
+def person_values(person):
+    vals = {}
+    for a in person.get("attributes") or []:
+        if a.get("voided"):
+            continue
+        name = (a.get("attributeType") or {}).get("display")
+        for field, type_name in PATIENT_FIELDS.items():
+            if name == type_name:
+                vals[field] = a.get("value")
+    return vals
+
+
+@app.get("/api/patient/<uuid>/details")
+@signed_in
+def patient_details(uuid):
+    if not re.fullmatch(r"[0-9a-fA-F\-]{36}", uuid):
+        return jsonify(error="Bad patient id"), 400
+    person = patient_person(uuid)
+    if not person:
+        return jsonify(error="Patient not found"), 404
+    vals = person_values(person)
+    return jsonify(values=vals if can_edit_patient(g.user) else {},
+                   missing=[f for f in ("phone", "national_id") if not vals.get(f)],
+                   can_edit=can_edit_patient(g.user))
+
+
+@app.post("/api/patient/<uuid>/details")
+@same_origin
+@signed_in
+def save_patient_details(uuid):
+    if not can_edit_patient(g.user):
+        return jsonify(error="You do not have permission to change patient details."), 403
+    if not re.fullmatch(r"[0-9a-fA-F\-]{36}", uuid):
+        return jsonify(error="Bad patient id"), 400
+    body = request.get_json(force=True) or {}
+    errors = validate(body, {"phone": PHONE_RE, "alt_phone": PHONE_RE, "national_id": NATIONAL_ID_RE})
+    if errors:
+        return jsonify(error=errors), 400
+    person = patient_person(uuid)
+    if not person:
+        return jsonify(error="Patient not found"), 404
+    current = person_values(person)
+    changes = {}
+    for field, type_name in PATIENT_FIELDS.items():
+        value = (body.get(field) or "").strip()
+        if value and value != current.get(field):
+            type_uuid = attr_type_uuid("personattributetype", type_name)
+            if not type_uuid:
+                return jsonify(error=f"Attribute '{type_name}' is missing. Run the setup script."), 500
+            changes[type_uuid] = value
+            log(uname(), "patient-details", module=uuid, key=field, old=current.get(field), new=value)
+    if changes:
+        r = svc("POST", f"person/{uuid}",
+                json={"attributes": [{"attributeType": t, "value": v} for t, v in changes.items()]})
+        if not r.ok:
+            return jsonify(error=f"OpenMRS refused the change: {r.text[:200]}"), 502
+    db().commit()
+    return jsonify(ok=True, changed=len(changes))
+
+
+def validate(body, rules):
+    errors = {}
+    for field, rx in rules.items():
+        value = (body.get(field) or "").strip()
+        if value and not rx.match(value):
+            errors[field] = "invalid"
+    return errors
+
+
+# -------------------------------------------------------------- dictionary
+@app.get("/")
+def index():
+    return send_from_directory(app.static_folder, "admin.html")
+
+
+@app.get("/api/languages")
+@admin_only
+def languages():
+    rows = db().execute("""SELECT l.*, (SELECT COUNT(*) FROM translations t WHERE t.lang=l.code) AS done
+                           FROM languages l ORDER BY created_at""").fetchall()
+    total = db().execute("SELECT COUNT(*) FROM entries").fetchone()[0]
+    return jsonify(total=total, languages=[dict(r) for r in rows])
+
+
+@app.post("/api/languages")
+@same_origin
+@admin_only
+def add_language():
+    body = request.get_json(force=True) or {}
+    code = (body.get("code") or "").strip()
+    name = (body.get("name") or "").strip()
+    native = (body.get("native_name") or name).strip()
+    if not CODE_RE.match(code) or not name:
+        return jsonify(error="Give a language code (2-3 small letters, e.g. 'gez') and a name."), 400
+    if code == "en":
+        return jsonify(error="English is the base language and cannot be changed here."), 400
+    cur = db().execute("INSERT OR IGNORE INTO languages VALUES(?,?,?,1,?,?)",
+                       (code, name, native, uname(), time.time()))
+    if not cur.rowcount:
+        return jsonify(error="That language already exists."), 409
+    log(uname(), "add-language", lang=code, new=f"{name} / {native}")
+    db().commit()
+    return jsonify(ok=True)
+
+
+@app.patch("/api/languages/<code>")
+@same_origin
+@admin_only
+def update_language(code):
+    body = request.get_json(force=True) or {}
+    row = db().execute("SELECT * FROM languages WHERE code=?", (code,)).fetchone()
+    if not row:
+        return jsonify(error="Unknown language"), 404
+    for field in ("name", "native_name", "enabled"):
+        if field in body:
+            db().execute(f"UPDATE languages SET {field}=? WHERE code=?", (body[field], code))
+            log(uname(), f"language-{field}", lang=code, old=str(row[field]), new=str(body[field]))
+    db().commit()
+    return jsonify(ok=True)
+
+
+@app.get("/api/entries")
+@admin_only
+def entries():
+    lang = request.args.get("lang", "am")
+    q = f"%{request.args.get('q', '').strip()}%"
+    module = request.args.get("module", "")
+    missing = request.args.get("missing") == "1"
+    page = max(int(request.args.get("page", 1)), 1)
+    sql = """SELECT e.module, e.key, e.en, t.text, t.updated_by, t.updated_at FROM entries e
+             LEFT JOIN translations t ON t.lang=? AND t.module=e.module AND t.key=e.key
+             WHERE (e.en LIKE ? OR e.key LIKE ? OR IFNULL(t.text,'') LIKE ?)"""
+    args = [lang, q, q, q]
+    if module:
+        sql += " AND e.module=?"
+        args.append(module)
+    if missing:
+        sql += " AND (t.text IS NULL OR t.text='')"
+    count = db().execute(f"SELECT COUNT(*) FROM ({sql})", args).fetchone()[0]
+    rows = db().execute(sql + " ORDER BY e.module, e.en LIMIT 100 OFFSET ?", args + [(page - 1) * 100]).fetchall()
+    return jsonify(count=count, page=page, rows=[dict(r) for r in rows])
+
+
+@app.put("/api/translation")
+@same_origin
+@admin_only
+def put_translation():
+    b = request.get_json(force=True) or {}
+    lang, module, key, text = b.get("lang"), b.get("module"), b.get("key"), (b.get("text") or "").strip()
+    if not db().execute("SELECT 1 FROM languages WHERE code=?", (lang,)).fetchone():
+        return jsonify(error="Unknown language"), 404
+    row = db().execute("SELECT en FROM entries WHERE module=? AND key=?", (module, key)).fetchone()
+    if not row:
+        return jsonify(error="Unknown word"), 404
+    err = placeholder_problem(row["en"], text)
+    if text and err:
+        return jsonify(error=err), 400
+    old = db().execute("SELECT text FROM translations WHERE lang=? AND module=? AND key=?",
+                       (lang, module, key)).fetchone()
+    apply_translation(lang, module, key, text)
+    log(uname(), "edit", lang, module, key, old[0] if old else "", text)
+    db().commit()
+    return jsonify(ok=True)
+
+
+def apply_translation(lang, module, key, text):
+    if text:
+        db().execute("INSERT INTO translations VALUES(?,?,?,?,?,?) ON CONFLICT(lang,module,key) "
+                     "DO UPDATE SET text=excluded.text, updated_by=excluded.updated_by, "
+                     "updated_at=excluded.updated_at", (lang, module, key, text, uname(), time.time()))
+    else:
+        db().execute("DELETE FROM translations WHERE lang=? AND module=? AND key=?", (lang, module, key))
+
+
+PH_RE = re.compile(r"\{\{[^}]*\}\}|%s|\{\d+\}")
+TAG_RE = re.compile(r"</?[a-zA-Z][^>]*>")
+
+
+def placeholder_problem(en, text):
+    """{{name}}-style parts must stay exactly; HTML tags may be dropped but not added."""
+    a, b = sorted(PH_RE.findall(en)), sorted(PH_RE.findall(text))
+    if a != b:
+        return ("Keep these parts exactly as in English: " + " ".join(a)) if a else \
+               ("Remove these parts, they are not in the English: " + " ".join(b))
+    extra = set(TAG_RE.findall(text)) - set(TAG_RE.findall(en))
+    if extra:
+        return "Remove these tags, they are not in the English: " + " ".join(sorted(extra))
+    return None
+
+
+def read_upload_rows(upload):
+    name = (upload.filename or "").lower()
+    raw = upload.read()
+    rows = []
+    if name.endswith(".pdf"):
+        import pdfplumber
+        with pdfplumber.open(io.BytesIO(raw)) as pdf:
+            for page in pdf.pages:
+                for table in page.extract_tables() or []:
+                    rows.extend([[c or "" for c in r] for r in table])
+                if rows:
+                    continue
+                # No table lines: split each text line where the widest gap between words is.
+                lines = {}
+                for w in page.extract_words(keep_blank_chars=False, use_text_flow=False):
+                    lines.setdefault(round(w["top"] / 3), []).append(w)
+                for _, ws in sorted(lines.items()):
+                    ws.sort(key=lambda w: w["x0"])
+                    text_line = " ".join(w["text"] for w in ws)
+                    sep = next((sp for sp in ("\t", " | ", " = ", " - ") if sp in text_line), None)
+                    if sep:
+                        rows.append([x.strip() for x in text_line.split(sep, 1)])
+                        continue
+                    if len(ws) < 2:
+                        continue
+                    gaps = [(ws[i + 1]["x0"] - ws[i]["x1"], i) for i in range(len(ws) - 1)]
+                    gap, i = max(gaps)
+                    if gap > 8:
+                        rows.append([" ".join(w["text"] for w in ws[:i + 1]), " ".join(w["text"] for w in ws[i + 1:])])
+    else:
+        text = raw.decode("utf-8-sig", errors="replace")
+        dialect = csv.Sniffer().sniff(text[:2000], delimiters=",;\t") if text.strip() else csv.excel
+        rows = list(csv.reader(io.StringIO(text), dialect))
+    return rows
+
+
+def interpret(rows):
+    """Accepts: key,english,translation  |  english,translation  |  module,key,english,translation."""
+    if not rows:
+        return []
+    header = [c.strip().lower() for c in rows[0]]
+    items = []
+    if {"translation"} & set(header) or {"english"} & set(header):
+        idx = {h: i for i, h in enumerate(header)}
+        for r in rows[1:]:
+            get = lambda h: r[idx[h]].strip() if h in idx and idx[h] < len(r) else ""
+            items.append({"module": get("module"), "key": get("key"), "en": get("english"),
+                          "text": get("translation") or get("text")})
+    else:
+        for r in rows:
+            r = [c.strip() for c in r if c is not None]
+            if len(r) >= 2 and r[0] and r[-1]:
+                items.append({"module": "", "key": "", "en": r[0], "text": r[-1]})
+    return [i for i in items if i["text"] and (i["key"] or i["en"])]
+
+
+@app.post("/api/import")
+@same_origin
+@admin_only
+def import_file():
+    lang = request.form.get("lang", "")
+    dry = request.form.get("dry_run", "1") == "1"
+    overwrite = request.form.get("overwrite", "0") == "1"
+    if not db().execute("SELECT 1 FROM languages WHERE code=?", (lang,)).fetchone():
+        return jsonify(error="Choose a language first."), 400
+    if "file" not in request.files:
+        return jsonify(error="Attach a CSV or PDF file."), 400
+    items = interpret(read_upload_rows(request.files["file"]))
+    matched, unmatched, skipped, bad = 0, [], 0, []
+    by_en = {}
+    for r in db().execute("SELECT module,key,en FROM entries"):
+        by_en.setdefault(r["en"].strip().lower(), []).append((r["module"], r["key"], r["en"]))
+    for it in items:
+        if it["key"]:
+            targets = [(r["module"], r["key"], r["en"]) for r in db().execute(
+                "SELECT module,key,en FROM entries WHERE key=? AND (?='' OR module=?)",
+                (it["key"], it["module"], it["module"]))]
+        else:
+            targets = by_en.get(it["en"].strip().lower(), [])
+        if not targets:
+            unmatched.append(it["en"] or it["key"])
+            continue
+        for module, key, en in targets:
+            if placeholder_problem(en, it["text"]):
+                bad.append(en)
+                continue
+            old = db().execute("SELECT text FROM translations WHERE lang=? AND module=? AND key=?",
+                               (lang, module, key)).fetchone()
+            if old and not overwrite:
+                skipped += 1
+                continue
+            matched += 1
+            if not dry:
+                apply_translation(lang, module, key, it["text"])
+                log(uname(), "import", lang, module, key, old[0] if old else "", it["text"])
+    if not dry:
+        db().commit()
+    return jsonify(dry_run=dry, rows=len(items), will_change=matched, kept_existing=skipped,
+                   not_found=unmatched[:200], not_found_count=len(unmatched),
+                   placeholder_mismatch=bad[:50])
+
+
+@app.get("/api/export")
+@admin_only
+def export_csv():
+    lang = request.args.get("lang", "am")
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["module", "key", "english", "translation"])
+    for r in db().execute("""SELECT e.module,e.key,e.en,IFNULL(t.text,'') FROM entries e LEFT JOIN translations t
+                             ON t.lang=? AND t.module=e.module AND t.key=e.key ORDER BY e.module,e.key""", (lang,)):
+        w.writerow(list(r))
+    return Response("\ufeff" + out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename=shone_dictionary_{lang}.csv"})
+
+
+@app.post("/api/refresh")
+@same_origin
+@admin_only
+def refresh():
+    n = refresh_entries(db())
+    log(uname(), "refresh-words", new=str(n))
+    db().commit()
+    return jsonify(ok=True, words=n)
+
+
+def unflatten_like(template, values, prefix=""):
+    out = {}
+    for k, v in template.items():
+        path = f"{prefix}{k}"
+        out[k] = unflatten_like(v, values, path + ".") if isinstance(v, dict) else values.get(path, v)
+    return out
+
+
+def atomic_write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+@app.post("/api/publish")
+@same_origin
+@admin_only
+def publish():
+    """Write the locale files Bahmni reads and update the login language list."""
+    with publish_lock:
+        langs = [dict(r) for r in db().execute("SELECT * FROM languages WHERE enabled=1")]
+        written = 0
+        for lang in langs:
+            code = lang["code"]
+            for module in MODULES:
+                if module == "shone-guide":
+                    template = read_json(custom_path(module, "en")) or {}
+                else:
+                    template = base_english(module)
+                    custom_en = read_json(custom_path(module, "en")) or {}
+                    template = {**template, **custom_en} if template else custom_en
+                if not template:
+                    continue
+                values = {r["key"]: r["text"] for r in db().execute(
+                    "SELECT key,text FROM translations WHERE lang=? AND module=?", (code, module))}
+                if code in BAHMNI_SHIPPED and module != "shone-guide":
+                    # Bahmni already has this language: write only the words we changed.
+                    data = {k: v for k, v in values.items() if "." not in k}
+                    if not data:
+                        continue
+                else:
+                    data = unflatten_like(template, values)  # every word, English where not yet translated
+                atomic_write(custom_path(module, code), data)
+                written += 1
+        # Login screen language names
+        names_path = os.path.join(CONFIG, "openmrs", "apps", "home", "locale_languages.json")
+        raw = read_json(names_path) or {}
+        names = raw.get("locales", []) if isinstance(raw, dict) else raw
+        known = {n.get("code") for n in names if isinstance(n, dict)}
+        for lang in langs:
+            if lang["code"] not in known:
+                names.append({"code": lang["code"], "nativeName": lang["native_name"]})
+        enabled = {l["code"] for l in langs}
+        managed = {r[0] for r in db().execute("SELECT code FROM languages")}
+        # drop languages an admin switched off; keep everything else as it was
+        names = [n for n in names if n.get("code") not in managed or n.get("code") in enabled]
+        atomic_write(names_path, {"locales": names} if isinstance(raw, dict) or not raw else names)
+        allowed_result = update_allowed_locales([n["code"] for n in names])
+        log(uname(), "publish", new=f"{written} files; locales: {allowed_result}")
+        db().commit()
+    return jsonify(ok=True, files=written, allowed_locales=allowed_result)
+
+
+def update_allowed_locales(codes):
+    cookie = request.headers.get("Cookie", "")
+    r = requests.get(f"{OPENMRS}/ws/rest/v1/systemsetting", params={"q": "locale.allowed.list", "v": "full"},
+                     headers={"Cookie": cookie}, timeout=15)
+    res = [s for s in (r.json().get("results", []) if r.ok else []) if s.get("property") == "locale.allowed.list"]
+    if not res:
+        return "not changed (setting not found)"
+    current = [c.strip() for c in (res[0].get("value") or "").split(",") if c.strip()]
+    wanted = current + [c for c in codes if c not in current]
+    if wanted == current:
+        return ", ".join(current)
+    r = requests.post(f"{OPENMRS}/ws/rest/v1/systemsetting/{res[0]['uuid']}", json={"value": ", ".join(wanted)},
+                      headers={"Cookie": cookie}, timeout=15)
+    return ", ".join(wanted) if r.ok else f"not changed ({r.status_code})"
+
+
+@app.get("/api/history")
+@admin_only
+def history():
+    lang = request.args.get("lang", "")
+    rows = db().execute("SELECT * FROM history WHERE (?='' OR lang=?) ORDER BY id DESC LIMIT 300",
+                        (lang, lang)).fetchall()
+    return jsonify(rows=[dict(r) for r in rows])
+
+
+@app.get("/health")
+def health():
+    return "ok"
+
+
+with app.app_context():
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    seed(conn)
+    conn.close()
+
+
+# ------------------------------------------- automatic department assignment
+# A user who is given a Shone role in the normal OpenMRS user screen, but no
+# departments, gets the departments where that role works (departments.csv).
+# Users who already have departments are never touched.
+DEPARTMENTS_CSV = os.environ.get("DEPARTMENTS_CSV", "/setup/departments.csv")
+SYNC_MINUTES = int(os.environ.get("DEPARTMENT_SYNC_MINUTES", "10"))
+
+
+def department_map():
+    out = {}
+    try:
+        with open(DEPARTMENTS_CSV, encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                for role in filter(None, (row.get("roles_working_here") or "").split(";")):
+                    out.setdefault(role.strip(), set()).add(row["location_name"])
+    except OSError:
+        pass
+    return out
+
+
+def sync_departments_once():
+    if not SERVICE_USER:
+        return 0
+    dmap = department_map()
+    locs = {l["display"]: l["uuid"] for l in svc("GET", "location", params={"v": "default", "limit": 500}).json().get("results", [])}
+    login_type = attr_type_uuid("providerattributetype", "Login Locations")
+    if not login_type:
+        return 0
+    changed = 0
+    start = 0
+    while True:
+        page = svc("GET", "user", params={"v": "full", "limit": 100, "startIndex": start}).json()
+        for user in page.get("results", []):
+            roles = {r["display"] for r in user.get("roles") or []}
+            wanted = set().union(*[dmap.get(r, set()) for r in roles]) if roles else set()
+            wanted = {locs[w] for w in wanted if w in locs}
+            if not wanted:
+                continue
+            provider = own_provider(user)
+            if not provider:
+                continue
+            has_any = any((a.get("attributeType") or {}).get("uuid") == login_type and not a.get("voided")
+                          for a in provider.get("attributes") or [])
+            if has_any:
+                continue
+            for uuid in wanted:
+                svc("POST", f"provider/{provider['uuid']}/attribute", json={"attributeType": login_type, "value": uuid})
+            conn = sqlite3.connect(DB_PATH)
+            conn.execute("INSERT INTO history(ts,user,action,key,new) VALUES(?,?,?,?,?)",
+                         (time.time(), "auto", "departments-assigned", user.get("username"), str(len(wanted))))
+            conn.commit()
+            conn.close()
+            changed += 1
+        if not any(l.get("rel") == "next" for l in page.get("links", [])):
+            return changed
+        start += 100
+
+
+def sync_loop():
+    while True:
+        try:
+            sync_departments_once()
+        except Exception as exc:  # keep running; the next round tries again
+            print("department sync:", exc, flush=True)
+        time.sleep(SYNC_MINUTES * 60)
+
+
+if os.environ.get("DEPARTMENT_SYNC", "on") == "on":
+    threading.Thread(target=sync_loop, daemon=True).start()
+
+
+# ------------------------------------------------------------ staff reports
+REPORTS_PRIVILEGE = "Shone Staff Reports"
+
+
+def reports_only(fn):
+    @wraps(fn)
+    @signed_in
+    def wrapper(*a, **kw):
+        if not (REPORTS_PRIVILEGE in g.user["privilege_names"] or is_admin(g.user)):
+            return jsonify(error="Only administrators can see staff reports."), 403
+        return fn(*a, **kw)
+    return wrapper
+
+
+def _report_args():
+    return request.args.get("start", ""), request.args.get("end", ""), request.args.get("role", "")
+
+
+@app.get("/api/reports/staff")
+@reports_only
+def report_staff():
+    import reports
+    start, end, role = _report_args()
+    try:
+        data = reports.staff_summary(start, end, role)
+    except Exception as exc:
+        return jsonify(error=str(exc)), 500
+    log(uname(), "report-view", new=f"{data['start']}..{data['end']} {role}")
+    db().commit()
+    return jsonify({**data, "labels": reports.LABELS})
+
+
+@app.get("/api/reports/staff.pdf")
+@reports_only
+def report_staff_pdf():
+    import reports
+    start, end, role = _report_args()
+    data = reports.staff_summary(start, end, role)
+    log(uname(), "report-pdf", new=f"{data['start']}..{data['end']} {role}")
+    db().commit()
+    return Response(reports.summary_pdf(data, uname()), mimetype="application/pdf", headers={
+        "Content-Disposition": f"attachment; filename=shone_staff_report_{data['start']}_{data['end']}.pdf"})
+
+
+@app.get("/api/reports/user/<username>")
+@reports_only
+def report_user(username):
+    import reports
+    start, end, _ = _report_args()
+    data = reports.user_activity(username, start, end)
+    if not data:
+        return jsonify(error="No such user"), 404
+    log(uname(), "report-user", key=username)
+    db().commit()
+    if request.args.get("format") == "pdf":
+        return Response(reports.activity_pdf(data, uname()), mimetype="application/pdf", headers={
+            "Content-Disposition": f"attachment; filename=activity_{username}_{data['start']}_{data['end']}.pdf"})
+    return jsonify({**data, "labels": reports.LABELS})
+
+
+# ------------------------------------------------- patient medical record PDF
+RECORD_PRIVILEGES = {"app:clinical", "app:registration", "app:adt"}
+
+
+@app.get("/api/patient/<uuid>/record.pdf")
+@signed_in
+def patient_record_pdf(uuid):
+    import history
+    if not re.fullmatch(r"[0-9a-fA-F\-]{36}", uuid):
+        return jsonify(error="Bad patient id"), 400
+    if not (RECORD_PRIVILEGES & g.user["privilege_names"] or is_admin(g.user)):
+        return jsonify(error="You do not have permission to download medical records."), 403
+    rec = history.patient_record(uuid)
+    if not rec:
+        return jsonify(error="Patient not found"), 404
+    log(uname(), "record-download", module=uuid, key=rec["person"]["identifier"] or "")
+    db().commit()
+    pdf = history.history_pdf(rec, uname())
+    return Response(pdf, mimetype="application/pdf", headers={
+        "Content-Disposition": f"attachment; filename=medical_record_{rec['person']['identifier'] or 'patient'}.pdf",
+        "Cache-Control": "no-store"})

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+shone/roles-and-access/logs/
+shone/**/apply-*.log
+shone/**/install-*.log

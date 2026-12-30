@@ -77,12 +77,38 @@ docker compose --profile openelis up -d
 docker compose --profile pacs up -d
 ```
 
-### 3b. Amharic and the modern look
+### 3b. Languages, modern look and the ? help guide
 
 ```bash
 sudo bash shone/ui-and-language/apply_ui_and_language.sh
 ```
-See `shone/ui-and-language/README.md` for the hospital's own labels and medical terms.
+Amharic, Afaan Oromo, Tigrinya, Somali, Afar, Sidaamu Afoo, English and the other Bahmni languages;
+the theme; the **?** help button, first-login tour and training hub on every screen.
+See `shone/ui-and-language/README.md`.
+
+### 3c. Shone portal, roles and departments
+
+```bash
+sudo bash shone/portal/install_portal.sh        # asks for the OpenMRS admin password once
+```
+This builds the portal and sets up, in OpenMRS: 28 Shone roles (with their Bahmni privileges), the 34
+departments from the network survey as login locations, phone and national ID fields for patients and staff,
+and a service account for the portal. Then give staff their roles:
+
+```bash
+cd /opt/shone-bahmni/bahmni-docker/bahmni-standard
+# fill ../shone/roles-and-access/staff_assignments.csv, then preview and apply
+docker compose run --rm --user root shone-portal python /setup/setup_access.py staff
+docker compose run --rm --user root shone-portal python /setup/setup_access.py staff --apply
+```
+See `shone/roles-and-access/README.md` and `shone/portal/README.md`.
+
+### 3d. Nightly backup
+
+```bash
+sudo bash shone/backup/install_backup.sh /mnt/backupdisk   # the path of a second disk, if there is one
+sudo /usr/local/sbin/shone-nightly-backup && cat /opt/shone-bahmni/backups/LAST_STATUS
+```
 
 ### 4. Customise
 

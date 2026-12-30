@@ -356,6 +356,29 @@ services:
     volumes:
      - 'bahmni-clinical-forms:/home/bahmni/clinical_forms'
 
+  shone-portal:
+    # Shone: language dictionary, staff reports, patient record PDF, help-panel data
+    build: ../shone/portal
+    image: shone/portal:1.0
+    profiles: ["emr","bahmni-standard"]
+    restart: unless-stopped
+    env_file:
+      - ${SHONE_PORTAL_ENV_FILE:-/opt/shone-bahmni/secrets/shone-portal.env}
+    environment:
+      TZ: ${TZ}
+      CONFIG_DIR: /config
+      OPENMRS_DB_HOST: ${OPENMRS_DB_HOST}
+      OPENMRS_DB_NAME: ${OPENMRS_DB_NAME}
+      OPENELIS_DB_HOST: ${OPENELIS_DB_HOST}
+      OPENELIS_DB_NAME: ${OPENELIS_DB_NAME}
+    volumes:
+      - "${CONFIG_VOLUME:?}:/config"
+      - "../shone/roles-and-access:/setup"
+      - "/opt/shone-bahmni/secrets:/secrets"
+      - "shone-portal-data:/data"
+    depends_on:
+      - openmrs
+
   bahmni-web:
     image: bahmni/bahmni-web:${BAHMNI_WEB_IMAGE_TAG:?}
     profiles: ["emr","bahmni-standard","bahmni-mart"]
@@ -611,6 +634,7 @@ services:
 
 
 volumes:
+  shone-portal-data:
   openelisdbdata:
   odoodbdata:
   odooappdata:
