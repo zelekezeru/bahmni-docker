@@ -4,51 +4,99 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EMR Portal</title>
-<link rel="stylesheet" href="/bahmni_config/openmrs/apps/shone-theme/theme.css?v=2">
 <style>
-  :root{--p:#0f5c63;--a:#15803d;--bg:#f4f6f8;--line:#dde3e7;--muted:#5f6f78;--warn:#b45309}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:Inter,"Noto Sans Ethiopic",system-ui,sans-serif;color:#1d2a30}
-  header{background:var(--p);color:#fff;display:flex;align-items:center;gap:16px;padding:12px 20px}
-  header h1{font-size:18px;margin:0;font-weight:600} header .sp{flex:1}
-  header a,header button{color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer;text-decoration:none}
-  nav{display:flex;gap:6px;padding:12px 20px 0}
-  nav button{border:0;background:transparent;padding:10px 16px;border-radius:10px 10px 0 0;font:inherit;color:var(--muted);cursor:pointer}
-  nav button.on{background:#fff;color:var(--p);font-weight:600}
-  main{background:#fff;margin:0 20px 20px;border-radius:0 12px 12px 12px;padding:18px;min-height:70vh}
-  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-  input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
-  input:focus,select:focus,textarea:focus{outline:2px solid #9fd3cf;border-color:var(--p)}
-  .btn{background:var(--p) !important;color:#fff !important;border:0 !important;border-radius:8px !important;padding:8px 14px !important;font:inherit;cursor:pointer;box-shadow:none !important;min-width:0 !important}
-  .btn.green{background:var(--a) !important} .btn.ghost{background:#eef3f4 !important;color:var(--p) !important}
-  .btn:disabled{opacity:.5;cursor:default}
-  table{width:100%;border-collapse:collapse;font-size:14px} th{text-align:left;color:var(--muted);font-weight:600;border-bottom:2px solid var(--line);padding:8px}
-  td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
-  td.en{width:36%} td.key{font-size:11px;color:var(--muted);word-break:break-all;width:18%}
-  textarea{width:100%;min-height:34px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;resize:vertical}
-  textarea.saved{border-color:var(--a);background:#f0fdf4} textarea.err{border-color:#dc2626;background:#fef2f2}
-  .cards{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-  .card{border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:150px;cursor:pointer}
-  .card.on{border-color:var(--p);box-shadow:0 0 0 2px #9fd3cf}
-  .card b{display:block;font-size:15px} .bar{height:6px;background:#e5eaec;border-radius:4px;margin-top:6px;overflow:hidden}
-  .bar i{display:block;height:100%;background:var(--a)}
-  .muted{color:var(--muted);font-size:13px} .warn{color:var(--warn);font-size:13px}
-  .msg{padding:10px 12px;border-radius:8px;background:#eef7f6;margin:8px 0} .msg.e{background:#fef2f2;color:#991b1b}
-  .hbar{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}
-  .hbar span:first-child{width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .hbar .b{height:14px;background:var(--a);border-radius:4px} .hbar .m{color:var(--muted)}
-  .below{color:var(--warn)} .above{color:var(--a)}
-  dialog{border:0;border-radius:14px;max-width:640px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-  .hide{display:none}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-024F,U+2000-206F,U+20AC}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-024F,U+2000-206F,U+20AC}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2") format("woff2");font-weight:700;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
+  /* Charting ink on clean paper, with one warm accent: the Meskel daisy (Adey Abeba) */
+  :root{--paper:#F7F8FC;--surface:#FFFFFF;--ink:#1C2340;--ink-soft:#545C7E;--line:#E2E5EF;--daisy:#E9A800;--daisy-tint:#FFF6DA;--good:#2F7D5C;--alert:#B8432F;
+        --p:var(--ink);--a:var(--good);--muted:var(--ink-soft);--warn:#9A5B00}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 "Ui",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+  aside.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);padding:22px 0 16px}
+  aside.rail header{padding:0 22px 22px;display:flex;flex-direction:column;gap:10px}
+  aside.rail header h1{margin:0;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+  #hdrLogo{height:44px !important;width:auto;align-self:flex-start;border-radius:6px;background:none !important;padding:0 !important}
+  nav{display:flex;flex-direction:column;padding:0 10px;gap:2px}
+  nav button{all:unset;cursor:pointer;display:block;padding:9px 14px 9px 16px;border-radius:8px;color:var(--ink-soft);font:400 15px/1.3 "Ui",sans-serif;position:relative}
+  nav button:hover{background:var(--paper);color:var(--ink)}
+  nav button.on{color:var(--ink);font-weight:700;background:var(--paper)}
+  nav button.on::before{content:"";position:absolute;left:4px;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--daisy)}
+  nav button:focus-visible{outline:2px solid var(--daisy);outline-offset:1px}
+  .rail-foot{margin-top:auto;padding:16px 22px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-soft)}
+  .rail-foot button,.rail-foot a{all:unset;cursor:pointer;color:var(--ink);font-size:14px}
+  .rail-foot button:hover,.rail-foot a:hover{text-decoration:underline}
+  main{padding:34px 44px 60px;max-width:1180px;width:100%}
+  main h3{font-size:19px;line-height:1.3;margin:34px 0 12px;font-weight:700;letter-spacing:-.01em}
+  main section > h3:first-child{margin-top:0}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  input,select,textarea{font:inherit;color:var(--ink);padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--daisy-tint)}
+  label{color:var(--ink-soft)}
+  .btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:9px 16px;border-radius:8px;
+       background:var(--ink);color:#fff;font:700 14px/1.2 "Ui",sans-serif;text-decoration:none}
+  .btn:hover{background:#2A3463}
+  .btn.green{background:var(--good)} .btn.green:hover{background:#276A4E}
+  .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)} .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+  .btn:focus-visible{outline:2px solid var(--daisy);outline-offset:2px}
+  .btn:disabled,.btn[disabled]{opacity:.45;cursor:default}
+  table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface)}
+  th{position:sticky;top:0;background:var(--surface);text-align:left;color:var(--ink-soft);font-weight:400;font-size:13px;border-bottom:1px solid var(--ink);padding:10px 10px 8px}
+  td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+  tr:hover td{background:#FBFBFE}
+  td.en{width:36%} td.key{font-size:12px;color:var(--ink-soft);word-break:break-all;width:18%}
+  textarea{width:100%;min-height:36px;resize:vertical}
+  textarea.saved{border-color:var(--good);box-shadow:0 0 0 3px #E3F2EA} textarea.err{border-color:var(--alert);box-shadow:0 0 0 3px #F8E3DE}
+  /* Ledger strip: figures side by side, divided by hairlines, not boxed */
+  .cards{display:flex;flex-wrap:wrap;margin:0 0 22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface)}
+  .card{flex:1 1 150px;padding:14px 18px;border-right:1px solid var(--line);cursor:default;min-width:150px}
+  .card:last-child{border-right:0}
+  .card b{display:block;font-size:21px;line-height:1.25;margin:2px 0;font-weight:700;font-variant-numeric:tabular-nums}
+  #langCards .card{cursor:pointer}
+  #langCards .card.on{box-shadow:inset 0 -3px 0 var(--daisy)}
+  #langCards .card b{font-size:17px}
+  .bar{height:4px;background:var(--line);border-radius:2px;margin:8px 0 4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--ink)}
+  .muted{color:var(--ink-soft);font-size:13px} .warn{color:var(--warn);font-size:13px}
+  .msg{padding:11px 14px;border-left:3px solid var(--daisy);background:var(--daisy-tint);margin:10px 0;border-radius:0 8px 8px 0}
+  .msg.e{border-left-color:var(--alert);background:#FBEAE6;color:#7A2618}
+  .hbar{display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0;font-variant-numeric:tabular-nums}
+  .hbar span:first-child{width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft)}
+  .hbar .b{height:10px;background:var(--ink);border-radius:0 5px 5px 0}
+  .hbar .m{color:var(--ink-soft)}
+  .below{color:var(--alert);font-weight:700} .above{color:var(--good);font-weight:700}
+  dialog{border:0;border-radius:14px;max-width:640px;width:92%;padding:26px;box-shadow:0 24px 64px rgba(28,35,64,.28)}
+  dialog::backdrop{background:rgba(28,35,64,.35)}
+  dialog h3{margin-top:0}
+  .tag{display:inline-block;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin:2px;font-size:12px;color:var(--ink-soft)}
+  .hide{display:none !important}
+  @media (max-width:760px){
+    .shell{display:block}
+    aside.rail{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 0 0;border-right:0;border-bottom:1px solid var(--line)}
+    aside.rail header{padding:0 16px 8px;flex-direction:row;align-items:center;flex:1}
+    aside.rail header h1{font-size:15px}
+    #hdrLogo{height:30px !important}
+    .rail-foot{margin:0;padding:0 16px 8px;border:0;flex-direction:row;gap:14px}
+    #who{display:none}
+    nav{flex-direction:row;overflow-x:auto;width:100%;padding:0 8px;gap:0;scrollbar-width:none}
+    nav button{white-space:nowrap;padding:10px 12px;border-radius:0}
+    nav button.on{background:none}
+    nav button.on::before{left:12px;right:12px;top:auto;bottom:0;width:auto;height:3px}
+    main{padding:20px 16px 60px}
+    td.key{display:none} td.en{width:auto}
+    .card{flex-basis:50%;border-bottom:1px solid var(--line)}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
 </style>
 </head>
 <body>
-<header>
-  <h1 data-t="title">EMR Portal</h1><span class="sp"></span>
-  <span id="who" class="muted" style="color:#d7ecea"></span>
-  <button id="langBtn">አማርኛ</button>
-  <a href="/bahmni/home/" data-t="back">Back to Bahmni</a>
-</header>
-<nav>
+<div class="shell">
+<aside class="rail">
+  <header><h1 data-t="title">EMR Portal</h1></header>
+  <nav>
   <button data-tab="dict" class="on" data-t="dict">Language dictionary</button>
   <button data-tab="reports" data-t="reports">Staff reports</button>
   <button data-tab="finance" data-t="finance">Finance and stock</button>
@@ -56,6 +104,12 @@
   <button data-tab="settings" data-t="settings">Settings</button>
   <button data-tab="history" data-t="history">Change history</button>
 </nav>
+  <div class="rail-foot">
+    <span id="who"></span>
+    <button id="langBtn">አማርኛ</button>
+    <a href="/bahmni/home/" data-t="back">Back to Bahmni</a>
+  </div>
+</aside>
 <main>
   <div id="denied" class="msg e hide"></div>
 
@@ -161,6 +215,7 @@
       <tbody id="hist"></tbody></table>
   </section>
 </main>
+</div>
 
 <dialog id="langDlg"><form method="dialog" id="langForm">
   <h3 data-t="addLang">Add language</h3>

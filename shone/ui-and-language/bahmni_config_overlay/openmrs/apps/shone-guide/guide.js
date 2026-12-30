@@ -139,6 +139,7 @@
     calChip.onclick = function () { setCalendar(calendar() === "et" ? "gc" : "et"); if (panel && panel.classList.contains("open")) { render(); } };
     document.body.appendChild(calChip);
     setCalendar(calendar());
+    placeCalendarChip();
   }
   function calendarHtml() {
     var c = calendar();
@@ -193,7 +194,8 @@
     btn.type = "button";
     btn.setAttribute("aria-label", t("UI_HELP"));
     btn.title = t("UI_HELP_TITLE");
-    btn.onclick = function () { panel.classList.contains("open") ? close() : open(); };
+    btn.onclick = function (e) { if (btn._moved) { btn._moved = false; return; } panel.classList.contains("open") ? close() : open(); };
+    makeDraggable(btn);
     panel = el("aside", "shg-panel");
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", t("UI_HELP"));
@@ -204,8 +206,47 @@
       if (e.key === "F1" || (e.key === "?" && e.shiftKey && !/input|textarea|select/i.test((e.target || {}).tagName || ""))) { e.preventDefault(); open(); }
     });
   }
-  function close() { panel.classList.remove("open"); }
-  function open() { render(); panel.classList.add("open"); var q = panel.querySelector(".shg-ask input"); if (q) { q.focus(); } }
+  function placeCalendarChip() {
+    if (!calChip || !btn) { return; }
+    var r = btn.getBoundingClientRect();
+    calChip.style.left = Math.max(6, r.left - calChip.offsetWidth - 10) + "px";
+    calChip.style.top = (r.top + r.height / 2 - 14) + "px";
+    calChip.style.right = "auto"; calChip.style.bottom = "auto";
+  }
+  function makeDraggable(el) {
+    var saved = null;
+    try { saved = JSON.parse(store("shoneFabPos") || "null"); } catch (e) { }
+    function apply(x, y) {
+      x = Math.min(Math.max(8, x), window.innerWidth - el.offsetWidth - 8);
+      y = Math.min(Math.max(8, y), window.innerHeight - el.offsetHeight - 8);
+      el.style.left = x + "px"; el.style.top = y + "px"; el.style.right = "auto"; el.style.bottom = "auto";
+      placeCalendarChip();
+    }
+    if (saved) { setTimeout(function () { apply(saved.x * window.innerWidth, saved.y * window.innerHeight); }, 0); }
+    var start = null;
+    el.addEventListener("pointerdown", function (e) {
+      var r = el.getBoundingClientRect();
+      start = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!start) { return; }
+      var dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!el._moved && Math.abs(dx) + Math.abs(dy) < 6) { return; }
+      el._moved = true; el.classList.add("dragging");
+      apply(start.left + dx, start.top + dy);
+    });
+    el.addEventListener("pointerup", function () {
+      if (start && el._moved) {
+        var r = el.getBoundingClientRect();
+        store("shoneFabPos", JSON.stringify({ x: r.left / window.innerWidth, y: r.top / window.innerHeight }));
+      }
+      start = null; el.classList.remove("dragging");
+    });
+    window.addEventListener("resize", function () { var r = el.getBoundingClientRect(); apply(r.left, r.top); });
+  }
+  function close() { panel.classList.remove("open"); btn.classList.remove("open"); }
+  function open() { render(); panel.classList.add("open"); btn.classList.add("open"); var q = panel.querySelector(".shg-ask input"); if (q) { q.focus(); } }
 
   function stepsHtml(s) {
     var next = s.next;
@@ -430,7 +471,7 @@
   function start() {
     if (!document.body) { return setTimeout(start, 100); }
     var css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=4";
+    css.rel = "stylesheet"; css.href = BASE + "/apps/shone-guide/guide.css?v=5";
     document.head.appendChild(css);
     Promise.all([loadWords(), getJSON(BASE + "/apps/shone-guide/content.json"), getJSON(BASE + "/apps/facility/facility.json")]).then(function (r) {
       content = r[1];

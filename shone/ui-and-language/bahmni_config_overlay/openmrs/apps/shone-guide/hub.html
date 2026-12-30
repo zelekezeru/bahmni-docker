@@ -4,39 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shone training hub</title>
-<link rel="stylesheet" href="../shone-theme/theme.css?v=2">
 <style>
-  :root{--p:#0f5c63;--a:#15803d;--line:#e1e7ea;--muted:#5f6f78;--bg:#f4f6f8}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:Inter,"Noto Sans Ethiopic",system-ui,sans-serif;color:#1d2a30;line-height:1.55}
-  header{background:var(--p);color:#fff;padding:26px 28px 22px}
-  header h1{margin:0;font-size:26px;font-weight:600} header p{margin:6px 0 0;opacity:.85}
-  header a{color:#fff;opacity:.9;font-size:14px}
-  .wrap{max-width:1100px;margin:0 auto;padding:20px}
-  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
-  .bar input{flex:1;min-width:220px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit}
-  .bar select{padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit}
-  h2{color:var(--p);font-size:19px;margin:26px 0 10px}
-  .journey{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-  .step{flex:0 0 170px;background:#fff;border-radius:14px;padding:12px 14px;border:1px solid var(--line);position:relative}
-  .step b{display:block;color:var(--p)} .step span{font-size:13px;color:var(--muted)}
-  .step i{position:absolute;top:10px;right:12px;font-style:normal;color:#c4d0d4;font-weight:700}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-  .role{background:#fff;border-radius:16px;border:1px solid var(--line);padding:16px 18px}
-  .role.mine{border-color:var(--a);box-shadow:0 0 0 2px #bbf7d0}
-  .role h3{margin:0 0 4px;font-size:17px} .role p{margin:4px 0 8px;font-size:14px}
-  .tag{display:inline-block;background:#eef4f5;color:var(--p);border-radius:20px;padding:2px 10px;font-size:12px;margin:2px}
-  details.lesson{background:#fff;border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:10px 14px}
-  details.lesson summary{cursor:pointer;font-weight:600;color:var(--p)}
-  details.lesson h4{margin:12px 0 4px} ol{margin:4px 0 8px;padding-left:22px} li{margin:4px 0}
-  .next{background:#ecfdf3;border-left:4px solid var(--a);border-radius:8px;padding:6px 10px;font-size:14px}
-  table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
-  td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top} th{color:var(--muted)}
-  .muted{color:var(--muted);font-size:13px} .hide{display:none}
+  @font-face{font-family:"Ui";src:url("../shone-theme/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-024F,U+2000-206F}
+  @font-face{font-family:"Ui";src:url("../shone-theme/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-024F,U+2000-206F}
+  @font-face{font-family:"Ui";src:url("../shone-theme/fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
+  @font-face{font-family:"Ui";src:url("../shone-theme/fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2") format("woff2");font-weight:700;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
+  :root{--paper:#F7F8FC;--ink:#1C2340;--ink-soft:#545C7E;--line:#E2E5EF;--daisy:#E9A800;--daisy-tint:#FFF6DA;--good:#2F7D5C}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.6 "Ui",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  header{background:#fff;border-bottom:1px solid var(--line)}
+  header .in{max-width:1040px;margin:0 auto;padding:34px 24px 26px}
+  header a{color:var(--ink-soft);font-size:14px;text-decoration:none} header a:hover{color:var(--ink)}
+  header h1{margin:14px 0 6px;font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;max-width:22ch}
+  header p{margin:0;color:var(--ink-soft);max-width:60ch}
+  .wrap{max-width:1040px;margin:0 auto;padding:26px 24px 70px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .bar input{flex:1;min-width:220px;padding:12px 15px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  .bar select{padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  .bar input:focus,.bar select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--daisy-tint)}
+  h2{font-size:21px;line-height:1.3;margin:40px 0 14px;letter-spacing:-.01em}
+  /* The patient's journey is a real sequence: one line with numbered stops */
+  .journey{display:flex;overflow-x:auto;gap:0;padding-top:12px;scrollbar-width:thin}
+  .step{position:relative;flex:0 0 160px;padding:18px 16px 10px 0;border-top:2px solid var(--ink)}
+  .step:last-child{border-top-color:transparent;background:linear-gradient(var(--ink),var(--ink)) top left/11px 2px no-repeat}
+  .step i{position:absolute;top:-12px;left:0;width:22px;height:22px;border-radius:50%;background:var(--daisy);color:var(--ink);font:700 12px/22px "Ui";text-align:center;font-style:normal}
+  .step b{display:block;margin-bottom:2px} .step span{font-size:14px;color:var(--ink-soft)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 28px}
+  .role{padding:16px 0;border-bottom:1px solid var(--line)}
+  .role.mine h3::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--daisy);margin-left:8px;vertical-align:middle}
+  .role h3{margin:0 0 4px;font-size:17px} .role p{margin:2px 0 8px;font-size:15px;color:var(--ink-soft)}
+  .tag{display:inline-block;background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:1px 8px;font-size:12.5px;margin:2px 4px 2px 0;text-decoration:none}
+  a.tag:hover{border-color:var(--ink)}
+  details.lesson{border-bottom:1px solid var(--line);padding:12px 0}
+  details.lesson summary{cursor:pointer;font-weight:700;font-size:17px}
+  details.lesson h4{margin:16px 0 4px;font-size:15px}
+  ol{margin:4px 0 8px;padding-left:22px} li{margin:4px 0}
+  .next{background:var(--daisy-tint);border-left:4px solid var(--daisy);border-radius:0 8px 8px 0;padding:8px 12px;font-size:15px}
+  table{width:100%;border-collapse:collapse;background:#fff}
+  td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:top} th{color:var(--ink-soft);font-weight:400;font-size:13px;border-bottom:1px solid var(--ink)}
+  .muted{color:var(--ink-soft);font-size:13px} .hide{display:none}
+  @media (max-width:640px){header h1{font-size:26px} .journey{flex-direction:column;overflow:visible;padding-top:0;margin-left:11px;border-left:2px solid var(--ink)} .step{flex:none;border-top:0;padding:4px 0 16px 22px} .step:last-child{background:none} .step i{top:4px;left:-12px}}
   @media print{header a,.bar{display:none}}
 </style>
 </head>
 <body>
-<header><a href="/bahmni/home/">← Bahmni</a><h1 data-k="UI_HUB_TITLE">Shone training hub</h1><p data-k="UI_HUB_SUB"></p></header>
+<header><div class="in"><a href="/bahmni/home/">Back to Bahmni</a><h1 data-k="UI_HUB_TITLE">Training hub</h1><p data-k="UI_HUB_SUB"></p></div></header>
 <div class="wrap">
   <div class="bar"><input id="q" type="search"><select id="lang"></select></div>
   <h2 data-k="UI_HUB_JOURNEY"></h2><div class="journey" id="journey"></div>
