@@ -23,3 +23,17 @@ database accounts). They are never in git.
 * Lab results per technician read OpenELIS's `result` table. If the count shows "not available", set `OPENELIS_RESULTS_SQL` in the secrets file.
 * Counts are a starting point for a conversation, not a score: case mix, shifts and leave matter.
 * Finance, billing, pharmacy stock and low-stock alerts run in Odoo 16 (see `shone/finance/README.md`); the portal's "Finance and stock" tab reads them with a read-only Odoo account.
+
+## Users (EMR Portal > Users)
+System administrators (System Developer, Shone Super Admin, or anyone with "Edit Users") can list, search,
+add, edit, change roles and departments, reset passwords, suspend, reactivate and delete staff accounts.
+Every change is made with the administrator's own Bahmni session and written to the change history.
+
+* **Suspend** replaces the password with one nobody knows and removes the roles (they are remembered).
+  **Reactivate** restores the roles and gives a new temporary password. Someone already signed in may
+  keep their open session until it ends.
+* **Delete** works only for accounts that have not recorded anything; otherwise suspend.
+* Accounts Bahmni needs (admin, superman, reporting, the portal's own...) are shown but cannot be changed.
+  Set `PROTECTED_USERS` to change the list.
+* Billing (Odoo) and lab (OpenELIS) sign-ins are separate and are not changed from this page.
+

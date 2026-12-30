@@ -253,6 +253,93 @@ def uname():
     return g.user.get("username") or g.user.get("display") or "?"
 
 
+# ------------------------------------------------------------ staff accounts
+def can_manage_users(user):
+    # "Shone Super Admin" inherits System Developer; the session lists only the direct role
+    return bool((ADMIN_ROLES | {"Shone Super Admin"}) & user["role_names"]) or "Edit Users" in user["privilege_names"]
+
+
+def user_admin(fn):
+    """Runs a users.py action as the signed-in admin and turns refusals into messages."""
+    @wraps(fn)
+    @same_origin
+    @signed_in
+    def wrapper(*a, **kw):
+        import users
+        if not can_manage_users(g.user):
+            return jsonify(error="Only a system administrator can manage users."), 403
+        om = users.OpenMRS(OPENMRS, request.headers.get("Cookie", ""))
+        try:
+            out = fn(users, om, *a, **kw)
+        except users.Refused as exc:
+            db().commit()
+            return jsonify(error=str(exc)), exc.status
+        db().commit()
+        return jsonify(out)
+    return wrapper
+
+
+@app.get("/api/users")
+@user_admin
+def users_list(users, om):
+    return {**users.overview(om, db()), "me": g.user.get("uuid")}
+
+
+@app.post("/api/users")
+@user_admin
+def users_create(users, om):
+    body = request.get_json(force=True) or {}
+    out = users.create(om, body)
+    log(uname(), "user-add", key=out["username"], new=", ".join(body.get("roles") or []))
+    return out
+
+
+@app.get("/api/users/<uuid>")
+@user_admin
+def users_one(users, om, uuid):
+    return users.names(om, uuid)
+
+
+@app.put("/api/users/<uuid>")
+@user_admin
+def users_update(users, om, uuid):
+    name, before, after = users.update(om, uuid, request.get_json(force=True) or {}, g.user.get("uuid"))
+    log(uname(), "user-edit", key=name, old=", ".join(before), new=", ".join(after))
+    return {"ok": True}
+
+
+@app.post("/api/users/<uuid>/password")
+@user_admin
+def users_password(users, om, uuid):
+    out = users.reset_password(om, uuid, g.user.get("uuid"))
+    log(uname(), "user-password-reset", key=out["username"])
+    return out
+
+
+@app.post("/api/users/<uuid>/suspend")
+@user_admin
+def users_suspend(users, om, uuid):
+    name, roles = users.suspend(om, db(), uuid, g.user.get("uuid"), uname())
+    log(uname(), "user-suspend", key=name, old=", ".join(roles))
+    return {"ok": True}
+
+
+@app.post("/api/users/<uuid>/reactivate")
+@user_admin
+def users_reactivate(users, om, uuid):
+    out = users.reactivate(om, db(), uuid, g.user.get("uuid"))
+    log(uname(), "user-reactivate", key=out["username"])
+    return out
+
+
+@app.delete("/api/users/<uuid>")
+@user_admin
+def users_delete(users, om, uuid):
+    name = users.delete(om, db(), uuid, g.user.get("uuid"))
+    log(uname(), "user-delete", key=name)
+    return {"ok": True}
+
+
 # ----------------------------------------------------- staff own profile
 def attr_type_uuid(kind, name):
     r = svc("GET", f"{kind}", params={"q": name, "v": "default"})
@@ -303,6 +390,7 @@ def me():
     out = {"username": uname(), "uuid": g.user.get("uuid"), "features": sorted(_f.features()),
            "has_photo": bool(_f.photo_file(g.user.get("uuid", ""))), "roles": sorted(g.user["role_names"]),
            "privileges": sorted(g.user["privilege_names"]), "is_admin": is_admin(g.user),
+           "can_manage_users": can_manage_users(g.user),
            "can_edit_patient_details": can_edit_patient(g.user), "profile": {}, "missing": []}
     try:
         provider = own_provider(g.user)

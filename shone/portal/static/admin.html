@@ -74,6 +74,15 @@
   dialog h3{margin-top:0}
   .tag{display:inline-block;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin:2px;font-size:12px;color:var(--ink-soft)}
   .hide{display:none !important}
+  .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 14px;max-height:190px;overflow:auto;margin:8px 0}
+  .checks label{display:flex;gap:8px;align-items:center;font-size:13px}
+  #acctDlg{max-width:720px}
+  .acts{white-space:nowrap;text-align:right} .acts .btn{padding:6px 10px;font-size:13px;margin-left:4px}
+  @media (max-width:760px){#tab-users thead{display:none}
+    #tab-users table,#tab-users tbody,#tab-users tr,#tab-users td{display:block;width:auto}
+    #tab-users tr{border-bottom:1px solid var(--line);padding:10px 12px}
+    #tab-users td{border:0;padding:2px 0}
+    #tab-users .acts{white-space:normal;text-align:left;display:flex;flex-wrap:wrap;gap:8px;padding-top:8px} #tab-users .acts .btn{margin:0;padding:9px 12px}}
   .ap-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin:10px 0 18px}
   .ap-grid h4{font-size:15px;margin:16px 0 8px;font-weight:var(--t-head-weight,700)}
   .ap-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
@@ -113,6 +122,7 @@
   <header><h1 data-t="title">EMR Portal</h1></header>
   <nav>
   <button data-tab="dict" class="on" data-t="dict">Language dictionary</button>
+  <button data-tab="users" class="hide" data-t="users">Users</button>
   <button data-tab="reports" data-t="reports">Staff reports</button>
   <button data-tab="finance" data-t="finance">Finance and stock</button>
   <button data-tab="prices" data-t="prices">Prices</button>
@@ -145,6 +155,16 @@
     <table><thead><tr><th data-t="screen">Screen</th><th data-t="english">English</th><th data-t="translation">Translation</th><th data-t="by">Last change</th></tr></thead>
       <tbody id="rows"></tbody></table>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="prev">‹</button><span id="pageInfo" class="muted"></span><button class="btn ghost" id="next">›</button></div>
+  </section>
+
+  <section id="tab-users" class="hide">
+    <div class="row">
+      <input type="search" id="uq" data-tp="searchUsers">
+      <select id="ustatus"><option value="" data-t="everyone">Everyone</option><option value="active" data-t="st_active">Active</option><option value="suspended" data-t="st_suspended">Suspended</option><option value="disabled" data-t="st_disabled">Disabled</option></select>
+      <button class="btn" id="uAdd" data-t="addUser">+ Add user</button>
+    </div>
+    <div id="uMsg"></div>
+    <div style="overflow-x:auto"><table><thead><tr><th data-t="person">Name</th><th data-t="username">User name</th><th data-t="roles">Roles</th><th data-t="status">Status</th><th></th></tr></thead><tbody id="uRows"></tbody></table></div>
   </section>
 
   <section id="tab-reports" class="hide">
@@ -277,13 +297,37 @@
     <button class="btn ghost" value="cancel" formnovalidate data-t="close">Close</button></div>
 </form></dialog>
 
+<dialog id="acctDlg"><form id="acctForm" method="dialog">
+  <h3 id="acctTitle"></h3>
+  <div class="ap-fields">
+    <label><span data-t="givenName">First name</span><input name="given_name" required></label>
+    <label><span data-t="familyName">Father's name</span><input name="family_name" required></label>
+    <label><span data-t="username">User name</span><input name="username" required autocomplete="off"></label>
+    <label><span data-t="gender">Sex</span><select name="gender"><option value="F" data-t="female">Female</option><option value="M" data-t="male">Male</option><option value="U" data-t="unknown">Not stated</option></select></label>
+    <label><span data-t="f_phone">Phone</span><input name="phone" inputmode="tel"></label>
+  </div>
+  <h4 data-t="roles">Roles</h4>
+  <input type="search" id="roleFind" data-tp="findRole">
+  <div id="roleList" class="checks"></div>
+  <h4 data-t="departments">Departments they may sign in to</h4>
+  <div id="depList" class="checks"></div>
+  <div id="acctMsg"></div>
+  <div class="row"><button class="btn green" id="acctSave" value="save" data-t="save">Save</button><button class="btn ghost" value="cancel" formnovalidate data-t="cancel">Cancel</button></div>
+</form></dialog>
+
+<dialog id="pwDlg"><h3 data-t="tempPassword">Temporary password</h3>
+  <p><b id="pwUser"></b></p><p id="pwValue" style="font-size:24px;letter-spacing:1px;user-select:all"></p>
+  <p class="muted" data-t="pwHelp">Give it to the person now. It is not shown again. Ask them to change it when they sign in.</p>
+  <div id="pwWarn"></div>
+  <div class="row"><button class="btn" onclick="pwDlg.close()" data-t="close">Close</button></div></dialog>
+
 <dialog id="userDlg"><div id="userBody"></div><div class="row"><a class="btn green" id="userPdf" data-t="pdf">Download PDF</a><button class="btn ghost" onclick="userDlg.close()" data-t="close">Close</button></div></dialog>
 
 <script>
 (function(){
   var API = "/openmrs/shone-portal/api";
   var T = {
-    en:{title:"{facility} EMR Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
+    en:{users:"Users",searchUsers:"Search by name, user name or role…",everyone:"Everyone",st_active:"Active",st_suspended:"Suspended",st_disabled:"Disabled",st_system:"System account",addUser:"+ Add user",newUser:"Add user",editUser:"Edit user",person:"Name",username:"User name",roles:"Roles",status:"Status",givenName:"First name",familyName:"Father's name",gender:"Sex",female:"Female",male:"Male",unknown:"Not stated",departments:"Departments they may sign in to",findRole:"Find a role…",edit:"Edit",resetPw:"Reset password",suspend:"Suspend",reactivate:"Reactivate",del:"Delete",askSuspend:"Suspend {u}? They will not be able to sign in until you reactivate them.",askDelete:"Delete {u} for good? This cannot be undone.",askReset:"Give {u} a new temporary password? The old one stops working.",tempPassword:"Temporary password",pwHelp:"Give it to the person now. It is not shown again. Ask them to change it when they sign in.",noUsers:"No one matches.",title:"{facility} EMR Portal",back:"Back to Bahmni",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to Bahmni",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
         reportHelp:"Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.",
         addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
         importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
@@ -292,7 +336,7 @@
         a_primary:"Main colour (buttons, links)",a_accent:"Highlight colour",a_background:"Page background",a_surface:"Panels and tables",a_text:"Text",a_success:"Confirm (green)",a_danger:"Warning (red)",a_dark_background:"Page background",a_dark_surface:"Panels and tables",a_dark_text:"Text",a_dark_primary:"Main colour",a_button_shape:"Button shape",a_button_style:"Button style",a_radius:"Corner roundness",a_heading_scale:"Heading size",a_heading_weight:"Heading weight",a_text_size:"Text size",a_default_mode:"Mode for everyone (each person can change it)",
         o_rounded:"Rounded",o_square:"Square",o_pill:"Pill",o_filled:"Filled",o_outline:"Outline",o_soft:"Soft",o_light:"Light",o_dark:"Dark",o_auto:"Like the device",p_ink_daisy:"Ink and daisy",p_forest:"Forest",p_highland_sky:"Highland sky",p_coffee:"Coffee",facility:"Hospital or clinic",logo:"Logo",noLogo:"No logo yet",uploadLogo:"Upload logo",logoHelp:"Shown on Bahmni's login and home pages, this portal and every PDF.",plan:"Plan",
         f_name:"Name (English)",f_name_am:"Name (Amharic)",f_short_name:"Short name",f_address:"Address",f_city:"Town or city",f_region:"Region",f_phone:"Phone",f_email:"Email",sales:"Sales performance",salesPdf:"Sales PDF",revenue:"Revenue, CBHI and stock",pricesHelp:"A price change needs two people: one proposes, another approves. Only approved changes reach the bills.",searchItems:"Search items…",allGroups:"All groups",uploadPrices:"Upload price CSV",priceListPdf:"Price list PDF",waiting:"Waiting for approval",group:"Group",item:"Item",price:"Price (ETB)",newPrice:"New price",reason:"Reason",decided:"Decided changes",propose:"Propose",approve:"Approve",reject:"Reject",billed:"Billed",bills:"Bills",patients:"Patients billed",perPatient:"Average per patient",vsPrev:"vs previous period",noPending:"Nothing is waiting.",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",serviceLine:"By service line",setting:"Outpatient and inpatient",byDoctor:"By ordering doctor",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
-    am:{title:"{facility} EMR ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
+    am:{users:"ተጠቃሚዎች",searchUsers:"በስም፣ በተጠቃሚ ስም ወይም በሚና ፈልግ…",everyone:"ሁሉም",st_active:"ንቁ",st_suspended:"ታግዷል",st_disabled:"ተሰናክሏል",st_system:"የሥርዓት መለያ",addUser:"+ ተጠቃሚ ጨምር",newUser:"ተጠቃሚ ጨምር",editUser:"ተጠቃሚ አስተካክል",person:"ስም",username:"የተጠቃሚ ስም",roles:"ሚናዎች",status:"ሁኔታ",givenName:"ስም",familyName:"የአባት ስም",gender:"ጾታ",female:"ሴት",male:"ወንድ",unknown:"አልተገለጸም",departments:"መግባት የሚችሉባቸው ክፍሎች",findRole:"ሚና ፈልግ…",edit:"አስተካክል",resetPw:"የይለፍ ቃል ቀይር",suspend:"አግድ",reactivate:"እገዳ አንሳ",del:"ሰርዝ",askSuspend:"{u} ይታገድ? እገዳው እስኪነሳ መግባት አይችሉም።",askDelete:"{u} ለዘላለም ይሰረዝ? መመለስ አይቻልም።",askReset:"ለ{u} አዲስ ጊዜያዊ የይለፍ ቃል ይሰጥ? አሮጌው አይሠራም።",tempPassword:"ጊዜያዊ የይለፍ ቃል",pwHelp:"አሁን ለባለቤቱ ይስጡ። ዳግመኛ አይታይም። ሲገቡ እንዲቀይሩት ይንገሯቸው።",noUsers:"የሚዛመድ የለም።",title:"{facility} EMR ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
         reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
         addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
         importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",
@@ -326,8 +370,9 @@
   // Tabs
   document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
     document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x === b); });
-    ["dict","reports","finance","prices","settings","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
+    ["dict","users","reports","finance","prices","settings","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
     if (b.dataset.tab === "history") loadHistory();
+    if (b.dataset.tab === "users") loadUsers();
     if (b.dataset.tab === "reports" && !document.getElementById("rTable").innerHTML) runReport();
     if (b.dataset.tab === "finance" && !document.getElementById("fCards").innerHTML) { runSales(); runFinance(); }
     if (b.dataset.tab === "prices" && !document.getElementById("pRows").innerHTML) loadPrices();
@@ -647,6 +692,72 @@
   modeSwitch.querySelectorAll("button").forEach(function(b){ b.onclick = function(){ try { localStorage.setItem("shoneMode", b.dataset.mode); } catch(e){} applyMode(); }; });
   applyMode();
 
+  // ---------------- users
+  var U = {users:[], roles:[], departments:[], me:"", editing:null};
+  function loadUsers(){ return api("/users").then(function(d){ Object.assign(U, d); drawUsers(); }).catch(function(e){ msg("uMsg", e, true); }); }
+  function drawUsers(){
+    var q = uq.value.trim().toLowerCase(), st = ustatus.value;
+    var list = U.users.filter(function(u){ return (!st || u.status === st) && (!q || (u.name+" "+u.username+" "+u.roles.join(" ")).toLowerCase().indexOf(q) >= 0); });
+    function act(u, a, label, cls){ return "<button type='button' class='btn "+(cls||"ghost")+"' data-act='"+a+"' data-id='"+esc(u.uuid)+"'>"+esc(t(label))+"</button>"; }
+    uRows.innerHTML = list.map(function(u){
+      var acts = "";
+      if (!u.protected && u.status !== "disabled"){
+        if (u.status === "active") acts += act(u,"edit","edit");
+        if (u.uuid !== U.me){
+          acts += u.status === "active" ? act(u,"password","resetPw") + act(u,"suspend","suspend") : act(u,"reactivate","reactivate","green");
+          acts += act(u,"delete","del");
+        }
+      }
+      return "<tr><td>"+esc(u.name)+(u.departments.length ? "<div class='muted'>"+esc(u.departments.join(", "))+"</div>" : "")+"</td><td>"+esc(u.username)+"</td><td>"+
+        u.roles.map(function(r){ return "<span class='tag'>"+esc(r)+"</span>"; }).join("")+"</td><td class='"+(u.status === "active" ? "" : "below")+"'>"+
+        esc(t(u.protected ? "st_system" : "st_"+u.status))+"</td><td class='acts'>"+acts+"</td></tr>";
+    }).join("") || "<tr><td colspan='5' class='muted'>"+esc(t("noUsers"))+"</td></tr>";
+  }
+  uq.oninput = drawUsers; ustatus.onchange = drawUsers;
+  function checks(box, all, chosen){
+    box.innerHTML = all.map(function(n){ return "<label><input type='checkbox' value='"+esc(n)+"'"+(chosen.indexOf(n) >= 0 ? " checked" : "")+"> "+esc(n)+"</label>"; }).join("");
+  }
+  function ticked(box){ return Array.prototype.map.call(box.querySelectorAll("input:checked"), function(i){ return i.value; }); }
+  function openAccount(u){
+    U.editing = u; acctForm.reset(); msg("acctMsg", "");
+    var f = acctForm.elements;
+    acctTitle.textContent = t(u ? "editUser" : "newUser");
+    f.given_name.value = u ? u.given_name : ""; f.family_name.value = u ? u.family_name : "";
+    f.username.value = u ? u.username : ""; f.username.disabled = !!u;
+    f.gender.value = (u && u.gender) || "U"; f.phone.value = (u && u.phone) || "";
+    checks(roleList, U.roles, u ? u.roles : []); checks(depList, U.departments, u ? u.departments : []);
+    acctDlg.showModal();
+  }
+  roleFind.oninput = function(){ var q = roleFind.value.toLowerCase(); roleList.querySelectorAll("label").forEach(function(l){ l.classList.toggle("hide", l.textContent.toLowerCase().indexOf(q) < 0); }); };
+  uAdd.onclick = function(){ openAccount(null); };
+  function showPassword(r){
+    pwUser.textContent = r.username; pwValue.textContent = r.password; msg("pwWarn", r.warning || "", true); pwDlg.showModal();
+  }
+  pwDlg.addEventListener("close", function(){ pwValue.textContent = ""; });
+  acctForm.onsubmit = function(ev){
+    if (!ev.submitter || ev.submitter.value !== "save") return;
+    ev.preventDefault();
+    var f = acctForm.elements, u = U.editing;
+    var body = {given_name:f.given_name.value, family_name:f.family_name.value, username:f.username.value, gender:f.gender.value,
+                phone:f.phone.value, roles:ticked(roleList), departments:ticked(depList)};
+    acctSave.disabled = true;
+    api(u ? "/users/"+u.uuid : "/users", {method: u ? "PUT" : "POST", json: body}).then(function(r){
+      acctDlg.close(); msg("uMsg", t("saved")); if (!u) showPassword(r); return loadUsers();
+    }).catch(function(e){ msg("acctMsg", e, true); }).then(function(){ acctSave.disabled = false; });
+  };
+  uRows.onclick = function(ev){
+    var b = ev.target.closest("[data-act]"); if (!b) return;
+    var u = U.users.filter(function(x){ return x.uuid === b.dataset.id; })[0], a = b.dataset.act;
+    if (a === "edit") return api("/users/"+u.uuid).then(function(n){ openAccount(Object.assign({}, u, n)); }).catch(function(e){ msg("uMsg", e, true); });
+    var ask = {suspend:"askSuspend", "delete":"askDelete", password:"askReset"}[a];
+    if (ask && !confirm(t(ask).replace("{u}", u.username))) return;
+    b.disabled = true; msg("uMsg", "");
+    api("/users/"+u.uuid+(a === "delete" ? "" : "/"+a), {method: a === "delete" ? "DELETE" : "POST"}).then(function(r){
+      if (r.password) showPassword(r); else msg("uMsg", t("saved"));
+      return loadUsers();
+    }).catch(function(e){ msg("uMsg", e, true); b.disabled = false; });
+  };
+
   // ---------------- history
   function loadHistory(){
     api("/history").then(function(d){
@@ -666,6 +777,7 @@
     var canFinance = me.is_admin || me.privileges.indexOf("Shone Finance Reports") >= 0;
     var canPrices = canFinance || me.privileges.indexOf("Shone Price Editor") >= 0 || me.privileges.indexOf("Shone Price Approver") >= 0;
     pstate.me = me.username;
+    if (me.can_manage_users) document.querySelector("[data-tab=users]").classList.remove("hide");
     if (!me.is_admin) document.querySelector("[data-tab=settings]").classList.add("hide");
     var feats = me.features || [];
     [["dict","dictionary"],["reports","staff_reports"],["finance","finance"],["prices","prices"]].forEach(function(x){
@@ -676,10 +788,11 @@
     if (!me.is_admin){
       document.querySelector("[data-tab=dict]").classList.add("hide"); document.querySelector("[data-tab=history]").classList.add("hide");
       document.getElementById("tab-dict").classList.add("hide");
-      if (canReports){ document.querySelector("[data-tab=reports]").click(); }
+      if (me.can_manage_users){ document.querySelector("[data-tab=users]").click(); }
+      else if (canReports){ document.querySelector("[data-tab=reports]").click(); }
       else if (canFinance){ document.querySelector("[data-tab=finance]").click(); }
       else if (canPrices){ document.querySelector("[data-tab=prices]").click(); }
-      if (!canReports && !canFinance && !canPrices) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
+      if (!me.can_manage_users && !canReports && !canFinance && !canPrices) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
       return;
     }
     if (feats.indexOf("dictionary") < 0) {
