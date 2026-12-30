@@ -192,3 +192,84 @@ html[data-shg-mode=dark] input, html[data-shg-mode=dark] select, html[data-shg-m
   background-color: var(--shone-bg) !important; color: var(--shone-text) !important; border-color: var(--shone-border) !important; }
 html[data-shg-mode=dark] a { color: var(--shone-primary); }
 html[data-shg-mode=dark] img { filter: none; }
+
+/* ---------- Every screen the same: parts that still had Bahmni's old colours ---------- */
+/* Dark colours of our own, used until the portal has written facility/theme-vars.css */
+html[data-shg-mode=dark] {
+  --shone-primary: #8FA2FF; --shone-primary-soft: #2A3056; --shone-bg: #11162B; --shone-card: #1B2139;
+  --shone-border: #2E3452; --shone-text: #E8EAF3; --shone-muted: #9699A7; color-scheme: dark;
+}
+/* Top bar: home, back and user buttons, page links, place picker */
+.reg-header-wrapper, .header-wrapper { background: var(--shone-primary) !important; }
+header.reg-header a, header.reg-header .nav-link, header.reg-header .left, header.reg-header .locale-text,
+header.reg-header i, a.back-btn-noIcon span { color: #fff !important; }
+header.reg-header a.back-btn, header.reg-header button.btn-user-info, .opd-header-wrapper a.back-btn {
+  background: rgba(255, 255, 255, .12) !important; border: 1px solid rgba(255, 255, 255, .28) !important;
+  border-radius: 8px !important; color: #fff !important; }
+header.reg-header select, .change-location select { background-color: #fff !important; color: #1C2340 !important; }
+
+/* Tabs (patient lists, ward list) */
+li.tab-item > a { background: var(--shone-card) !important; color: var(--shone-muted) !important;
+  border: 1px solid var(--shone-border) !important; border-bottom: 0 !important; }
+li.tab-item.active > a, li.tab-item > a.active, li.active.tab-item > a { color: var(--shone-primary) !important;
+  box-shadow: inset 0 -3px 0 #E9A800 !important; }
+
+/* Panels, cards and section headings */
+.reg-search-wrapper, .patient-search-wrapper .tab-content, .reports-page .section-grid {
+  background: var(--shone-card) !important; border-color: var(--shone-border) !important; }
+.section-grid > h2.section-title { background: var(--shone-primary-soft) !important; color: var(--shone-text) !important; }
+.active-patient { background: var(--shone-bg) !important; border: 1px solid var(--shone-border); border-radius: 10px; color: var(--shone-text) !important; }
+legend.registraion_legend .mylegend, .input-prepend .add-on {
+  background: var(--shone-primary-soft) !important; color: var(--shone-text) !important; border-color: var(--shone-border) !important; border-radius: 6px; }
+
+/* Login heading sits above the box, not under it */
+.emr-login-text { color: var(--shone-primary) !important; position: relative; margin-bottom: 26px !important; line-height: 1.4; }
+
+/* Dark: the top bar is a dark surface, so white text stays readable */
+html[data-shg-mode=dark] .opd-header-wrapper, html[data-shg-mode=dark] .opd-header-wrapper header,
+html[data-shg-mode=dark] header.reg-header, html[data-shg-mode=dark] .reg-header-wrapper,
+html[data-shg-mode=dark] .header-wrapper, html[data-shg-mode=dark] .login header {
+  background: var(--shone-card) !important; }
+html[data-shg-mode=dark] .reg-header-wrapper, html[data-shg-mode=dark] header.reg-header { border-bottom: 1px solid var(--shone-border) !important; }
+html[data-shg-mode=dark] header.reg-header select, html[data-shg-mode=dark] .change-location select {
+  background-color: var(--shone-bg) !important; color: var(--shone-text) !important; }
+html[data-shg-mode=dark] .login form, html[data-shg-mode=dark] .login .login-body,
+html[data-shg-mode=dark] thead tr, html[data-shg-mode=dark] tbody tr, html[data-shg-mode=dark] .power-by,
+html[data-shg-mode=dark] .patient-image { background: var(--shone-card) !important; color: var(--shone-text) !important; }
+html[data-shg-mode=dark] .reg-srch-btn button, html[data-shg-mode=dark] button[disabled] {
+  background: var(--shone-bg) !important; color: var(--shone-muted) !important; opacity: .8; }
+/* the logo is drawn for white paper */
+html[data-shg-mode=dark] img.implementor-logo { background: #fff; border-radius: 10px; padding: 4px 10px; }
+
+/* Phones: room to scroll past the help and calendar buttons */
+@media (max-width: 959px) { body { padding-bottom: 76px; } }
+button.btn-user-info { background: var(--shone-primary) !important; border: 1px solid rgba(255, 255, 255, .28) !important; color: #fff !important; }
+html[data-shg-mode=dark] button.btn-user-info { background: var(--shone-bg) !important; }
+html body .input-prepend span.add-on, html body span.add-on { background: var(--shone-primary-soft) !important; color: var(--shone-text) !important; border-color: var(--shone-border) !important; }
+.active-patient .patient-name, .active-patient .patient-id, .active-patient div { color: var(--shone-text) !important; }
+html body .age-wrapper .age-field .input-prepend .add-on { background-color: var(--shone-primary-soft) !important; }
+html[data-shg-mode=dark] .power-by img { background: #fff; border-radius: 6px; padding: 2px 6px; }
+/* the chosen tab */
+li.tab-item.tab-selected > a, li.tab-item.tab-active > a { background: var(--shone-primary) !important; color: #fff !important; border-color: var(--shone-primary) !important; }
+html[data-shg-mode=dark] li.tab-item.tab-selected > a, html[data-shg-mode=dark] li.tab-item.tab-active > a { color: #11162B !important; }
+@media (max-width: 959px) { .reports-page .section-grid { overflow-x: auto; -webkit-overflow-scrolling: touch; } }
+/* patient screen: the patient list button in the top bar */
+button.toggle-patient { background: rgba(255, 255, 255, .12) !important; border: 1px solid rgba(255, 255, 255, .28) !important; color: #fff !important; }
+
+/* ---------- Patient screen: section headings, cards and the name strip ---------- */
+html body h2.section-title, html body h2.section-title.has-link { background: var(--shone-primary-soft) !important; color: var(--shone-text) !important; border-radius: 8px 8px 0 0; }
+html body h2.section-title a, html body h2.section-title span, html body h2.section-title i { color: var(--shone-text) !important; }
+html[data-shg-mode=dark] section.block, html[data-shg-mode=dark] section.dashboard-section, html[data-shg-mode=dark] .placeholder-text {
+  background: var(--shone-card) !important; color: var(--shone-muted) !important; border-color: var(--shone-border) !important; }
+html[data-shg-mode=dark] section.block { color: var(--shone-text) !important; }
+html[data-shg-mode=dark] .patient-value .patient-name, html[data-shg-mode=dark] .patient-value .patient-gender-age,
+html[data-shg-mode=dark] .patient-value .patient-gender-age span { color: var(--shone-text) !important; }
+html[data-shg-mode=dark] ul.form-field > li, html[data-shg-mode=dark] section ul > li[class=""], html[data-shg-mode=dark] span.fr {
+  background-color: var(--shone-bg) !important; color: var(--shone-text) !important; }
+html[data-shg-mode=dark] .placeholder-text p, html[data-shg-mode=dark] div.text > p { color: var(--shone-muted) !important; }
+.patient-info-fixed-postion-container { background: var(--shone-card) !important; color: var(--shone-text) !important; border-bottom: 1px solid var(--shone-border); }
+.patient-info-fixed-postion-container .patient-name, .patient-info-fixed-postion-container span { color: var(--shone-text) !important; }
+html[data-shg-mode=dark] section ul > li { background-color: transparent !important; color: var(--shone-text) !important; }
+header .dialog-button-group, .opd-header-bottom .dialog-button-group { background: var(--shone-card) !important; color: var(--shone-text) !important; }
+html[data-shg-mode=dark] ul.hidden-mobile > li { color: var(--shone-text) !important; }
+span.fr:has(> i.fa-tasks) { background: var(--shone-card) !important; }

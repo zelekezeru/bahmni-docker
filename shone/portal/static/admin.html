@@ -62,7 +62,7 @@
   .bar{height:4px;background:var(--line);border-radius:2px;margin:8px 0 4px;overflow:hidden}
   .bar i{display:block;height:100%;background:var(--ink)}
   .muted{color:var(--ink-soft);font-size:13px} .warn{color:var(--warn);font-size:13px}
-  .msg{padding:11px 14px;border-left:3px solid var(--daisy);background:var(--daisy-tint);margin:10px 0;border-radius:0 8px 8px 0}
+  .msg{overflow-wrap:anywhere;padding:11px 14px;border-left:3px solid var(--daisy);background:var(--daisy-tint);margin:10px 0;border-radius:0 8px 8px 0}
   .msg.e{border-left-color:var(--alert);background:color-mix(in srgb,var(--alert) 12%,var(--surface));color:var(--text)}
   .hbar{display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0;font-variant-numeric:tabular-nums}
   .hbar span:first-child{width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft)}
@@ -120,6 +120,9 @@
     td.key{display:none} td.en{width:auto}
     .card{flex-basis:50%;border-bottom:1px solid var(--line)}
   }
+  /* phones: wide tables scroll inside themselves, never the whole page */
+  @media (max-width:760px){#tab-history table,#tab-prices table,#tab-finance table,#tab-reports table,#tab-dict table{display:block;overflow-x:auto;max-width:100%}
+    #tab-history input,#tab-prices input,#tab-prices select,#tab-finance input{max-width:100%}}
   @media (prefers-reduced-motion:reduce){*{transition:none !important}}
 </style>
 </head>

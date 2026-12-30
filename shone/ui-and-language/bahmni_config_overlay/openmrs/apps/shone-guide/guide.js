@@ -15,7 +15,7 @@
   function store(k, v) { try { if (v === undefined) { return window.localStorage.getItem(k); } window.localStorage.setItem(k, v); } catch (e) { return null; } }
   function sess(k, v) { try { if (v === undefined) { return window.sessionStorage.getItem(k); } window.sessionStorage.setItem(k, v); } catch (e) { return null; } }
   var facility = { name: "", name_am: "" };
-  function facilityName() { return ((lang === "am" || lang === "ti") && facility.name_am) || facility.name || "Bahmni"; }
+  function facilityName() { return ((lang === "am" || lang === "ti") && facility.name_am) || facility.name || "your hospital"; }
   function t(key) { return String(words[key] || key).replace(/\{facility\}/g, facilityName()); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (html != null) { e.innerHTML = html; } return e; }

@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shone training hub</title>
 <link rel="stylesheet" href="../facility/theme-vars.css">
+<script>/* the light or dark choice made in the ? panel */
+(function(){try{var m=localStorage.getItem("shoneMode");if(m==="auto"){m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}if(m){document.documentElement.setAttribute("data-shg-mode",m);}}catch(e){}})();</script>
 <style>
   @font-face{font-family:"Ui";src:url("../shone-theme/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-024F,U+2000-206F}
   @font-face{font-family:"Ui";src:url("../shone-theme/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-024F,U+2000-206F}
   @font-face{font-family:"Ui";src:url("../shone-theme/fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
   @font-face{font-family:"Ui";src:url("../shone-theme/fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2") format("woff2");font-weight:700;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
   :root{--paper:var(--t-bg,#F7F8FC);--surface:var(--t-surface,#FFFFFF);--ink:var(--t-ink,#1C2340);--text:var(--t-text,#1C2340);--ink-soft:var(--t-muted,#545C7E);--line:var(--t-line,#E2E5EF);--daisy:var(--t-accent,#E9A800);--daisy-tint:var(--t-accent-tint,#FFF6DA);--good:var(--t-good,#2F7D5C)}
+  /* dark colours of our own until the portal has written facility/theme-vars.css */
+  html[data-shg-mode=dark]{--paper:var(--t-bg,#11162B);--surface:var(--t-surface,#1B2139);--ink:var(--t-ink,#8FA2FF);--text:var(--t-text,#E8EAF3);--ink-soft:var(--t-muted,#9699A7);--line:var(--t-line,#2E3452);--daisy-tint:var(--t-accent-tint,#2A3056);color-scheme:dark}
   *{box-sizing:border-box}
   body{margin:0;background:var(--paper);color:var(--text);font:400 calc(var(--t-text-size,15px) + 1px)/1.6 "Ui",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   header{background:var(--surface);border-bottom:1px solid var(--line)}
@@ -28,7 +32,7 @@
   .journey{display:flex;overflow-x:auto;gap:0;padding-top:12px;scrollbar-width:thin}
   .step{position:relative;flex:0 0 160px;padding:18px 16px 10px 0;border-top:2px solid var(--ink)}
   .step:last-child{border-top-color:transparent;background:linear-gradient(var(--ink),var(--ink)) top left/11px 2px no-repeat}
-  .step i{position:absolute;top:-12px;left:0;width:22px;height:22px;border-radius:50%;background:var(--daisy);color:var(--ink);font:700 12px/22px "Ui";text-align:center;font-style:normal}
+  .step i{position:absolute;top:-12px;left:0;width:22px;height:22px;border-radius:50%;background:var(--daisy);color:#1C2340;font:700 12px/22px "Ui";text-align:center;font-style:normal}
   .step b{display:block;margin-bottom:2px} .step span{font-size:14px;color:var(--ink-soft)}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 28px}
   .role{padding:16px 0;border-bottom:1px solid var(--line)}
