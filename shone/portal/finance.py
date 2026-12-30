@@ -17,10 +17,11 @@ PASSWORD = os.environ.get("ODOO_READER_PASSWORD", "")
 class Reader:
     """Odoo over JSON-RPC (it carries empty values that XML-RPC cannot)."""
 
-    def __init__(self):
-        if not USER:
+    def __init__(self, user=None, password=None):
+        self.user, self.pw = (user, password) if user else (USER, PASSWORD)
+        if not self.user:
             raise RuntimeError("Finance is not set up yet (run shone/finance/install_finance.sh).")
-        self.uid = self._rpc("common", "authenticate", [DB, USER, PASSWORD, {}])
+        self.uid = self._rpc("common", "authenticate", [DB, self.user, self.pw, {}])
         if not self.uid:
             raise RuntimeError("The portal could not sign in to Odoo (check ODOO_READER_PASSWORD).")
 
@@ -37,7 +38,7 @@ class Reader:
         return body.get("result")
 
     def call(self, model, method, *args, **kw):
-        return self._rpc("object", "execute_kw", [DB, self.uid, PASSWORD, model, method, list(args), kw])
+        return self._rpc("object", "execute_kw", [DB, self.uid, self.pw, model, method, list(args), kw])
 
     def group(self, model, domain, fields, groupby):
         return self.call(model, "read_group", domain, fields, groupby, lazy=False)
@@ -193,3 +194,102 @@ def cbhi_csv(data):
     for c in data["claims"]:
         w.writerow([c["date"], c["invoice"], c["patient"], c["cbhi_number"], c["department"], c["items"], f"{c['amount']:.2f}"])
     return "\ufeff" + out.getvalue()
+
+
+# ------------------------------------------------------------ sales performance
+def _orders_dom(s, e):
+    return [("state", "in", ["sale", "done"]), ("date_order", ">=", f"{s} 00:00:00"), ("date_order", "<=", f"{e} 23:59:59")]
+
+
+def _totals(r, s, e):
+    dom = _orders_dom(s, e)
+    g = r.group("sale.order", dom, ["amount_total:sum"], [])
+    billed = (g[0]["amount_total"] if g else 0) or 0
+    orders = g[0]["__count"] if g else 0
+    patients = len(r.group("sale.order", dom, ["amount_total:sum"], ["partner_id"]))
+    pay = r.group("account.payment", [("payment_type", "=", "inbound"), ("state", "=", "posted"), ("date", ">=", s), ("date", "<=", e)],
+                  ["amount:sum"], [])
+    collected = (pay[0]["amount"] if pay else 0) or 0
+    return {"billed": billed, "orders": orders, "patients": patients, "collected": collected,
+            "per_patient": round(billed / patients, 2) if patients else 0}
+
+
+def _growth(now, before):
+    return None if not before else round(100.0 * (now - before) / before, 1)
+
+
+def sales_performance(start, end):
+    s, e = _range(start, end)
+    d0, d1 = dt.date.fromisoformat(s), dt.date.fromisoformat(e)
+    days = (d1 - d0).days + 1
+    p1 = d0 - dt.timedelta(days=1)
+    p0 = p1 - dt.timedelta(days=days - 1)
+    r = Reader()
+    cur = _totals(r, s, e)
+    prev = _totals(r, p0.isoformat(), p1.isoformat())
+    growth = {k: _growth(cur[k], prev[k]) for k in cur}
+    dom = _orders_dom(s, e)
+    step = "date_order:day" if days <= 62 else "date_order:month"
+    trend = [{"when": g[step], "billed": g["amount_total"], "orders": g["__count"]} for g in r.group("sale.order", dom, ["amount_total:sum"], [step])]
+
+    def by(field):
+        rows = r.group("sale.order", dom, ["amount_total:sum"], [field])
+        return sorted(({"name": _label(g.get(field)) if g.get(field) else "—", "billed": g["amount_total"], "orders": g["__count"]}
+                       for g in rows), key=lambda x: -x["billed"])
+
+    lines = r.group("sale.order.line", [("order_id.state", "in", ["sale", "done"]), ("order_id.date_order", ">=", f"{s} 00:00:00"),
+                                        ("order_id.date_order", "<=", f"{e} 23:59:59")], ["price_subtotal:sum", "product_uom_qty:sum"],
+                    ["product_id"])
+    pids = [g["product_id"][0] for g in lines if g.get("product_id")]
+    cat_of = {}
+    if pids:
+        for p in r.read("product.product", [("id", "in", pids)], ["categ_id"]):
+            cat_of[p["id"]] = _label(p["categ_id"]).split(" / ")[-1]
+    by_cat = {}
+    items = []
+    for g in lines:
+        if not g.get("product_id"):
+            continue
+        cat = cat_of.get(g["product_id"][0], "—")
+        by_cat[cat] = by_cat.get(cat, 0) + (g["price_subtotal"] or 0)
+        items.append({"name": _label(g["product_id"]), "category": cat, "qty": g["product_uom_qty"], "amount": g["price_subtotal"]})
+    items.sort(key=lambda x: -x["amount"])
+    return {"start": s, "end": e, "previous": {"start": p0.isoformat(), "end": p1.isoformat(), **prev}, "current": cur, "growth": growth,
+            "trend": trend, "by_department": by("shop_id"), "by_setting": by("care_setting"), "by_doctor": by("provider_name"),
+            "by_scheme": by("pricelist_id"), "by_category": sorted(({"name": k, "billed": v} for k, v in by_cat.items()), key=lambda x: -x["billed"]),
+            "top_items": items[:30]}
+
+
+def sales_pdf(data, made_by):
+    from reportlab.platypus import Paragraph, Spacer
+    from reports import _pdf_base, _table, bar_chart
+    c, p, gr = data["current"], data["previous"], data["growth"]
+    buf, doc, story, st = _pdf_base("Sales performance", f"Period: {data['start']} to {data['end']} · compared with "
+                                    f"{p['start']} to {p['end']} · amounts in ETB", landscape_page=False)
+    fmt = lambda g: "—" if g is None else f"{g:+.1f}%"
+    story.append(_table([["Measure", "This period", "Previous", "Change"]] + [
+        [label, money(c[k]) if k in ("billed", "collected", "per_patient") else str(c[k]),
+         money(p[k]) if k in ("billed", "collected", "per_patient") else str(p[k]), fmt(gr[k])]
+        for k, label in (("billed", "Billed"), ("collected", "Collected"), ("orders", "Bills"), ("patients", "Patients billed"),
+                         ("per_patient", "Average per patient"))], [170, 110, 110, 80]))
+    if data["trend"]:
+        story += [Spacer(1, 8), bar_chart([t["when"] for t in data["trend"]][-31:], [round(t["billed"]) for t in data["trend"]][-31:],
+                                          "Billed over time (ETB)", width=500)]
+    for title, key, cols in (("By department", "by_department", ("name", "orders", "billed")),
+                             ("By service line", "by_category", ("name", "billed")),
+                             ("Outpatient and inpatient", "by_setting", ("name", "orders", "billed")),
+                             ("By ordering doctor", "by_doctor", ("name", "orders", "billed")),
+                             ("By payment scheme", "by_scheme", ("name", "orders", "billed")),
+                             ("Top items", "top_items", ("name", "qty", "amount"))):
+        rows = data[key]
+        if not rows:
+            continue
+        head = {"name": "Name", "orders": "Bills", "billed": "Billed", "qty": "Quantity", "amount": "Amount"}
+        story += [Spacer(1, 8), Paragraph(title, st["Heading3"]),
+                  _table([[head[k] for k in cols]] + [[money(x[k]) if isinstance(x[k], float) and k != "qty" else
+                                                       (f"{x[k]:g}" if isinstance(x[k], float) else str(x[k])) for k in cols] for x in rows],
+                         [250] + [100] * (len(cols) - 1))]
+    story += [Spacer(1, 8), Paragraph(f"<font size=7 color='#607d8b'>Made {dt.datetime.now():%Y-%m-%d %H:%M} by {made_by} from Odoo. "
+                                      "Billed = confirmed bills; collected = payments received.</font>", st["Normal"])]
+    doc.build(story)
+    return buf.getvalue()

@@ -52,6 +52,7 @@
   <button data-tab="dict" class="on" data-t="dict">Language dictionary</button>
   <button data-tab="reports" data-t="reports">Staff reports</button>
   <button data-tab="finance" data-t="finance">Finance and stock</button>
+  <button data-tab="prices" data-t="prices">Prices</button>
   <button data-tab="history" data-t="history">Change history</button>
 </nav>
 <main>
@@ -90,6 +91,16 @@
   </section>
 
   <section id="tab-finance" class="hide">
+    <h3 data-t="sales">Sales performance</h3>
+    <div class="row">
+      <label><span data-t="from">From</span> <input type="date" id="sStart"></label>
+      <label><span data-t="to">To</span> <input type="date" id="sEnd"></label>
+      <button class="btn" id="sRun" data-t="show">Show</button>
+      <a class="btn green" id="sPdf" data-t="salesPdf">Sales PDF</a>
+    </div>
+    <div class="cards" id="sCards"></div>
+    <div id="sTables"></div>
+    <h3 data-t="revenue">Revenue, CBHI and stock</h3>
     <div class="row">
       <label><span data-t="from">From</span> <input type="date" id="fStart"></label>
       <label><span data-t="to">To</span> <input type="date" id="fEnd"></label>
@@ -103,6 +114,25 @@
     <div id="fTables"></div>
     <h3 data-t="lowStock">Items below minimum stock</h3>
     <table id="lowTable"></table>
+  </section>
+
+  <section id="tab-prices" class="hide">
+    <p class="muted" data-t="pricesHelp">A price change needs two people: one proposes, another approves. Only approved changes reach the bills.</p>
+    <div class="row">
+      <input id="pq" placeholder="Search items…" data-tp="searchItems" size="26">
+      <select id="pcat"><option value="" data-t="allGroups">All groups</option></select>
+      <span style="flex:1"></span>
+      <label class="btn ghost" id="pUploadLbl"><span data-t="uploadPrices">Upload price CSV</span><input type="file" id="pFile" accept=".csv" hidden></label>
+      <a class="btn ghost" id="pCsv" data-t="export">Export CSV</a>
+      <a class="btn ghost" id="pPdfBtn" data-t="priceListPdf">Price list PDF</a>
+    </div>
+    <div id="pMsg"></div>
+    <h3 data-t="waiting">Waiting for approval</h3>
+    <div id="pPending"></div>
+    <table><thead><tr><th data-t="group">Group</th><th data-t="item">Item</th><th data-t="price">Price (ETB)</th><th data-t="newPrice">New price</th><th data-t="reason">Reason</th><th></th></tr></thead><tbody id="pRows"></tbody></table>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="pPrev">‹</button><span id="pPage" class="muted"></span><button class="btn ghost" id="pNext">›</button></div>
+    <h3 data-t="decided">Decided changes</h3>
+    <div id="pDone"></div>
   </section>
 
   <section id="tab-history" class="hide">
@@ -142,13 +172,13 @@
         addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
         importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
         published:"Published. Staff see the change after they sign in again.",saved:"Saved",confirmPublish:"Publish all languages to Bahmni now?",
-        finance:"Finance and stock",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
+        finance:"Finance and stock",prices:"Prices",sales:"Sales performance",salesPdf:"Sales PDF",revenue:"Revenue, CBHI and stock",pricesHelp:"A price change needs two people: one proposes, another approves. Only approved changes reach the bills.",searchItems:"Search items…",allGroups:"All groups",uploadPrices:"Upload price CSV",priceListPdf:"Price list PDF",waiting:"Waiting for approval",group:"Group",item:"Item",price:"Price (ETB)",newPrice:"New price",reason:"Reason",decided:"Decided changes",propose:"Propose",approve:"Approve",reject:"Reject",billed:"Billed",bills:"Bills",patients:"Patients billed",perPatient:"Average per patient",vsPrev:"vs previous period",noPending:"Nothing is waiting.",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",serviceLine:"By service line",setting:"Outpatient and inpatient",byDoctor:"By ordering doctor",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
     am:{title:"ሾኔ ፖርታል",back:"ወደ ባህምኒ ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ባህምኒ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
         reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
         addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
         importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",
         published:"ታትሟል። ሠራተኞች እንደገና ሲገቡ ለውጡን ያያሉ።",saved:"ተቀምጧል",confirmPublish:"ሁሉንም ቋንቋዎች አሁን ወደ ባህምኒ ላትም?",
-        finance:"ፋይናንስና ክምችት",revenuePdf:"የገቢ PDF",cbhiPdf:"የCBHI ጥያቄ PDF",cbhiCsv:"የCBHI ጥያቄ CSV",lowStock:"ከዝቅተኛው ክምችት በታች ያሉ ዕቃዎች",collected:"የተሰበሰበ",invoiced:"የተጠየቀ",unpaid:"ያልተከፈለ (ሁሉም ጊዜ)",byScheme:"በክፍያ ዓይነት",byCashier:"በገንዘብ ተቀባይ",byDept:"በክፍል",topItems:"ዋና ዋና ዕቃዎች",cbhiTotal:"የወቅቱ የCBHI ጥያቄ",noLow:"ከዝቅተኛው በታች ያለ ዕቃ የለም።"}
+        finance:"ፋይናንስና ክምችት",prices:"ዋጋዎች",sales:"የሽያጭ አፈጻጸም",salesPdf:"የሽያጭ PDF",revenue:"ገቢ፣ CBHI እና ክምችት",pricesHelp:"የዋጋ ለውጥ ሁለት ሰው ይፈልጋል፦ አንዱ ያቀርባል፣ ሌላው ያጸድቃል። የጸደቁ ለውጦች ብቻ ወደ ደረሰኝ ይደርሳሉ።",searchItems:"ዕቃ ፈልግ…",allGroups:"ሁሉም ምድቦች",uploadPrices:"የዋጋ CSV ጫን",priceListPdf:"የዋጋ ዝርዝር PDF",waiting:"ማጽደቅ የሚጠብቁ",group:"ምድብ",item:"ዕቃ",price:"ዋጋ (ብር)",newPrice:"አዲስ ዋጋ",reason:"ምክንያት",decided:"የተወሰኑ ለውጦች",propose:"አቅርብ",approve:"አጽድቅ",reject:"ውድቅ አድርግ",billed:"የተጠየቀ",bills:"ደረሰኞች",patients:"የተከፈለባቸው ታካሚዎች",perPatient:"አማካይ በታካሚ",vsPrev:"ከቀዳሚው ወቅት ጋር",noPending:"የሚጠብቅ የለም።",revenuePdf:"የገቢ PDF",cbhiPdf:"የCBHI ጥያቄ PDF",cbhiCsv:"የCBHI ጥያቄ CSV",lowStock:"ከዝቅተኛው ክምችት በታች ያሉ ዕቃዎች",serviceLine:"በአገልግሎት ዘርፍ",setting:"ተመላላሽና ተኝቶ",byDoctor:"በአዘዘው ሐኪም",collected:"የተሰበሰበ",invoiced:"የተጠየቀ",unpaid:"ያልተከፈለ (ሁሉም ጊዜ)",byScheme:"በክፍያ ዓይነት",byCashier:"በገንዘብ ተቀባይ",byDept:"በክፍል",topItems:"ዋና ዋና ዕቃዎች",cbhiTotal:"የወቅቱ የCBHI ጥያቄ",noLow:"ከዝቅተኛው በታች ያለ ዕቃ የለም።"}
   };
   var ui = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") === "en" ? "en" : (localStorage.getItem("shonePortalUi") || "am"); } catch(e){ return "am"; } })();
   function t(k){ return (T[ui] && T[ui][k]) || T.en[k] || k; }
@@ -173,10 +203,11 @@
   // Tabs
   document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
     document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x === b); });
-    ["dict","reports","finance","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
+    ["dict","reports","finance","prices","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
     if (b.dataset.tab === "history") loadHistory();
     if (b.dataset.tab === "reports" && !document.getElementById("rTable").innerHTML) runReport();
-    if (b.dataset.tab === "finance" && !document.getElementById("fCards").innerHTML) runFinance();
+    if (b.dataset.tab === "finance" && !document.getElementById("fCards").innerHTML) { runSales(); runFinance(); }
+    if (b.dataset.tab === "prices" && !document.getElementById("pRows").innerHTML) loadPrices();
   }; });
 
   // ---------------- dictionary
@@ -341,6 +372,85 @@
   }
   fRun.onclick = runFinance;
 
+  // ---------------- sales performance
+  sStart.value = iso(first); sEnd.value = iso(today);
+  function growth(g){ return g == null ? "" : "<span class='"+(g >= 0 ? "above" : "below")+"'>"+(g >= 0 ? "▲ " : "▼ ")+Math.abs(g)+"% </span><span class='muted'>"+esc(t("vsPrev"))+"</span>"; }
+  function runSales(){
+    var q = "start="+sStart.value+"&end="+sEnd.value; sPdf.href = API+"/finance/sales?format=pdf&"+q;
+    api("/finance/sales?"+q).then(function(d){
+      var c = d.current, g = d.growth;
+      sCards.innerHTML = [["billed","billed",1],["collected","collected",1],["bills","orders"],["patients","patients"],["perPatient","per_patient",1]].map(function(x){
+        return "<div class='card'><span class='muted'>"+esc(t(x[0]))+"</span><b>"+(x[2] ? "ETB "+money(c[x[1]]) : c[x[1]])+"</b>"+growth(g[x[1]])+"</div>"; }).join("");
+      var max = Math.max.apply(null, d.trend.map(function(x){ return x.billed; }).concat([1]));
+      sTables.innerHTML = (d.trend.length ? d.trend.map(function(x){ return "<div class='hbar'><span>"+esc(x.when)+"</span><span class='b' style='width:"+(300*x.billed/max)+"px'></span><span>"+money(x.billed)+"</span></div>"; }).join("") : "") +
+        tbl("byDept", d.by_department, [["name","Department"],["orders","Bills"],["billed","ETB",1]]) +
+        tbl("serviceLine", d.by_category, [["name","Service line"],["billed","ETB",1]]) +
+        tbl("setting", d.by_setting, [["name","OPD / IPD"],["orders","Bills"],["billed","ETB",1]]) +
+        tbl("byDoctor", d.by_doctor, [["name","Doctor"],["orders","Bills"],["billed","ETB",1]]) +
+        tbl("byScheme", d.by_scheme, [["name","Scheme"],["orders","Bills"],["billed","ETB",1]]) +
+        tbl("topItems", d.top_items, [["name","Item"],["qty","Quantity"],["amount","ETB",1]]);
+    }).catch(function(e){ sCards.innerHTML = "<div class='msg e'>"+esc(e)+"</div>"; });
+  }
+  sRun.onclick = runSales;
+
+  // ---------------- prices
+  var pstate = {page:1, can_propose:false, can_approve:false, me:""};
+  pCsv.href = API+"/prices/export"; pPdfBtn.href = API+"/prices/export?format=pdf";
+  function loadPrices(){
+    api("/prices?q="+encodeURIComponent(pq.value)+"&category="+encodeURIComponent(pcat.value)+"&page="+pstate.page).then(function(d){
+      pstate.can_propose = d.can_propose; pstate.can_approve = d.can_approve;
+      pUploadLbl.classList.toggle("hide", !d.can_propose);
+      if (pcat.options.length <= 1) d.categories.forEach(function(cn){ var o = document.createElement("option"); o.value = cn; o.textContent = cn; pcat.appendChild(o); });
+      pRows.innerHTML = "";
+      d.items.forEach(function(it){
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td class='muted'>"+esc(it.category)+"</td><td>"+esc(it.name)+(it.code ? " <span class='muted'>"+esc(it.code)+"</span>" : "")+"</td><td><b>"+money(it.price)+"</b></td>"+
+          (d.can_propose ? "<td><input type='number' min='0' step='0.01' style='width:110px'></td><td><input placeholder='"+esc(t("reason"))+"' style='width:100%'></td><td><button class='btn'>"+esc(t("propose"))+"</button></td>" : "<td></td><td></td><td></td>");
+        var b = tr.querySelector("button");
+        if (b) b.onclick = function(){
+          var ins = tr.querySelectorAll("input");
+          if (ins[0].value === "") return;
+          api("/prices/propose", {method:"POST", json:{changes:[{product_id: it.id, new_price: ins[0].value, reason: ins[1].value}]}}).then(function(r){
+            msg("pMsg", r.proposed ? (ui === "am" ? "ቀርቧል፤ ሌላ ሰው ማጽደቅ አለበት።" : "Proposed. Someone else must approve it.") : r.skipped.join(" · "), !r.proposed); ins[0].value = ""; loadChanges();
+          }).catch(function(e){ msg("pMsg", e, true); });
+        };
+        pRows.appendChild(tr);
+      });
+      var pages = Math.max(1, Math.ceil(d.total/100)); pPage.textContent = d.page+" / "+pages+" · "+d.total;
+      pPrev.disabled = d.page <= 1; pNext.disabled = d.page >= pages;
+    }).catch(function(e){ msg("pMsg", e, true); });
+    loadChanges();
+  }
+  function changeRow(x, withButtons){
+    return "<tr><td>"+esc(x.product_name)+"</td><td>"+money(x.old_price)+" → <b>"+money(x.new_price)+"</b></td><td class='muted'>"+esc(x.reason||"")+"</td><td class='muted'>"+esc(x.proposed_by)+" · "+new Date(x.proposed_at*1000).toLocaleString()+"</td>"+
+      (withButtons ? "<td>"+(x.proposed_by !== pstate.me ? "<button class='btn green' data-ok='"+x.id+"'>"+esc(t("approve"))+"</button> <button class='btn ghost' data-no='"+x.id+"'>"+esc(t("reject"))+"</button>" : "")+"</td>"
+                   : "<td>"+esc(x.status)+" · "+esc(x.decided_by||"")+(x.note ? " · "+esc(x.note) : "")+"</td>")+"</tr>";
+  }
+  function loadChanges(){
+    api("/prices/changes").then(function(d){
+      pPending.innerHTML = d.rows.length ? "<table>"+d.rows.map(function(x){ return changeRow(x, pstate.can_approve); }).join("")+"</table>" : "<p class='muted'>"+esc(t("noPending"))+"</p>";
+      pPending.querySelectorAll("[data-ok],[data-no]").forEach(function(b){ b.onclick = function(){
+        var okId = b.dataset.ok, id = okId || b.dataset.no;
+        api("/prices/decide", {method:"POST", json:{ids:[id], approve: !!okId}}).then(function(r){ if (r.refused.length) msg("pMsg", r.refused.join(" · "), true); loadPrices(); })
+          .catch(function(e){ msg("pMsg", e, true); });
+      }; });
+    });
+    api("/prices/changes?status=all").then(function(d){
+      pDone.innerHTML = "<table>"+d.rows.filter(function(x){ return x.status !== "pending"; }).slice(0,100).map(function(x){ return changeRow(x, false); }).join("")+"</table>";
+    });
+  }
+  var ptimer; pq.oninput = function(){ clearTimeout(ptimer); ptimer = setTimeout(function(){ pstate.page = 1; loadPrices(); }, 300); };
+  pcat.onchange = function(){ pstate.page = 1; loadPrices(); };
+  pPrev.onclick = function(){ pstate.page--; loadPrices(); }; pNext.onclick = function(){ pstate.page++; loadPrices(); };
+  pFile.onchange = function(){
+    var f = pFile.files[0]; if (!f) return;
+    var fd = new FormData(); fd.append("file", f); fd.append("reason", prompt(t("reason")) || "CSV upload");
+    api("/prices/propose", {method:"POST", body: fd}).then(function(r){
+      msg("pMsg", r.proposed + (ui === "am" ? " ለውጦች ቀርበዋል።" : " changes proposed.") + (r.not_found.length ? " Not found: " + r.not_found.slice(0,20).join(", ") : "") + (r.skipped.length ? " · " + r.skipped.slice(0,10).join(" · ") : ""));
+      pFile.value = ""; loadChanges();
+    }).catch(function(e){ msg("pMsg", e, true); });
+  };
+
   // ---------------- history
   function loadHistory(){
     api("/history").then(function(d){
@@ -356,6 +466,9 @@
     document.getElementById("who").textContent = me.username;
     var canReports = me.is_admin || me.privileges.indexOf("Shone Staff Reports") >= 0;
     var canFinance = me.is_admin || me.privileges.indexOf("Shone Finance Reports") >= 0;
+    var canPrices = canFinance || me.privileges.indexOf("Shone Price Editor") >= 0 || me.privileges.indexOf("Shone Price Approver") >= 0;
+    pstate.me = me.username;
+    if (!canPrices) document.querySelector("[data-tab=prices]").classList.add("hide");
     if (!canReports) document.querySelector("[data-tab=reports]").classList.add("hide");
     if (!canFinance) document.querySelector("[data-tab=finance]").classList.add("hide");
     if (!me.is_admin){
@@ -363,7 +476,8 @@
       document.getElementById("tab-dict").classList.add("hide");
       if (canReports){ document.querySelector("[data-tab=reports]").click(); }
       else if (canFinance){ document.querySelector("[data-tab=finance]").click(); }
-      if (!canReports && !canFinance) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
+      else if (canPrices){ document.querySelector("[data-tab=prices]").click(); }
+      if (!canReports && !canFinance && !canPrices) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
       return;
     }
     loadLangs().then(loadRows);

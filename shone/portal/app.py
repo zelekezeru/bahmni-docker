@@ -988,3 +988,111 @@ def stock_low():
     if err:
         return err
     return jsonify(items=data)
+
+
+# ------------------------------------------------------------ sales performance
+@app.get("/api/finance/sales")
+@finance_only
+def finance_sales():
+    import finance
+    data, err = _finance_call(finance.sales_performance, request.args.get("start", ""), request.args.get("end", ""))
+    if err:
+        return err
+    log(uname(), "sales-view", new=f"{data['start']}..{data['end']}")
+    db().commit()
+    if request.args.get("format") == "pdf":
+        return Response(finance.sales_pdf(data, uname()), mimetype="application/pdf", headers={
+            "Content-Disposition": f"attachment; filename=shone_sales_{data['start']}_{data['end']}.pdf"})
+    return jsonify(data)
+
+
+# ------------------------------------------------- prices with two-person approval
+PRICE_EDIT = "Shone Price Editor"
+PRICE_APPROVE = "Shone Price Approver"
+
+
+def _price_db():
+    import prices
+    db().executescript(prices.SCHEMA)
+    return db()
+
+
+def price_access(fn):
+    @wraps(fn)
+    @signed_in
+    def wrapper(*a, **kw):
+        p = g.user["privilege_names"]
+        if not ({PRICE_EDIT, PRICE_APPROVE, FINANCE_PRIVILEGE} & p or is_admin(g.user)):
+            return jsonify(error="Only price editors, approvers and finance managers can see prices here."), 403
+        return fn(*a, **kw)
+    return wrapper
+
+
+@app.get("/api/prices")
+@price_access
+def price_items():
+    import prices
+    try:
+        data = prices.items(request.args.get("q", ""), request.args.get("category", ""), int(request.args.get("page", 1)))
+    except Exception as exc:
+        return jsonify(error=f"Prices not available: {exc}"), 503
+    p = g.user["privilege_names"]
+    data["can_propose"] = PRICE_EDIT in p
+    data["can_approve"] = PRICE_APPROVE in p
+    return jsonify(data)
+
+
+@app.get("/api/prices/export")
+@price_access
+def price_export():
+    import prices
+    if request.args.get("format") == "pdf":
+        return Response(prices.price_list_pdf(uname()), mimetype="application/pdf",
+                        headers={"Content-Disposition": "attachment; filename=shone_price_list.pdf"})
+    return Response(prices.price_list_csv(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=shone_price_list.csv"})
+
+
+@app.post("/api/prices/propose")
+@same_origin
+@signed_in
+def price_propose():
+    import prices
+    if PRICE_EDIT not in g.user["privilege_names"]:
+        return jsonify(error="You do not have permission to propose price changes."), 403
+    conn = _price_db()
+    try:
+        if "file" in request.files:
+            out = prices.propose_from_csv(conn, uname(), request.files["file"].read(), request.form.get("reason", ""))
+        else:
+            body = request.get_json(force=True) or {}
+            out = prices.propose(conn, uname(), body.get("changes", []))
+    except Exception as exc:
+        return jsonify(error=f"Prices not available: {exc}"), 503
+    log(uname(), "price-propose", new=f"{out['proposed']} proposed")
+    db().commit()
+    return jsonify(out)
+
+
+@app.get("/api/prices/changes")
+@price_access
+def price_changes():
+    import prices
+    return jsonify(rows=prices.pending(_price_db(), request.args.get("status", "pending")))
+
+
+@app.post("/api/prices/decide")
+@same_origin
+@signed_in
+def price_decide():
+    import prices
+    if PRICE_APPROVE not in g.user["privilege_names"]:
+        return jsonify(error="You do not have permission to approve price changes."), 403
+    body = request.get_json(force=True) or {}
+    try:
+        out = prices.decide(_price_db(), uname(), [int(i) for i in body.get("ids", [])], bool(body.get("approve")), body.get("note", ""))
+    except Exception as exc:
+        return jsonify(error=f"Prices not available: {exc}"), 503
+    log(uname(), "price-approve" if body.get("approve") else "price-reject", new=f"{len(out['done'])} done, {len(out['refused'])} refused")
+    db().commit()
+    return jsonify(out)

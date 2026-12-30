@@ -450,7 +450,8 @@
    "privileges": [
     "app:reports",
     "app:clinical",
-    "Shone Finance Reports"
+    "Shone Finance Reports",
+    "Shone Price Approver"
    ],
    "does": {
     "en": "CEO, medical director, finance head: see reports and dashboards, no data entry.",
@@ -480,7 +481,9 @@
    "privileges": [
     "Shone Dictionary Admin",
     "Shone Staff Reports",
-    "Shone Finance Reports"
+    "Shone Finance Reports",
+    "Shone Price Editor",
+    "Shone Price Approver"
    ],
    "does": {
     "en": "Full system administration: users, roles, settings, dictionary.",

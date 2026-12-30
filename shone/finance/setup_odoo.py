@@ -57,6 +57,48 @@ ROLE_GROUPS = {
     "Shone Super Admin": ["base.group_system", "account.group_account_manager", "stock.group_stock_manager",
                           "sales_team.group_sale_manager", "purchase.group_purchase_manager"],
 }
+# IFRS-style accounts for a hospital (IAS 1 presentation: revenue by service line, cost of revenue,
+# operating expenses by nature). Codes follow the generic chart Odoo installs.
+ACCOUNTS = [  # code, name, Odoo type, reconcile
+    ("410100", "Revenue - consultation and card fees", "income", False),
+    ("410200", "Revenue - laboratory", "income", False),
+    ("410300", "Revenue - imaging", "income", False),
+    ("410400", "Revenue - pharmacy sales", "income", False),
+    ("410500", "Revenue - inpatient and bed", "income", False),
+    ("410600", "Revenue - procedures, surgery and delivery", "income", False),
+    ("410900", "Revenue - other patient services", "income", False),
+    ("420100", "Government subsidy and grants", "income_other", False),
+    ("121500", "Receivable - CBHI scheme", "asset_receivable", True),
+    ("121600", "Receivable - insurance and credit customers", "asset_receivable", True),
+    ("110500", "Inventory - medicines and medical supplies", "asset_current", False),
+    ("510100", "Cost of medicines and supplies dispensed", "expense_direct_cost", False),
+    ("610100", "Salaries and staff benefits", "expense", False),
+    ("610200", "Medical supplies used (non-billable)", "expense", False),
+    ("610300", "Utilities (power, water, internet)", "expense", False),
+    ("610400", "Repairs and maintenance", "expense", False),
+    ("610500", "Depreciation of property and equipment", "expense_depreciation", False),
+    ("610900", "Other operating expenses", "expense", False),
+]
+# Product category -> revenue account. Bahmni's sync creates Drug, Test, Panel, Radiology and Others.
+CATEGORY_INCOME = [
+    ("Consultation and card", "410100", ("card", "consultation")),
+    ("Laboratory", "410200", ("lab", "test", "panel")),
+    ("Imaging", "410300", ("imaging", "radiology")),
+    ("Pharmacy", "410400", ("drug", "pharmacy")),
+    ("Inpatient and bed", "410500", ("bed", "inpatient", "ward")),
+    ("Procedures and surgery", "410600", ("procedure", "surgery", "delivery")),
+    ("Other services", "410900", ("others", "service", "services")),
+]
+
+
+def category_for(text):
+    t = (text or "").strip().lower()
+    for name, code, words in CATEGORY_INCOME:
+        if any(word.startswith(w) for w in words for word in t.replace("/", " ").split()):
+            return name, code
+    return "Other services", "410900"
+
+
 AUTOMATION_CODE = '''
 # Shone: a patient with a CBHI membership number is billed on the CBHI price list
 pricelist = env["product.pricelist"].search([("name", "=", "CBHI")], limit=1)
@@ -235,12 +277,55 @@ def setup(o, args):
     write_secret("ODOO_READER_PASSWORD", rpw)
     say(f"  {'+' if made else '='} {reader}")
 
+    setup_accounts(o, company)
+
+    say("Price account for the portal (writes prices only after a second person approves):")
+    pgroups = [g for g in (o.ref("base.group_user"), o.ref("sales_team.group_sale_manager")) if g]
+    pid_, made = o.ensure("res.users", [("login", "=", "shone-portal-prices")],
+                          {"name": "Shone portal (approved prices)", "login": "shone-portal-prices", "groups_id": [(6, 0, pgroups)]})
+    ppw = read_secrets().get("ODOO_PRICES_PASSWORD") or strong_password()
+    o.call("res.users", "write", [pid_], {"password": ppw})
+    write_secret("ODOO_PRICES_USER", "shone-portal-prices")
+    write_secret("ODOO_PRICES_PASSWORD", ppw)
+    say(f"  {'+' if made else '='} shone-portal-prices")
+
     if args.change_admin_password:
         new = strong_password()
         o.call("res.users", "write", [o.uid], {"password": new})
         write_secret("ODOO_ADMIN_PASSWORD", new)
         say("  ~ Odoo admin password changed; the new one is in the server's secrets file (root only)")
     say("Setup finished.")
+
+
+def setup_accounts(o, company):
+    say("Accounts (IFRS presentation) and financial reports:")
+    mod = o.read("ir.module.module", [("name", "=", "base_accounting_kit")], ["state"])
+    if mod and mod[0]["state"] != "installed":
+        o.call("ir.module.module", "button_immediate_install", [mod[0]["id"]])
+        say("  + accounting kit installed: profit and loss, balance sheet, cash flow, trial balance, general ledger, aged receivables, budgets")
+    ids = {}
+    for code, name, kind, reconcile in ACCOUNTS:
+        aid, made = o.ensure("account.account", [("code", "=", code), ("company_id", "=", company)],
+                             {"code": code, "name": name, "account_type": kind, "reconcile": reconcile, "company_id": company})
+        ids[code] = aid
+        if made:
+            say(f"  + {code} {name}")
+    # Ethiopian fiscal year ends on 7 July (Sene 30)
+    o.call("res.company", "write", [company], {"fiscalyear_last_day": 7, "fiscalyear_last_month": "7"})
+    say("  = fiscal year ends 7 July (Ethiopian fiscal year)")
+    # Revenue per service line: each product category books to its own revenue account
+    cats = o.read("product.category", [], ["name", "complete_name"])
+    for c in cats:
+        if c["complete_name"] in ("All", "All / Saleable", "All / Expenses", "All / Saleable / PoS"):
+            continue
+        _, code = category_for(c["name"])
+        o.call("product.category", "write", [c["id"]], {"property_account_income_categ_id": ids[code]})
+    for name, code, _ in CATEGORY_INCOME:
+        cid, made = o.ensure("product.category", [("name", "=", name)], {"name": name})
+        o.call("product.category", "write", [cid], {"property_account_income_categ_id": ids[code]})
+    say(f"  = {len(cats)} item groups book revenue to their service line")
+    for c in o.read("product.category", [("name", "in", ["Drug", "Drugs", "Pharmacy"])], ["id"]):
+        o.call("product.category", "write", [c["id"]], {"property_account_expense_categ_id": ids["510100"]})
 
 
 def norm(s):
@@ -278,8 +363,10 @@ def prices(o, args):
             report.append(f"  + {name}: new service at {value}")
             created += 1
             if args.apply:
+                cat_name, _ = category_for(r.get("category"))
+                categ = o.one("product.category", [("name", "=", cat_name)]) or service_categ
                 o.call("product.template", "create", {"name": name, "default_code": code or False, "detailed_type": "service",
-                                                      "list_price": value, "categ_id": service_categ, "sale_ok": True})
+                                                      "list_price": value, "categ_id": categ, "sale_ok": True})
         else:
             report.append(f"  ? {name}: not found in Odoo. Drugs and tests arrive from Bahmni; check the spelling or wait for the sync.")
             missing += 1

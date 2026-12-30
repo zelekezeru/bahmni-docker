@@ -98,6 +98,8 @@ def setup(api, args):
     ensure_privilege(api, privs, "Shone Dictionary Admin", "Manage languages and translations in the Shone portal")
     ensure_privilege(api, privs, "Shone Staff Reports", "See staff activity reports in the Shone portal")
     ensure_privilege(api, privs, "Shone Finance Reports", "See revenue, CBHI claims and stock reports in the Shone portal")
+    ensure_privilege(api, privs, "Shone Price Editor", "Propose price changes in the Shone portal")
+    ensure_privilege(api, privs, "Shone Price Approver", "Approve price changes proposed by someone else")
 
     say("Roles:")
     for rc in roles_cfg:
