@@ -761,6 +761,124 @@ def validate(body, rules):
     return errors
 
 
+# -------------------------------------------------------------- front desk
+def can_use_desk(user):
+    return is_admin(user) or any(p.startswith("app:") for p in user["privilege_names"])
+
+
+def desk_staff(fn):
+    @wraps(fn)
+    @signed_in
+    def wrapper(*a, **kw):
+        if not can_use_desk(g.user):
+            return jsonify(error="Your role does not use the front desk."), 403
+        db().executescript(_desk.SCHEMA)
+        return fn(*a, **kw)
+    return wrapper
+
+
+@app.get("/desk")
+def desk_page():
+    return send_from_directory(app.static_folder, "desk.html")
+
+
+@app.get("/api/desk/info")
+@desk_staff
+def desk_info():
+    f = _facility.load()
+    return jsonify(stations=_desk.STATIONS, name=_facility.system_name(), name_am=f.get("name_am", ""),
+                   calendar=f.get("calendar") or "et",
+                   reports=is_admin(g.user) or "Shone Staff Reports" in g.user["privilege_names"])
+
+
+@app.get("/api/desk/card/<uuid>.pdf")
+@desk_staff
+def desk_card(uuid):
+    if not re.fullmatch(r"[0-9a-fA-F-]{36}", uuid):
+        return jsonify(error="Unknown patient."), 404
+    # with the person's own session, so OpenMRS decides what they may see
+    r = requests.get(f"{OPENMRS}/ws/rest/v1/patient/{uuid}",
+                     params={"v": "custom:(identifiers:(identifier,preferred),person:(display,gender,birthdate))"},
+                     headers={"Cookie": request.headers.get("Cookie", "")}, timeout=15)
+    if not r.ok:
+        return jsonify(error="Patient not found."), 404
+    data = r.json()
+    ids = data.get("identifiers") or []
+    if not ids:
+        return jsonify(error="This patient has no ID number."), 400
+    ident = next((i for i in ids if i.get("preferred")), ids[0])["identifier"]
+    person = data.get("person") or {}
+    pdf = _desk.card_pdf({"name": person.get("display", ""), "identifier": ident,
+                          "gender": person.get("gender"), "birthdate": person.get("birthdate")}, _facility.load())
+    log(uname(), "card-print", key=ident)
+    db().commit()
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": "inline; filename=patient-card.pdf"})
+
+
+@app.get("/api/queue")
+@desk_staff
+def queue_list():
+    return jsonify(tickets=_desk.tickets(db(), request.args.get("station") or None))
+
+
+@app.get("/api/queue/board")
+@desk_staff
+def queue_board():
+    return jsonify(board=_desk.board(db()))
+
+
+@app.post("/api/queue")
+@same_origin
+@desk_staff
+def queue_add():
+    b = request.get_json(force=True) or {}
+    try:
+        number = _desk.add_ticket(db(), b.get("station"), str(b.get("patient_uuid") or "")[:36],
+                                  str(b.get("identifier") or "").strip(), str(b.get("name") or "").strip(),
+                                  b.get("urgent"), uname())
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    return jsonify(ok=True, number=number)
+
+
+@app.post("/api/queue/<int:ticket>/<action>")
+@same_origin
+@desk_staff
+def queue_move(ticket, action):
+    if action not in ("call", "done", "cancel") or not _desk.move(db(), ticket, action):
+        return jsonify(error="That ticket is already closed."), 409
+    return jsonify(ok=True)
+
+
+def _monthly():
+    if not (is_admin(g.user) or "Shone Staff Reports" in g.user["privilege_names"]):
+        return None, (jsonify(error="Only staff allowed to see reports can open this."), 403)
+    try:
+        return _desk.monthly(int(request.args.get("year", 0)), int(request.args.get("month", 0)),
+                             request.args.get("calendar", "et")), None
+    except ValueError:
+        return None, (jsonify(error="Choose a month."), 400)
+    except Exception:
+        app.logger.exception("monthly report")
+        return None, (jsonify(error="The report could not be read from the database."), 502)
+
+
+@app.get("/api/monthly")
+@signed_in
+def monthly_json():
+    data, err = _monthly()
+    return err or jsonify(data)
+
+
+@app.get("/api/monthly.csv")
+@signed_in
+def monthly_file():
+    data, err = _monthly()
+    return err or Response(_desk.monthly_csv(data), mimetype="text/csv; charset=utf-8",
+                           headers={"Content-Disposition": f"attachment; filename=monthly-{data['from']}.csv"})
+
+
 # -------------------------------------------------------------- dictionary
 @app.get("/")
 def index():
@@ -1451,6 +1569,7 @@ def price_decide():
 
 # ------------------------------------------------- facility: name, logo, plan
 import facility as _facility
+import desk as _desk
 
 FEATURE_BY_PATH = [  # the plan decides which parts of the portal are on
     ("/api/languages", "dictionary"), ("/api/entries", "dictionary"), ("/api/translation", "dictionary"),

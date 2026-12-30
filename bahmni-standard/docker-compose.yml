@@ -24,6 +24,11 @@ services:
     command: ["httpd-foreground", "-c", "Include conf/shone-theme.conf"]
     volumes:
       - '../shone/ui-and-language/proxy/shone-theme.conf:/usr/local/apache2/conf/shone-theme.conf:ro'
+      # Shone: the front page and error pages, without the software maker's name
+      - '../shone/ui-and-language/proxy/pages/index.html:/usr/local/apache2/htdocs/index.html:ro'
+      - '../shone/ui-and-language/proxy/pages/maintenance.html:/usr/local/apache2/htdocs/maintenance.html:ro'
+      - '../shone/ui-and-language/proxy/pages/internalError.html:/usr/local/apache2/htdocs/internalError.html:ro'
+      - '../shone/ui-and-language/proxy/pages/unauthorized.html:/usr/local/apache2/htdocs/unauthorized.html:ro'
       # Shone: which device made each change (read by the portal's recycle bin)
       - '${SHONE_DEVICE_DIR:-/opt/shone-bahmni/devices}:/var/log/shone'
       # - ${CERTIFICATE_PATH}:/etc/tls

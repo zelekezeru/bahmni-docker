@@ -276,3 +276,9 @@ span.fr:has(> i.fa-tasks) { background: var(--shone-card) !important; }
 
 /* the maker's logo and help link under the login box */
 .power-by { display: none !important; }
+
+/* Ethiopian date entry beside date boxes */
+.shg-etbtn, .shg-etpick button { margin-left: 4px; padding: 3px 8px; border: 1px solid var(--t-line, #E2E5EF); border-radius: 6px; background: var(--t-surface, #fff); color: var(--t-text, #1C2340); cursor: pointer; font-size: 12px; }
+.shg-etpick { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 4px; vertical-align: middle; }
+.shg-etpick input { width: 76px !important; min-width: 0 !important; height: 34px !important; margin: 0 !important; }
+.shg-etpick select { width: auto !important; min-width: 0 !important; }

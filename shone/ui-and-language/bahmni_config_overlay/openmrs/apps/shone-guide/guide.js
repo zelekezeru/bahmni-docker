@@ -196,6 +196,43 @@
     show();
   }
 
+  // type a date the Ethiopian way: a button beside each date box fills it in
+  function dateHelpers() {
+    Array.prototype.forEach.call(document.querySelectorAll("input[type=date]:not([data-shg-et])"), function (input) {
+      if (input.closest(".shg-etpick, .shg-panel")) { return; }
+      input.setAttribute("data-shg-et", "1");
+      var open = el("button", "shg-etbtn"), box = null;
+      open.type = "button"; open.textContent = "ዓ.ም"; open.title = t("UI_CAL_ET_TO_GC");
+      input.parentNode.insertBefore(open, input.nextSibling);
+      open.onclick = function (ev) {
+        ev.preventDefault();
+        if (box) { box.remove(); box = null; return; }
+        var names = (lang === "am" || lang === "ti") ? ET_MONTHS : ET_MONTHS_LATIN;
+        var now = input.value ? new Date(input.value + "T12:00:00") : new Date(), e = toEthiopian(now);
+        box = el("span", "shg-etpick");
+        box.innerHTML = "<input type='number' min='1' max='30' aria-label='" + esc(t("UI_CAL_DAY")) + "' value='" + e.day + "'><select aria-label='" + esc(t("UI_CAL_MONTH")) + "'>" +
+          names.map(function (n, i) { return "<option value='" + (i + 1) + "'" + (i + 1 === e.month ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") +
+          "</select><input type='number' min='1900' max='2100' aria-label='" + esc(t("UI_CAL_YEAR")) + "' value='" + e.year + "'><button type='button'>✓</button>";
+        open.parentNode.insertBefore(box, open.nextSibling);
+        box.querySelector("button").onclick = function () {
+          var n = box.querySelectorAll("input"), month = +box.querySelector("select").value, day = +n[0].value, year = +n[1].value;
+          var g = fromEthiopian(year, month, day), back = toEthiopian(g);
+          if (back.day !== day || back.month !== month) { n[0].setCustomValidity("?"); n[0].reportValidity(); return; }
+          var pad = function (x) { return (x < 10 ? "0" : "") + x; };
+          input.value = g.getFullYear() + "-" + pad(g.getMonth() + 1) + "-" + pad(g.getDate());
+          ["input", "change", "blur"].forEach(function (type) { input.dispatchEvent(new Event(type, { bubbles: true })); });
+          box.remove(); box = null;
+        };
+      };
+    });
+  }
+  function watchDateBoxes() {
+    var wait;
+    function run() { if (calendar() === "et") { dateHelpers(); } }
+    run();
+    new MutationObserver(function () { clearTimeout(wait); wait = setTimeout(run, 500); }).observe(document.body, { childList: true, subtree: true });
+  }
+
   /* ---------- which screen ---------- */
   function findScreen() {
     if (!content) { return null; }
@@ -301,6 +338,7 @@
       "<button type='button' class='shg-btn ghost' data-act='tour'>" + esc(t("UI_TOUR_AGAIN")) + "</button>" +
       "<button type='button' class='shg-btn ghost' data-act='profile'>" + esc(t("UI_MY_PROFILE")) + "</button>" +
       (me && (me.is_admin || hasPriv("Shone Staff Reports") || hasPriv("Shone Finance Reports")) ? "<a class='shg-btn ghost' href='/openmrs/shone-portal/'>" + esc(t("UI_PORTAL")) + "</a>" : "") +
+      (me && me.privileges.some(function (p) { return p.indexOf("app:") === 0; }) ? "<a class='shg-btn ghost' href='/openmrs/shone-portal/desk'>" + (lang === "am" ? "መቀበያ፦ ካርድ እና ወረፋ" : "Front desk: cards and queue") + "</a>" : "") +
       (me && me.availability && me.availability.check ? "<a class='shg-btn ghost' href='/openmrs/shone-portal/#availability'>" + (lang === "am" ? "የመድኃኒትና ምርመራ አቅርቦት" : "Medicine and test availability") + "</a>" : "") +
       (usesOdoo() ? "<a class='shg-btn ghost' target='_blank' rel='noopener' href='" + odooUrl() + "'>" + esc(t("UI_OPEN_BILLING")) + "</a>" : "") +
       "</div>";
@@ -560,6 +598,7 @@
       build();
       buildCalendarChip();
       watchDates();
+      watchDateBoxes();
       watchAvailability();
       var signedIn = !/#\/login/.test(location.hash);
       if (!signedIn) { return; }
