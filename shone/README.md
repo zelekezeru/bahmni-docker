@@ -157,3 +157,6 @@ These delete patient data.
 
 ## Phones and a web address (after go-live)
 See `remote-access/README.md`: one domain for the hospital Wi-Fi and for outside, with `remote-access/install_remote_access.sh`.
+
+## Recycle bin
+After the portal: `sudo bash recycle/install_recycle_bin.sh` (see `recycle/README.md`).

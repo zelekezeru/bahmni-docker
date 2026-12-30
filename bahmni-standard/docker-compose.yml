@@ -24,6 +24,8 @@ services:
     command: ["httpd-foreground", "-c", "Include conf/shone-theme.conf"]
     volumes:
       - '../shone/ui-and-language/proxy/shone-theme.conf:/usr/local/apache2/conf/shone-theme.conf:ro'
+      # Shone: which device made each change (read by the portal's recycle bin)
+      - '${SHONE_DEVICE_DIR:-/opt/shone-bahmni/devices}:/var/log/shone'
       # - ${CERTIFICATE_PATH}:/etc/tls
     ports:
       - '${PROXY_HTTP_PORT:-80}:80'
@@ -377,6 +379,7 @@ services:
       - "../shone/finance:/finance"
       - "../shone/product:/product:ro"
       - "/opt/shone-bahmni/secrets:/secrets"
+      - '${SHONE_DEVICE_DIR:-/opt/shone-bahmni/devices}:/devices:ro'
       - "shone-portal-data:/data"
     depends_on:
       - openmrs

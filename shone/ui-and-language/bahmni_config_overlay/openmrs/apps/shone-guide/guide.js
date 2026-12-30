@@ -523,5 +523,28 @@
       if (!me && !/#\/login/.test(location.hash)) { getJSON(PORTAL + "/me").then(function (m) { me = m; if (me) { tour(false); } }); }
     });
   }
+  // Ask before anything is deleted on a Bahmni screen; the reason goes to the recycle bin.
+  function askBeforeDelete() {
+    var X = window.XMLHttpRequest.prototype, open = X.open, send = X.send;
+    X.open = function (method, url) { this.shgMethod = String(method).toUpperCase(); this.shgUrl = String(url); return open.apply(this, arguments); };
+    X.send = function (body) {
+      var mine = this.shgUrl.indexOf("shone-portal") >= 0, api = this.shgUrl.indexOf("/openmrs/") >= 0;
+      var deleting = api && !mine && (this.shgMethod === "DELETE" ||
+        (this.shgMethod === "POST" && typeof body === "string" && /"voided"\s*:\s*true/.test(body)));
+      if (deleting && !/\/session(\?|$)/.test(this.shgUrl)) {
+        var am = store("NG_TRANSLATE_LANG_KEY") === "am";
+        var why = window.prompt(am ? "ሊሰርዙ ነው። የሚሰርዙበትን ምክንያት ይጻፉ፦" : "You are deleting a record. Write why:");
+        if (why === null || why.trim().length < 3) {
+          var xhr = this;
+          setTimeout(function () { xhr.abort(); xhr.dispatchEvent(new ProgressEvent("abort")); xhr.dispatchEvent(new ProgressEvent("loadend")); }, 0);
+          return;
+        }
+        // headers carry plain characters only, so the reason is encoded
+        this.setRequestHeader("X-Shone-Reason", encodeURIComponent(why.trim().slice(0, 200)));
+      }
+      return send.apply(this, arguments);
+    };
+  }
+  askBeforeDelete();
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }
 })();

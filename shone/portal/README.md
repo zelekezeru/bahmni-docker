@@ -32,7 +32,8 @@ Every change is made with the administrator's own Bahmni session and written to 
 * **Suspend** replaces the password with one nobody knows and removes the roles (they are remembered).
   **Reactivate** restores the roles and gives a new temporary password. Someone already signed in may
   keep their open session until it ends.
-* **Delete** works only for accounts that have not recorded anything; otherwise suspend.
+* **Delete** moves the account to the Recycle bin (it cannot sign in). The super admin can erase it there,
+  but only if it has not recorded anything. See `../recycle/README.md`.
 * Accounts Bahmni needs (admin, superman, reporting, the portal's own...) are shown but cannot be changed.
   Set `PROTECTED_USERS` to change the list.
 * Billing (Odoo) and lab (OpenELIS) sign-ins are separate and are not changed from this page.

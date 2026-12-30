@@ -79,6 +79,10 @@ def _suspended(u):
     return str((u.get("userProperties") or {}).get("shoneSuspended", "")).lower() == "true"
 
 
+def _deleted(u):
+    return str((u.get("userProperties") or {}).get("shoneDeleted", "")).lower() == "true"
+
+
 def _attrs(provider, kind):
     for a in (provider or {}).get("attributes") or []:
         if not a.get("voided") and (a.get("attributeType") or {}).get("display") == kind:
@@ -101,8 +105,9 @@ def _providers(om):
 
 def _row(u, provider, kept):
     person = u.get("person") or {}
-    status = "disabled" if u.get("retired") else "suspended" if _suspended(u) else "active"
-    roles = kept if status == "suspended" and kept is not None else [r["display"] for r in u.get("roles") or []]
+    status = ("deleted" if _deleted(u) else "disabled" if u.get("retired")
+              else "suspended" if _suspended(u) else "active")
+    roles = kept if status in ("suspended", "deleted") and kept is not None else [r["display"] for r in u.get("roles") or []]
     return {"uuid": u["uuid"], "username": u.get("username") or u.get("systemId") or "",
             "name": (person.get("display") or "").strip(), "person": person.get("uuid"),
             "gender": person.get("gender") or "", "roles": sorted(r for r in roles if r not in HIDDEN_ROLES),
@@ -116,7 +121,7 @@ def overview(om, conn):
     kept = {r[0]: json.loads(r[1]) for r in conn.execute("SELECT uuid, roles FROM suspended")}
     providers = _providers(om)
     users = [_row(u, providers.get((u.get("person") or {}).get("uuid")), kept.get(u["uuid"]))
-             for u in om.all("user", v="full", includeAll="true") if _name(u) != "daemon"]
+             for u in om.all("user", v="full", includeAll="true") if _name(u) != "daemon" and not _deleted(u)]
     roles = sorted((r.get("name") or r.get("display") for r in om.all("role", v="default")),
                    key=lambda n: (not n.startswith("Shone"), n))
     locations = om.all("location", v="default", tag="Login Location") or om.all("location", v="default")
@@ -282,7 +287,7 @@ def reactivate(om, conn, uuid, actor_uuid):
         om.call("POST", f"user/{uuid}", json={"roles": _role_uuids(om, roles)})
     password = temporary_password()
     _set_password(om, u, password)
-    _set_properties(om, u, shoneSuspended="false", forcePassword="true", lockoutTimestamp="", loginAttempts="0")
+    _set_properties(om, u, shoneSuspended="false", shoneDeleted="false", forcePassword="true", lockoutTimestamp="", loginAttempts="0")
     conn.execute("DELETE FROM suspended WHERE uuid=?", (uuid,))
     out = {"username": u.get("username"), "password": password}
     if not roles:
@@ -290,19 +295,36 @@ def reactivate(om, conn, uuid, actor_uuid):
     return out
 
 
-def delete(om, conn, uuid, actor_uuid):
+def delete(om, conn, uuid, actor_uuid, actor):
+    """Soft delete: the account stops working and moves to the recycle bin."""
     u = _get(om, uuid, actor_uuid)
+    if u.get("retired"):
+        raise Refused("This account is disabled inside OpenMRS already.")
+    if _deleted(u):
+        raise Refused("This account is already in the recycle bin.")
+    if not _suspended(u):
+        suspend(om, conn, uuid, actor_uuid, actor)
+        u = _get(om, uuid, actor_uuid)
+    _set_properties(om, u, shoneDeleted="true")
+    return u.get("username")
+
+
+def erase(om, conn, uuid, actor_uuid):
+    """Remove for good. Only an account that is already in the recycle bin."""
+    u = _get(om, uuid, actor_uuid)
+    if not _deleted(u):
+        raise Refused("Only an account that is in the recycle bin can be erased.", 409)
     provider = _providers(om).get((u.get("person") or {}).get("uuid"))
     try:
         om.call("DELETE", f"user/{uuid}", params={"purge": "true"})
     except Refused as exc:
         if exc.status != 400:
             raise
-        raise Refused("This person has already done work in Bahmni, so the account cannot be deleted "
-                      "without damaging patient records. Use Suspend instead.", 409)
+        raise Refused("This person has recorded work in Bahmni, so the account cannot be erased without "
+                      "damaging patient records. It stays in the recycle bin, unable to sign in.", 409)
     if provider:
         try:
-            om.call("DELETE", f"provider/{provider['uuid']}", params={"reason": "account deleted"})
+            om.call("DELETE", f"provider/{provider['uuid']}", params={"reason": "account erased"})
         except Refused:
             pass
     conn.execute(SCHEMA)

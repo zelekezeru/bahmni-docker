@@ -335,8 +335,112 @@ def users_reactivate(users, om, uuid):
 @app.delete("/api/users/<uuid>")
 @user_admin
 def users_delete(users, om, uuid):
-    name = users.delete(om, db(), uuid, g.user.get("uuid"))
-    log(uname(), "user-delete", key=name)
+    reason = delete_reason()
+    name = users.delete(om, db(), uuid, g.user.get("uuid"), uname())
+    keep_deleted("account", uuid, name, reason)
+    log(uname(), "user-delete", key=name, new=reason)
+    return {"ok": True}
+
+
+# ------------------------------------------------------------- recycle bin
+BIN_SCHEMA = """CREATE TABLE IF NOT EXISTS deletions(kind TEXT, uuid TEXT, label TEXT, by_user TEXT, ts REAL,
+  reason TEXT, ip TEXT, mac TEXT, browser TEXT, email TEXT, PRIMARY KEY(kind, uuid))"""
+SUPER_ROLES = ADMIN_ROLES | {"Shone Super Admin"}
+
+
+def delete_reason():
+    reason = ((request.get_json(silent=True) or {}).get("reason") or "").strip()
+    if len(reason) < 3:
+        import users
+        raise users.Refused("Write why this is being deleted.")
+    return reason[:200]
+
+
+def keep_deleted(kind, uuid, label, reason):
+    import recycle
+    d = recycle.client(request.headers, request.remote_addr)
+    db().execute(BIN_SCHEMA)
+    db().execute("INSERT OR REPLACE INTO deletions VALUES(?,?,?,?,?,?,?,?,?,?)",
+                 (kind, uuid, label, uname(), time.time(), reason, d["ip"], d["mac"], d["browser"], d["email"]))
+
+
+def can_see_bin(user):
+    return can_manage_users(user) or "Shone Recycle Bin" in user["privilege_names"]
+
+
+def bin_action(fn):
+    @wraps(fn)
+    @same_origin
+    @signed_in
+    def wrapper(*a, **kw):
+        import recycle
+        import users
+        if not can_see_bin(g.user):
+            return jsonify(error="Only an administrator can open the recycle bin."), 403
+        om = users.OpenMRS(OPENMRS, request.headers.get("Cookie", ""))
+        try:
+            out = fn(recycle, users, om, *a, **kw)
+        except (users.Refused, recycle.Refused) as exc:
+            db().commit()
+            return jsonify(error=str(exc)), exc.status
+        db().commit()
+        return jsonify(out)
+    return wrapper
+
+
+@app.get("/api/recycle")
+@bin_action
+def recycle_list(recycle, users, om):
+    import reports
+    note, skipped, rows = "", [], []
+    try:
+        rows, skipped = recycle.records(reports.conn)
+    except Exception as exc:
+        note = f"Deleted patient records cannot be read: {str(exc)[:200]}"
+    devices = recycle.Devices()
+    for r in rows:
+        r.update(devices.find(r["ts"], r["uuid"]))
+        if r.get("typed_reason"):
+            r["reason"] = r["typed_reason"]
+    db().execute(BIN_SCHEMA)
+    for d in db().execute("SELECT * FROM deletions").fetchall():
+        rows.append({"kind": d["kind"], "uuid": d["uuid"], "what": d["label"], "patient": "", "number": "", "by": d["by_user"],
+                     "ts": d["ts"], "reason": d["reason"], "ip": d["ip"], "mac": d["mac"], "browser": d["browser"],
+                     "email": d["email"], "restorable": True})
+    rows.sort(key=lambda r: -r["ts"])
+    return {"rows": rows, "note": note, "can_erase": bool(SUPER_ROLES & g.user["role_names"])}
+
+
+@app.post("/api/recycle/<kind>/<uuid>/restore")
+@bin_action
+def recycle_restore(recycle, users, om, kind, uuid):
+    if kind == "account":
+        if not can_manage_users(g.user):
+            raise recycle.Refused("Only someone who manages users can restore an account.", 403)
+        out = users.reactivate(om, db(), uuid, g.user.get("uuid"))
+        db().execute("DELETE FROM deletions WHERE kind='account' AND uuid=?", (uuid,))
+        log(uname(), "restore", module=kind, key=out["username"])
+        return out
+    recycle.restore(om, kind, uuid)
+    log(uname(), "restore", module=kind, key=uuid)
+    return {"ok": True}
+
+
+@app.delete("/api/recycle/<kind>/<uuid>")
+@bin_action
+def recycle_erase(recycle, users, om, kind, uuid):
+    import reports
+    if not SUPER_ROLES & g.user["role_names"]:
+        raise recycle.Refused("Only the super admin can delete something for good.", 403)
+    reason = delete_reason()
+    if kind == "account":
+        name = users.erase(om, db(), uuid, g.user.get("uuid"))
+        db().execute("DELETE FROM deletions WHERE kind='account' AND uuid=?", (uuid,))
+    else:
+        recycle.erase(om, reports.conn, kind, uuid)
+        name = uuid
+    d = recycle.client(request.headers, request.remote_addr)
+    log(uname(), "erase-for-good", module=kind, key=name, new=f"{reason} | {d['ip']} {d['mac']}")
     return {"ok": True}
 
 
@@ -390,7 +494,7 @@ def me():
     out = {"username": uname(), "uuid": g.user.get("uuid"), "features": sorted(_f.features()),
            "has_photo": bool(_f.photo_file(g.user.get("uuid", ""))), "roles": sorted(g.user["role_names"]),
            "privileges": sorted(g.user["privilege_names"]), "is_admin": is_admin(g.user),
-           "can_manage_users": can_manage_users(g.user),
+           "can_manage_users": can_manage_users(g.user), "can_see_bin": can_see_bin(g.user),
            "can_edit_patient_details": can_edit_patient(g.user), "profile": {}, "missing": []}
     try:
         provider = own_provider(g.user)
