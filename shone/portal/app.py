@@ -773,6 +773,7 @@ def desk_staff(fn):
         if not can_use_desk(g.user):
             return jsonify(error="Your role does not use the front desk."), 403
         _desk.prepare(db())
+        db().executescript(_timing.SCHEMA)
         return fn(*a, **kw)
     return wrapper
 
@@ -819,7 +820,14 @@ def desk_card(uuid):
 @app.get("/api/queue")
 @desk_staff
 def queue_list():
-    return jsonify(tickets=_desk.tickets(db(), request.args.get("station") or None))
+    station = request.args.get("station") or None
+    rows = _desk.tickets(db(), station)
+    ahead = 0
+    for r in rows:
+        if station and r["status"] == "waiting":
+            r["estimate"] = _timing.estimate(db(), station, ahead)
+            ahead += 1
+    return jsonify(tickets=rows, late=_timing.late(db()))
 
 
 @app.get("/api/queue/board")
@@ -849,9 +857,92 @@ def queue_move(ticket, action):
     if action in ("up", "down"):
         if not _desk.reorder(db(), ticket, action):
             return jsonify(error="It cannot move further."), 409
+    elif action == "discharge":
+        if not _desk.discharge(db(), ticket):
+            return jsonify(error="That ticket is already closed."), 409
     elif action not in ("call", "done", "cancel") or not _desk.move(db(), ticket, action):
         return jsonify(error="That ticket is already closed."), 409
     return jsonify(ok=True)
+
+
+@app.post("/api/queue/<int:ticket>/send")
+@same_origin
+@desk_staff
+def queue_send(ticket):
+    try:
+        number = _desk.send_on(db(), ticket, (request.get_json(force=True) or {}).get("station"), uname())
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    return jsonify(ok=True, number=number)
+
+
+@app.post("/api/queue/<int:ticket>/reason")
+@same_origin
+@desk_staff
+def queue_reason(ticket):
+    try:
+        _timing.add_reason(db(), ticket, (request.get_json(force=True) or {}).get("reason"), uname())
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    return jsonify(ok=True)
+
+
+@app.get("/api/times/settings")
+@desk_staff
+def times_settings():
+    return jsonify(targets=_timing.targets(db()), reasons=_timing.REASONS, admin=is_admin(g.user))
+
+
+@app.put("/api/times/target")
+@same_origin
+@desk_staff
+def times_target():
+    if not is_admin(g.user):
+        return jsonify(error="Only the administrator can change target times."), 403
+    b = request.get_json(force=True) or {}
+    try:
+        _timing.set_target(db(), b.get("station"), b.get("wait"), b.get("serve"))
+    except (ValueError, TypeError) as exc:
+        return jsonify(error=str(exc)), 400
+    log(uname(), "target-time", key=b.get("station"), new=f"{b.get('wait')} + {b.get('serve')}")
+    db().commit()
+    return jsonify(ok=True)
+
+
+def _times():
+    if not (is_admin(g.user) or "Shone Staff Reports" in g.user["privilege_names"]):
+        return None, (jsonify(error="Only staff allowed to see reports can open this."), 403)
+    try:
+        start, end = _timing.date_range(request.args.get("from"), request.args.get("to"))
+    except ValueError as exc:
+        return None, (jsonify(error=str(exc)), 400)
+    records, warning = [], ""
+    try:
+        records = _timing.record_visits(start, end)
+    except Exception:  # the queue figures are still useful without the medical records
+        app.logger.exception("visit records")
+        warning = "Diagnoses and visit records could not be read; only queue times are shown."
+    data = _timing.report(db(), start, end, records)
+    data["warning"] = warning
+    return data, None
+
+
+@app.get("/api/times")
+@desk_staff
+def times_json():
+    data, err = _times()
+    return err or jsonify(data)
+
+
+@app.get("/api/times.csv")
+@desk_staff
+def times_file():
+    data, err = _times()
+    if err:
+        return err
+    kind = request.args.get("kind") if request.args.get("kind") in ("general", "departments", "cases", "patients") else "patients"
+    return Response(_timing.to_csv(data, kind), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename={kind}-{data['from']}.csv"})
 
 
 @app.get("/api/queue/slip/<int:number>")
@@ -1583,6 +1674,7 @@ def price_decide():
 # ------------------------------------------------- facility: name, logo, plan
 import facility as _facility
 import desk as _desk
+import timing as _timing
 
 FEATURE_BY_PATH = [  # the plan decides which parts of the portal are on
     ("/api/languages", "dictionary"), ("/api/entries", "dictionary"), ("/api/translation", "dictionary"),

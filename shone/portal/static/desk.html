@@ -31,6 +31,14 @@
   .item .who{margin-right:auto;min-width:160px}
   .num{font:700 30px/1 "Ui",sans-serif;min-width:52px}
   .called{border-color:var(--good);border-width:2px}
+  .late{border-color:#B8432F;border-width:2px}
+  .warn{color:#B8432F;font-weight:700}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .stats div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .stats b{display:block;font-size:22px}
+  summary{cursor:pointer;margin:6px 0}
+  details.item{display:block}
+  .row label input{width:90px}
   .muted{color:var(--ink-soft);font-size:14px}
   #msg{min-height:24px;color:var(--good);font-weight:700}
   #msg.bad{color:#B8432F}
@@ -50,7 +58,7 @@
   <h1 id="title"></h1>
   <nav id="tabs">
     <button data-tab="patient" data-t="patient"></button><button data-tab="queue" data-t="queue"></button>
-    <button data-tab="board" data-t="board"></button><button data-tab="report" data-t="report" hidden></button>
+    <button data-tab="board" data-t="board"></button><button data-tab="report" data-t="report" hidden></button><button data-tab="times" data-t="times"></button>
   </nav>
   <a class="btn" href="/bahmni/home/index.html" data-t="back"></a>
 </header>
@@ -71,7 +79,17 @@
   </section>
   <section id="queue" hidden>
     <div class="row"><select class="station" id="mine"></select><button class="go" id="next" data-t="next"></button></div>
+    <div id="alerts" role="alert"></div>
     <div id="list"></div>
+  </section>
+  <section id="times" hidden>
+    <h3 data-t="lateNow"></h3><div id="lateList"></div>
+    <div id="reportsOnly" hidden>
+      <form class="row" id="tf"><label data-t="from" for="from"></label><input type="date" id="from"><label data-t="to" for="to"></label><input type="date" id="to">
+        <button class="go" data-t="show"></button></form>
+      <div id="tout"></div>
+    </div>
+    <details id="goals" hidden><summary data-t="goals"></summary><div id="goalList"></div></details>
   </section>
   <section id="board" hidden>
     <div class="row"><button id="full" data-t="full"></button></div>
@@ -97,14 +115,14 @@
       find: "Find", scan: "Scan card", search: "Name or card number, or scan the card", sendTo: "Send to", urgent: "Urgent",
       card: "Print card", add: "Add to queue", none: "No patient found.", next: "Call next", call: "Call", done: "Done", cancel: "Remove",
       empty: "Nobody is waiting here.", full: "Full screen", nothing: "No tickets yet today.", added: "Ticket number", show: "Show",
-      csv: "Download spreadsheet", autoprint: "Print slip", slip: "Print slip", up: "Move up", down: "Move down", et: "Ethiopian calendar", gc: "European calendar", visits: "Visits", diagnoses: "Diagnoses", total: "Total",
+      csv: "Download spreadsheet", times:"Times and delays", lateNow:"Taking longer than it should, now", noLate:"Nothing is late.", waiting:"waiting", serving:"being served", expected:"expected", min:"min", whole:"in hospital", why:"Why?", from:"From", to:"To", goals:"Target times (minutes)", waitT:"Waiting", serveT:"Service", save:"Save", saved:"Saved.", sendNext:"Send to…", discharge:"Discharge", about:"about", general:"General", departments:"Departments", cases:"Cases", patientsT:"Patients", visitsN:"Visits", avg:"Average", med:"Middle", longest:"Longest", over:"Over target", slowest:"Takes longest", dep:"Department", n:"Patients", aw:"Avg wait", as:"Avg service", at:"Avg total", target:"Target", latep:"Late %", mostly:"Time goes on", reasons:"Reasons given", cse:"Case", usual:"Longer than usual", open:"not finished", lateTag:"late", arrivedT:"Arrived", inDep:"In department", noSteps:"Did not pass through the queue.", autoprint: "Print slip", slip: "Print slip", up: "Move up", down: "Move down", et: "Ethiopian calendar", gc: "European calendar", visits: "Visits", diagnoses: "Diagnoses", total: "Total",
       nodata: "Nothing recorded in this month.", note: "A working tally from the records. Check it against the Ministry's current form before sending.",
       signin: "Sign in to the hospital system first, then open this page again." },
     am: { title: "መቀበያ", patient: "ታካሚ", queue: "ወረፋ", board: "የመጠበቂያ ማሳያ", report: "ወርሃዊ ሪፖርት", back: "ተመለስ",
       find: "ፈልግ", scan: "ካርድ ቃኝ", search: "ስም ወይም የካርድ ቁጥር", sendTo: "ወደ", urgent: "አስቸኳይ",
       card: "ካርድ አትም", add: "ወረፋ አስይዝ", none: "ታካሚ አልተገኘም።", next: "ቀጣይ ጥራ", call: "ጥራ", done: "ተጠናቋል", cancel: "አስወግድ",
       empty: "እዚህ የሚጠብቅ የለም።", full: "ሙሉ ማሳያ", nothing: "ዛሬ ወረፋ የለም።", added: "የወረፋ ቁጥር", show: "አሳይ",
-      csv: "ሰንጠረዥ አውርድ", autoprint: "ትኬት አትም", slip: "ትኬት አትም", up: "ወደ ላይ", down: "ወደ ታች", et: "የኢትዮጵያ ዘመን አቆጣጠር", gc: "የአውሮፓ ዘመን አቆጣጠር", visits: "ጉብኝቶች", diagnoses: "ምርመራ ውጤቶች", total: "ድምር",
+      csv: "ሰንጠረዥ አውርድ", times:"ጊዜ እና መዘግየት", lateNow:"አሁን ከሚገባው በላይ እየቆዩ ያሉ", noLate:"የዘገየ የለም።", waiting:"በመጠበቅ ላይ", serving:"በአገልግሎት ላይ", expected:"የሚጠበቀው", min:"ደቂቃ", whole:"በሆስፒታሉ", why:"ምክንያት?", from:"ከ", to:"እስከ", goals:"የዒላማ ጊዜ (ደቂቃ)", waitT:"መጠበቅ", serveT:"አገልግሎት", save:"አስቀምጥ", saved:"ተቀምጧል።", sendNext:"ወደ … ላክ", discharge:"አሰናብት", about:"በግምት", general:"አጠቃላይ", departments:"ክፍሎች", cases:"ሕመሞች", patientsT:"ታካሚዎች", visitsN:"ጉብኝቶች", avg:"አማካይ", med:"መካከለኛ", longest:"ረጅሙ", over:"ከዒላማ በላይ", slowest:"ረጅም ጊዜ የሚወስደው", dep:"ክፍል", n:"ታካሚዎች", aw:"አማካይ ጥበቃ", as:"አማካይ አገልግሎት", at:"አማካይ ድምር", target:"ዒላማ", latep:"የዘገየ %", mostly:"ጊዜ የሚጠፋው", reasons:"የተሰጡ ምክንያቶች", cse:"ሕመም", usual:"ከተለመደው በላይ", open:"አልተጠናቀቀም", lateTag:"ዘግይቷል", arrivedT:"የደረሱበት", inDep:"በክፍሉ", noSteps:"በወረፋ አላለፉም።", autoprint: "ትኬት አትም", slip: "ትኬት አትም", up: "ወደ ላይ", down: "ወደ ታች", et: "የኢትዮጵያ ዘመን አቆጣጠር", gc: "የአውሮፓ ዘመን አቆጣጠር", visits: "ጉብኝቶች", diagnoses: "ምርመራ ውጤቶች", total: "ድምር",
       nodata: "በዚህ ወር የተመዘገበ የለም።", note: "ከመዝገቡ የተቆጠረ ማጠቃለያ ነው። ከመላክዎ በፊት ከሚኒስቴሩ ቅጽ ጋር ያመሳክሩ።",
       signin: "መጀመሪያ ወደ ሆስፒታሉ ሲስተም ይግቡ።" } };
   var ET = ["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
@@ -147,13 +165,29 @@
 
   function loadQueue() {
     return call(API + "queue?station=" + encodeURIComponent($("mine").value)).then(function (d) {
+      // do not redraw while someone is choosing from a list
+      if (document.activeElement && document.activeElement.tagName === "SELECT" && $("list").contains(document.activeElement)) { return d.tickets; }
+      var lateBy = {};
+      (d.late || []).forEach(function (x) { lateBy[x.id] = x; });
+      $("alerts").innerHTML = (d.late || []).length ? "<p class='warn'>⚠ " + esc(t("lateNow")) + ": " + d.late.length + "</p>" : "";
       $("list").innerHTML = d.tickets.length ? "" : "<p>" + esc(t("empty")) + "</p>";
       d.tickets.forEach(function (k) {
         var row = document.createElement("div");
-        row.className = "item" + (k.status === "called" ? " called" : "");
-        row.innerHTML = "<span class='num'>" + k.number + "</span><div class='who'><b>" + esc(k.name) + "</b><div class='muted'>" + esc(k.identifier) + (k.urgent ? " · " + esc(t("urgent")) : "") + "</div></div>" +
+        var x = lateBy[k.id];
+        row.className = "item" + (k.status === "called" ? " called" : "") + (x ? " late" : "");
+        row.innerHTML = "<span class='num'>" + k.number + "</span><div class='who'><b>" + esc(k.name) + "</b><div class='muted'>" + esc(k.identifier) + (k.urgent ? " · " + esc(t("urgent")) : "") + (k.estimate !== undefined ? " · " + esc(t("about")) + " " + k.estimate + " " + esc(t("min")) : "") + "</div>" +
+          (x ? "<div class='warn'>" + esc(lateText(x)) + "</div>" : "") + "</div>" +
           (k.status === "waiting" ? ["up", "down", "call", "done", "cancel", "slip"] : ["call", "done", "cancel", "slip"]).map(function (a) { return "<button type='button' data-a='" + a + "'>" + esc(t(a)) + "</button>"; }).join("");
         Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) { b.onclick = function () { var a = b.getAttribute("data-a"); if (a === "slip") { printSlip(k.number); } else { move(k.id, a); } }; });
+        var send = document.createElement("select");
+        send.setAttribute("aria-label", t("sendNext"));
+        send.innerHTML = "<option value=''>" + esc(t("sendNext")) + "</option>" + info.stations.filter(function (s) { return s !== k.station; }).map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
+        send.onchange = function () { call(API + "queue/" + k.id + "/send", { station: send.value }).then(function () { send.blur(); loadQueue(); }).catch(function (e) { send.blur(); fail(e); }); };
+        var out = document.createElement("button");
+        out.type = "button"; out.textContent = t("discharge");
+        out.onclick = function () { move(k.id, "discharge"); };
+        row.appendChild(send); row.appendChild(out);
+        if (x) { row.appendChild(reasonBox(x)); }
         $("list").appendChild(row);
       });
       return d.tickets;
@@ -165,6 +199,82 @@
       $("tiles").innerHTML = d.board.length ? d.board.map(function (s) {
         return "<div class='tile'><b>" + esc(s.station) + "</b><div class='now'>" + (s.now.join(" ") || "–") + "</div><div class='muted'>" + s.next.join(" · ") + "</div></div>";
       }).join("") : "<p>" + esc(t("nothing")) + "</p>";
+    }).catch(fail);
+  }
+
+  var reasons = [];
+  function lateText(x) {
+    var text = x.stage_late ? t(x.state === "called" ? "serving" : "waiting") + " " + x.minutes + " " + t("min") + " (" + t("expected") + " " + x.limit + ")" : "";
+    if (x.visit_late) { text += (text ? " · " : "") + t("whole") + " " + x.total + " " + t("min"); }
+    return "⚠ " + text;
+  }
+  function reasonBox(x) {
+    var s = document.createElement("select");
+    s.setAttribute("aria-label", t("why"));
+    var list = reasons.indexOf(x.reason) < 0 && x.reason ? reasons.concat([x.reason]) : reasons;
+    s.innerHTML = "<option value=''>" + esc(t("why")) + "</option>" + list.map(function (r) { return "<option" + (r === x.reason ? " selected" : "") + ">" + esc(r) + "</option>"; }).join("");
+    s.onchange = function () { if (s.value) { call(API + "queue/" + x.id + "/reason", { reason: s.value }).then(function () { s.blur(); say(t("saved")); }).catch(fail); } };
+    return s;
+  }
+  function loadLate() {
+    call(API + "queue").then(function (d) {
+      var box = $("lateList");
+      if (box.contains(document.activeElement)) { return; }
+      box.innerHTML = d.late.length ? "" : "<p>" + esc(t("noLate")) + "</p>";
+      d.late.forEach(function (x) {
+        var row = document.createElement("div");
+        row.className = "item late";
+        row.innerHTML = "<span class='num'>" + x.number + "</span><div class='who'><b>" + esc(x.name) + "</b> · " + esc(x.station) + "<div class='warn'>" + esc(lateText(x)) + "</div></div>";
+        row.appendChild(reasonBox(x));
+        box.appendChild(row);
+      });
+    }).catch(fail);
+  }
+  function grid(heads, rows) {
+    return "<div class='scroll'><table><tr>" + heads.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr>" +
+      rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(c === null ? "–" : c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>";
+  }
+  function timesReport() {
+    var q = "?from=" + $("from").value + "&to=" + $("to").value;
+    say("");
+    call(API + "times" + q).then(function (d) {
+      var g = d.general, link = function (k) { return " <a class='btn' href='" + API + "times.csv" + q + "&kind=" + k + "'>" + esc(t("csv")) + "</a>"; };
+      $("from").value = d.from; $("to").value = d.to;
+      var html = (d.warning ? "<p class='warn'>" + esc(d.warning) + "</p>" : "") + "<h3>" + esc(t("general")) + link("general") + "</h3><div class='stats'>" +
+        [["visitsN", g.visits], ["avg", g.average], ["med", g.median], ["longest", g.longest], ["over", g.over_target], ["slowest", g.slowest]].map(function (s) {
+          return "<div>" + esc(t(s[0])) + "<b>" + esc(s[1] === null || s[1] === "" ? "–" : s[1]) + "</b></div>"; }).join("") + "</div>";
+      html += "<h3>" + esc(t("departments")) + link("departments") + "</h3>" + grid(["dep", "n", "aw", "as", "at", "target", "latep", "mostly", "reasons"].map(t),
+        d.departments.map(function (x) { return [x.department, x.patients, x.avg_wait, x.avg_serve, x.avg_total, x.target, x.late_percent, x.mostly, x.reasons]; }));
+      html += "<h3>" + esc(t("cases")) + link("cases") + "</h3>" + grid(["cse", "visitsN", "avg", "med", "longest"].map(t),
+        d.cases.map(function (c) { return [c["case"], c.visits, c.average, c.median, c.longest]; }));
+      html += "<h3>" + esc(t("patientsT")) + link("patients") + "</h3>" + d.patients.slice(0, 200).map(function (v) {
+        var flag = v.late ? t("over") : v.longer_than_usual ? t("usual") : "";
+        return "<details class='item" + (flag ? " late" : "") + "'><summary><b>" + esc(v.name || v.identifier) + "</b> · " + esc(v.day) + " · " + (v.minutes === null ? esc(t("open")) : v.minutes + " " + esc(t("min"))) +
+          (flag ? " <span class='warn'>" + esc(flag) + "</span>" : "") + "</summary><div class='muted'>" + esc(v.identifier) + " · " + esc(v["case"]) + "</div>" +
+          (v.steps.length ? grid(["dep", "arrivedT", "waitT", "serveT", "inDep", "why"].map(t), v.steps.map(function (s) { return [s.station + (s.late ? " (" + t("lateTag") + ")" : ""), s.arrived, s.wait, s.serve, s.total, s.reason]; })) : "<p class='muted'>" + esc(t("noSteps")) + "</p>") + "</details>";
+      }).join("");
+      $("tout").innerHTML = html;
+    }).catch(function (e) { $("tout").innerHTML = ""; fail(e); });
+  }
+  function openTimes() {
+    $("reportsOnly").hidden = !info.reports;
+    if (info.reports) { timesReport(); }
+    call(API + "times/settings").then(function (d) {
+      $("goals").hidden = !d.admin;
+      $("goalList").innerHTML = "";
+      Object.keys(d.targets).forEach(function (name) {
+        var row = document.createElement("form");
+        row.className = "row";
+        row.innerHTML = "<b style='min-width:130px'>" + esc(name) + "</b><label>" + esc(t("waitT")) + " <input type='number' min='0' style='width:90px' value='" + d.targets[name][0] + "'></label><label>" +
+          esc(t("serveT")) + " <input type='number' min='0' style='width:90px' value='" + d.targets[name][1] + "'></label><button>" + esc(t("save")) + "</button>";
+        row.onsubmit = function (e) {
+          e.preventDefault();
+          var n = row.querySelectorAll("input");
+          fetch(API + "times/target", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ station: name, wait: n[0].value, serve: n[1].value }) })
+            .then(function (r) { say(r.ok ? t("saved") : r.status, !r.ok); });
+        };
+        $("goalList").appendChild(row);
+      });
     }).catch(fail);
   }
 
@@ -194,10 +304,11 @@
 
   function show(name) {
     tab = name; say("");
-    ["patient", "queue", "board", "report"].forEach(function (n) { $(n).hidden = n !== name; });
+    ["patient", "queue", "board", "report", "times"].forEach(function (n) { $(n).hidden = n !== name; });
     Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === name); });
     clearInterval(timer);
-    var load = name === "queue" ? loadQueue : name === "board" ? loadBoard : null;
+    var load = name === "queue" ? loadQueue : name === "board" ? loadBoard : name === "times" ? loadLate : null;
+    if (name === "times") { openTimes(); }
     if (load) { load(); timer = setInterval(load, 8000); }
     history.replaceState(null, "", "#" + name);
   }
@@ -224,6 +335,7 @@
   $("paper").onchange = function () { try { localStorage.setItem("shonePaper", $("paper").value); } catch (e) { } };
   $("auto").onchange = function () { try { localStorage.setItem("shoneAutoPrint", $("auto").checked ? "1" : "0"); } catch (e) { } };
   $("find").onsubmit = function (e) { e.preventDefault(); search(); };
+  $("tf").onsubmit = function (e) { e.preventDefault(); timesReport(); };
   $("rep").onsubmit = function (e) { e.preventDefault(); report(); };
   $("cal").onchange = months;
   $("mine").onchange = function () { try { localStorage.setItem("shoneStation", $("mine").value); } catch (e) { } loadQueue(); };
@@ -238,6 +350,7 @@
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.onclick = function () { show(b.getAttribute("data-tab")); }; });
   call(API + "desk/info").then(function (d) {
     info = d;
+    call(API + "times/settings").then(function (s) { reasons = s.reasons; }).catch(fail);
     $("title").textContent = d.name + " · " + t("title");
     document.title = $("title").textContent;
     Array.prototype.forEach.call(document.querySelectorAll(".station"), function (s) {
@@ -247,7 +360,7 @@
     document.querySelector("[data-tab=report]").hidden = !d.reports;
     $("cal").value = d.calendar === "gc" ? "gc" : "et"; months();
     var want = location.hash.slice(1);
-    show(["queue", "board"].indexOf(want) >= 0 || (want === "report" && d.reports) ? want : "patient");
+    show(["queue", "board", "times"].indexOf(want) >= 0 || (want === "report" && d.reports) ? want : "patient");
   }).catch(function (e) { $("title").textContent = t("title"); fail(e); });
 })();
 </script>

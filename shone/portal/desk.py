@@ -19,15 +19,18 @@ AGE_GROUPS = ["under 5", "5-14", "15-29", "30-64", "65+", "unknown"]
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, number INTEGER,
   station TEXT, patient_uuid TEXT, identifier TEXT, name TEXT, urgent INTEGER DEFAULT 0,
-  status TEXT DEFAULT 'waiting', created_at REAL, created_by TEXT, called_at REAL, done_at REAL, pos REAL);
+  status TEXT DEFAULT 'waiting', created_at REAL, created_by TEXT, called_at REAL, done_at REAL, pos REAL,
+  discharged_at REAL);
 """
 
 
 def prepare(conn):
     conn.executescript(SCHEMA)
-    if "pos" not in [r[1] for r in conn.execute("PRAGMA table_info(queue)")]:
-        conn.execute("ALTER TABLE queue ADD COLUMN pos REAL")
-        conn.commit()
+    have = [r[1] for r in conn.execute("PRAGMA table_info(queue)")]
+    for column in ("pos", "discharged_at"):
+        if column not in have:
+            conn.execute(f"ALTER TABLE queue ADD COLUMN {column} REAL")
+    conn.commit()
 
 
 def today():
@@ -35,7 +38,7 @@ def today():
     return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)).date().isoformat()
 
 
-def add_ticket(conn, station, uuid, identifier, name, urgent, user):
+def add_ticket(conn, station, uuid, identifier, name, urgent, user, number=None):
     if station not in STATIONS:
         raise ValueError("Choose where the patient is going.")
     if not (identifier or name):
@@ -48,10 +51,11 @@ def add_ticket(conn, station, uuid, identifier, name, urgent, user):
     if held:
         conn.rollback()
         raise ValueError(f"Already in this queue with number {held[0]}.")
-    number = conn.execute("SELECT COALESCE(MAX(number),0)+1 FROM queue WHERE day=?", (day,)).fetchone()[0]
+    number = number or conn.execute("SELECT COALESCE(MAX(number),0)+1 FROM queue WHERE day=?", (day,)).fetchone()[0]
+    pos = conn.execute("SELECT MAX(COALESCE(MAX(pos),0), COALESCE(MAX(number),0))+1 FROM queue WHERE day=?", (day,)).fetchone()[0]
     conn.execute("INSERT INTO queue(day,number,station,patient_uuid,identifier,name,urgent,created_at,created_by,pos) "
                  "VALUES(?,?,?,?,?,?,?,?,?,?)",
-                 (day, number, station, uuid, identifier[:50], name[:120], int(bool(urgent)), time.time(), user, number))
+                 (day, number, station, uuid, identifier[:50], name[:120], int(bool(urgent)), time.time(), user, pos))
     conn.commit()
     return number
 
@@ -84,6 +88,26 @@ def move(conn, ticket, action):
     return cur.rowcount == 1
 
 
+def send_on(conn, ticket, station, user):
+    """Finish here and join the next department's queue with the same number."""
+    r = conn.execute("SELECT * FROM queue WHERE id=? AND day=? AND status IN ('waiting','called')",
+                     (ticket, today())).fetchone()
+    if not r or station not in STATIONS or station == r["station"]:
+        raise ValueError("Choose another department.")
+    number = add_ticket(conn, station, r["patient_uuid"], r["identifier"], r["name"], r["urgent"], user, r["number"])
+    move(conn, ticket, "done")
+    return number
+
+
+def discharge(conn, ticket):
+    """The patient leaves the hospital: the visit's clock stops."""
+    now = time.time()
+    cur = conn.execute("UPDATE queue SET status='done', done_at=?, discharged_at=? WHERE id=? "
+                       "AND status IN ('waiting','called')", (now, now, ticket))
+    conn.commit()
+    return cur.rowcount == 1
+
+
 def reorder(conn, ticket, direction):
     """Swap a waiting ticket with the one before or after it. Urgent patients stay ahead."""
     conn.execute("BEGIN IMMEDIATE")
@@ -105,7 +129,7 @@ def reorder(conn, ticket, direction):
 
 def slip(conn, number):
     """Today's ticket by number, with how many are waiting before it at the same place."""
-    row = conn.execute("SELECT * FROM queue WHERE day=? AND number=?", (today(), number)).fetchone()
+    row = conn.execute("SELECT * FROM queue WHERE day=? AND number=? ORDER BY id DESC", (today(), number)).fetchone()
     if not row:
         return None
     ids = [r["id"] for r in tickets(conn, row["station"]) if r["status"] == "waiting"]
@@ -268,7 +292,7 @@ def monthly_csv(data):
 
     def safe(v):  # stop a spreadsheet running a diagnosis text as a formula
         v = str(v)
-        return "'" + v if v[:1] in "=+-@\t\r" else v
+        return "'" + v if v and v[0] in "=+-@\t\r" else v
     w.writerow(["From", data["from"], "To", data["to"]])
     for title, key in (("Visits", "visits"), ("Diagnoses", "diagnoses")):
         w.writerow([])
