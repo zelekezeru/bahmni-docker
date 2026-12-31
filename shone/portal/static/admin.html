@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMR Portal</title>
+<link rel="stylesheet" href="/bahmni_config/openmrs/apps/facility/theme-vars.css" id="themeVars">
+<style>
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-024F,U+2000-206F,U+20AC}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-024F,U+2000-206F,U+20AC}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2") format("woff2");font-weight:700;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
+  /* Charting ink on clean paper, with one warm accent: the Meskel daisy (Adey Abeba) */
+  :root{--paper:var(--t-bg,#F7F8FC);--surface:var(--t-surface,#FFFFFF);--ink:var(--t-ink,#1C2340);--text:var(--t-text,#1C2340);--ink-soft:var(--t-muted,#545C7E);--line:var(--t-line,#E2E5EF);--daisy:var(--t-accent,#E9A800);--daisy-tint:var(--t-accent-tint,#FFF6DA);--good:var(--t-good,#2F7D5C);--alert:var(--t-alert,#B8432F);
+        --p:var(--ink);--a:var(--good);--muted:var(--ink-soft);--warn:#9A5B00}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--paper);color:var(--text);font:400 var(--t-text-size,15px)/1.55 "Ui",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+  aside.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);padding:22px 0 16px}
+  aside.rail header{padding:0 22px 22px;display:flex;flex-direction:column;gap:10px}
+  aside.rail header h1{margin:0;font-size:calc(17px * var(--t-head-scale,1));line-height:1.3;font-weight:var(--t-head-weight,700);letter-spacing:-.01em}
+  #hdrLogo{height:44px !important;width:auto;align-self:flex-start;border-radius:6px;background:none !important;padding:0 !important}
+  nav{display:flex;flex-direction:column;padding:0 10px;gap:2px}
+  nav button{all:unset;cursor:pointer;display:block;padding:9px 14px 9px 16px;border-radius:8px;color:var(--ink-soft);font:400 15px/1.3 "Ui",sans-serif;position:relative}
+  nav button:hover{background:var(--paper);color:var(--text)}
+  nav button.on{color:var(--text);font-weight:700;background:var(--paper)}
+  nav button.on::before{content:"";position:absolute;left:4px;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--daisy)}
+  nav button:focus-visible{outline:2px solid var(--daisy);outline-offset:1px}
+  .rail-foot{margin-top:auto;padding:16px 22px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-soft)}
+  .rail-foot button,.rail-foot a{all:unset;cursor:pointer;color:var(--text);font-size:14px}
+  .rail-foot button:hover,.rail-foot a:hover{text-decoration:underline}
+  main{padding:34px 44px 60px;max-width:1180px;width:100%}
+  main h3{font-size:calc(19px * var(--t-head-scale,1));line-height:1.3;margin:34px 0 12px;font-weight:var(--t-head-weight,700);letter-spacing:-.01em}
+  main section > h3:first-child{margin-top:0}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  input,select,textarea{font:inherit;color:var(--text);padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--daisy-tint)}
+  label{color:var(--ink-soft)}
+  .btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:9px 16px;border-radius:var(--t-btn-radius,8px);
+       background:var(--t-btn-bg,var(--ink));color:var(--t-btn-fg,#fff);box-shadow:inset 0 0 0 1.5px var(--t-btn-border,transparent);font:700 14px/1.2 "Ui",sans-serif;text-decoration:none}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.green{background:var(--good);color:#fff;box-shadow:none}
+  .btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)} .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+  .btn:focus-visible{outline:2px solid var(--daisy);outline-offset:2px}
+  .btn:disabled,.btn[disabled]{opacity:.45;cursor:default}
+  table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface)}
+  th{position:sticky;top:0;background:var(--surface);text-align:left;color:var(--ink-soft);font-weight:400;font-size:13px;border-bottom:1px solid var(--ink);padding:10px 10px 8px}
+  td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+  tr:hover td{background:var(--paper)}
+  td.en{width:36%} td.key{font-size:12px;color:var(--ink-soft);word-break:break-all;width:18%}
+  textarea{width:100%;min-height:36px;resize:vertical}
+  textarea.saved{border-color:var(--good);box-shadow:0 0 0 3px #E3F2EA} textarea.err{border-color:var(--alert);box-shadow:0 0 0 3px #F8E3DE}
+  /* Ledger strip: figures side by side, divided by hairlines, not boxed */
+  .cards{display:flex;flex-wrap:wrap;margin:0 0 22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface)}
+  .card{flex:1 1 150px;padding:14px 18px;border-right:1px solid var(--line);cursor:default;min-width:150px}
+  .card:last-child{border-right:0}
+  .card b{display:block;font-size:21px;line-height:1.25;margin:2px 0;font-weight:700;font-variant-numeric:tabular-nums}
+  #langCards .card{cursor:pointer}
+  #langCards .card.on{box-shadow:inset 0 -3px 0 var(--daisy)}
+  #langCards .card b{font-size:17px}
+  .bar{height:4px;background:var(--line);border-radius:2px;margin:8px 0 4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--ink)}
+  .muted{color:var(--ink-soft);font-size:13px} .warn{color:var(--warn);font-size:13px}
+  .msg{overflow-wrap:anywhere;padding:11px 14px;border-left:3px solid var(--daisy);background:var(--daisy-tint);margin:10px 0;border-radius:0 8px 8px 0}
+  .msg.e{border-left-color:var(--alert);background:color-mix(in srgb,var(--alert) 12%,var(--surface));color:var(--text)}
+  .hbar{display:flex;align-items:center;gap:10px;font-size:13px;margin:4px 0;font-variant-numeric:tabular-nums}
+  .hbar span:first-child{width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft)}
+  .hbar .b{height:10px;background:var(--ink);border-radius:0 5px 5px 0}
+  .hbar .m{color:var(--ink-soft)}
+  .below{color:var(--alert);font-weight:700} .above{color:var(--good);font-weight:700}
+  dialog{border:0;border-radius:14px;background:var(--surface);color:var(--text);max-width:640px;width:92%;padding:26px;box-shadow:0 24px 64px rgba(28,35,64,.28)}
+  dialog::backdrop{background:rgba(28,35,64,.35)}
+  dialog h3{margin-top:0}
+  .tag{display:inline-block;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin:2px;font-size:12px;color:var(--ink-soft)}
+  .hide{display:none !important}
+  .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 14px;max-height:190px;overflow:auto;margin:8px 0}
+  .checks label{display:flex;gap:8px;align-items:center;font-size:13px}
+  #acctDlg{max-width:720px}
+  @media (max-width:760px){#tab-avail thead{display:none}
+    #tab-avail table,#tab-avail tbody,#tab-avail tr,#tab-avail td{display:block;width:auto}
+    #tab-avail tr{border-bottom:1px solid var(--line);padding:10px 12px} #tab-avail td{border:0;padding:2px 0} #tab-avail td:empty{display:none}
+    #tab-avail .acts{white-space:normal;text-align:left;padding-top:8px}}
+  #aStockRow{flex-wrap:nowrap;align-items:flex-start}
+  @media (max-width:760px){#tab-bin thead{display:none} #tab-bin table,#tab-bin tbody,#tab-bin tr,#tab-bin td{display:block;width:auto}
+    #tab-bin tr{border-bottom:1px solid var(--line);padding:10px 12px} #tab-bin td{border:0;padding:2px 0} #tab-bin .acts{text-align:left;padding-top:8px}}
+  .acts{white-space:nowrap;text-align:right} .acts .btn{padding:6px 10px;font-size:13px;margin-left:4px}
+  @media (max-width:760px){#tab-users thead{display:none}
+    #tab-users table,#tab-users tbody,#tab-users tr,#tab-users td{display:block;width:auto}
+    #tab-users tr{border-bottom:1px solid var(--line);padding:10px 12px}
+    #tab-users td{border:0;padding:2px 0}
+    #tab-users .acts{white-space:normal;text-align:left;display:flex;flex-wrap:wrap;gap:8px;padding-top:8px} #tab-users .acts .btn{margin:0;padding:9px 12px}}
+  .ap-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin:10px 0 18px}
+  .ap-grid h4{font-size:15px;margin:16px 0 8px;font-weight:var(--t-head-weight,700)}
+  .ap-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+  .ap-fields label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+  .ap-fields input[type=color]{width:100%;height:38px;padding:3px;cursor:pointer}
+  .ap-fields input[type=range]{width:100%;padding:0;border:0;accent-color:var(--ink)}
+  .ap-preview{margin-top:16px;padding:18px;border:1px dashed var(--line);border-radius:var(--t-radius,9px);background:var(--surface)}
+  .swatch{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--text)}
+  .swatch i{display:inline-block;width:22px;height:22px;border-radius:50%}
+  .swatch:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+  .modes{display:flex;gap:4px}
+  .modes button{all:unset;cursor:pointer;padding:3px 8px;border-radius:6px;font-size:13px;color:var(--ink-soft)}
+  .modes button.on{background:var(--paper);color:var(--text);font-weight:700}
+  @media (max-width:760px){.ap-grid{grid-template-columns:1fr}}
+  @media (max-width:760px){
+    .shell{display:block}
+    aside.rail{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 0 0;border-right:0;border-bottom:1px solid var(--line)}
+    aside.rail header{padding:0 16px 8px;flex-direction:row;align-items:center;flex:1}
+    aside.rail header h1{font-size:15px}
+    #hdrLogo{height:30px !important}
+    .rail-foot{margin:0;padding:0 16px 8px;border:0;flex-direction:row;gap:14px}
+    #who{display:none}
+    nav{flex-direction:row;overflow-x:auto;width:100%;padding:0 8px;gap:0;scrollbar-width:none}
+    nav button{white-space:nowrap;padding:10px 12px;border-radius:0}
+    nav button.on{background:none}
+    nav button.on::before{left:12px;right:12px;top:auto;bottom:0;width:auto;height:3px}
+    main{padding:20px 16px 60px}
+    td.key{display:none} td.en{width:auto}
+    .card{flex-basis:50%;border-bottom:1px solid var(--line)}
+  }
+  /* phones: wide tables scroll inside themselves, never the whole page */
+  @media (max-width:760px){#tab-history table,#tab-prices table,#tab-finance table,#tab-reports table,#tab-dict table{display:block;overflow-x:auto;max-width:100%}
+    #tab-history input,#tab-prices input,#tab-prices select,#tab-finance input{max-width:100%}}
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="rail">
+  <header><h1 data-t="title">EMR Portal</h1></header>
+  <nav>
+  <button data-tab="dict" class="on" data-t="dict">Language dictionary</button>
+  <button data-tab="users" class="hide" data-t="users">Users</button>
+  <button data-tab="bin" class="hide" data-t="bin">Recycle bin</button>
+  <button data-tab="avail" class="hide" data-t="avail">Availability</button>
+  <button data-tab="reports" data-t="reports">Staff reports</button>
+  <button data-tab="finance" data-t="finance">Finance and stock</button>
+  <button data-tab="prices" data-t="prices">Prices</button>
+  <button data-tab="settings" data-t="settings">Settings</button>
+  <button data-tab="history" data-t="history">Change history</button>
+</nav>
+  <div class="rail-foot">
+    <span id="who"></span>
+    <div class="modes" id="modeSwitch"><button data-mode="light" data-t="modeLight">Light</button><button data-mode="dark" data-t="modeDark">Dark</button><button data-mode="auto" data-t="modeAuto">Auto</button></div>
+    <button id="langBtn">አማርኛ</button>
+    <a href="/bahmni/home/" data-t="back">Back</a>
+  </div>
+</aside>
+<main>
+  <div id="denied" class="msg e hide"></div>
+
+  <section id="tab-dict">
+    <div class="cards" id="langCards"></div>
+    <div class="row">
+      <input id="q" placeholder="Search words…" data-tp="search" size="28">
+      <select id="module"><option value="" data-t="allScreens">All screens</option></select>
+      <label><input type="checkbox" id="missing"> <span data-t="onlyMissing">Only words not translated yet</span></label>
+      <span class="sp" style="flex:1"></span>
+      <button class="btn ghost" id="addLangBtn" data-t="addLang">+ Add language</button>
+      <button class="btn ghost" id="importBtn" data-t="import">Import CSV / PDF</button>
+      <a class="btn ghost" id="exportBtn" data-t="export">Export CSV</a>
+      <button class="btn green" id="publishBtn" data-t="publish">Publish to the screens</button>
+    </div>
+    <div id="dictMsg"></div>
+    <table><thead><tr><th data-t="screen">Screen</th><th data-t="english">English</th><th data-t="translation">Translation</th><th data-t="by">Last change</th></tr></thead>
+      <tbody id="rows"></tbody></table>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="prev">‹</button><span id="pageInfo" class="muted"></span><button class="btn ghost" id="next">›</button></div>
+  </section>
+
+  <section id="tab-users" class="hide">
+    <div class="row">
+      <input type="search" id="uq" data-tp="searchUsers">
+      <select id="ustatus"><option value="" data-t="everyone">Everyone</option><option value="active" data-t="st_active">Active</option><option value="suspended" data-t="st_suspended">Suspended</option><option value="disabled" data-t="st_disabled">Disabled</option></select>
+      <button class="btn" id="uAdd" data-t="addUser">+ Add user</button>
+    </div>
+    <div id="uMsg"></div>
+    <div style="overflow-x:auto"><table><thead><tr><th data-t="person">Name</th><th data-t="username">User name</th><th data-t="roles">Roles</th><th data-t="status">Status</th><th></th></tr></thead><tbody id="uRows"></tbody></table></div>
+  </section>
+
+  <section id="tab-bin" class="hide">
+    <p class="muted" data-t="binHelp">Nothing is erased when someone deletes it. It waits here and can be put back. Only the super admin can erase it for good.</p>
+    <div class="row"><input type="search" id="bq" data-tp="binSearch"><button class="btn ghost" id="bReload" data-t="refresh">Refresh</button></div>
+    <div id="bMsg"></div>
+    <div style="overflow-x:auto"><table><thead><tr><th data-t="deletedWhen">Deleted</th><th data-t="what">What</th><th data-t="deletedBy">Deleted by</th><th data-t="reason">Reason</th><th data-t="device">Device</th><th></th></tr></thead><tbody id="bRows"></tbody></table></div>
+  </section>
+
+  <section id="tab-avail" class="hide">
+    <p class="muted" data-t="availHelp">Doctors cannot order what is listed here, so no patient pays for it. Take it off the list when it is back.</p>
+    <div class="row"><select id="aKind"><option value="drug" data-t="medicines">Medicines</option><option value="test" data-t="tests">Lab and radiology tests</option></select><button class="btn ghost" id="aReload" data-t="refresh">Refresh</button></div>
+    <div id="aMsg"></div>
+    <div id="aEdit">
+      <div class="row"><input type="search" id="aq" data-tp="findItem"></div>
+      <div id="aPick" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px"></div>
+      <div class="row">
+        <select id="aReason"></select>
+        <input type="text" id="aOther" class="hide" maxlength="120" data-tp="writeReason">
+        <label class="muted"><span data-t="backBy">Expected back</span> <input type="date" id="aBack"></label>
+        <button class="btn" id="aMark" data-t="markOut">Mark not available</button>
+      </div>
+    </div>
+    <h3 data-t="notAvail">Not available now</h3>
+    <div style="overflow-x:auto"><table><thead><tr><th data-t="item">Item</th><th data-t="reason">Reason</th><th data-t="backBy">Expected back</th><th data-t="who">Who</th><th></th></tr></thead><tbody id="aRows"></tbody></table></div>
+    <label class="row" id="aStockRow"><input type="checkbox" id="aStock"> <span data-t="followStock">Also block a medicine when its stock count is zero (turn on only when stock counts are kept up to date)</span></label>
+    <h3 data-t="alreadyOrdered">Already ordered: check before the patient pays</h3>
+    <div style="overflow-x:auto"><table><thead><tr><th data-t="when">When</th><th data-t="patientCol">Patient</th><th data-t="item">Item</th><th data-t="reason">Reason</th></tr></thead><tbody id="aDue"></tbody></table></div>
+    <div id="aReasonsBox" class="hide">
+      <h3 data-t="reasonList">Reasons in the drop-down</h3>
+      <div class="row"><input type="text" id="aNewReason" maxlength="120" data-tp="writeReason"><button class="btn ghost" id="aAddReason" data-t="addReason">Add reason</button></div>
+      <table><tbody id="aReasonRows"></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-reports" class="hide">
+    <div class="row">
+      <label><span data-t="from">From</span> <input type="date" id="rStart"></label>
+      <label><span data-t="to">To</span> <input type="date" id="rEnd"></label>
+      <select id="rRole"><option value="" data-t="allRoles">All roles</option></select>
+      <button class="btn" id="rRun" data-t="show">Show</button>
+      <a class="btn green" id="rPdf" data-t="pdf">Download PDF</a>
+    </div>
+    <p class="muted" data-t="reportHelp">Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.</p>
+    <div id="rMsg"></div>
+    <div id="rCharts"></div>
+    <div style="overflow:auto"><table id="rTable"></table></div>
+  </section>
+
+  <section id="tab-finance" class="hide">
+    <h3 data-t="sales">Sales performance</h3>
+    <div class="row">
+      <label><span data-t="from">From</span> <input type="date" id="sStart"></label>
+      <label><span data-t="to">To</span> <input type="date" id="sEnd"></label>
+      <button class="btn" id="sRun" data-t="show">Show</button>
+      <a class="btn green" id="sPdf" data-t="salesPdf">Sales PDF</a>
+    </div>
+    <div class="cards" id="sCards"></div>
+    <div id="sTables"></div>
+    <h3 data-t="revenue">Revenue, CBHI and stock</h3>
+    <div class="row">
+      <label><span data-t="from">From</span> <input type="date" id="fStart"></label>
+      <label><span data-t="to">To</span> <input type="date" id="fEnd"></label>
+      <button class="btn" id="fRun" data-t="show">Show</button>
+      <a class="btn green" id="fPdf" data-t="revenuePdf">Revenue PDF</a>
+      <a class="btn ghost" id="cPdf" data-t="cbhiPdf">CBHI claim PDF</a>
+      <a class="btn ghost" id="cCsv" data-t="cbhiCsv">CBHI claim CSV</a>
+    </div>
+    <div id="fMsg"></div>
+    <div class="cards" id="fCards"></div>
+    <div id="fTables"></div>
+    <h3 data-t="lowStock">Items below minimum stock</h3>
+    <table id="lowTable"></table>
+  </section>
+
+  <section id="tab-prices" class="hide">
+    <p class="muted" data-t="pricesHelp">A price change needs two people: one proposes, another approves. Only approved changes reach the bills.</p>
+    <div class="row">
+      <input id="pq" placeholder="Search items…" data-tp="searchItems" size="26">
+      <select id="pcat"><option value="" data-t="allGroups">All groups</option></select>
+      <span style="flex:1"></span>
+      <label class="btn ghost" id="pUploadLbl"><span data-t="uploadPrices">Upload price CSV</span><input type="file" id="pFile" accept=".csv" hidden></label>
+      <a class="btn ghost" id="pCsv" data-t="export">Export CSV</a>
+      <a class="btn ghost" id="pPdfBtn" data-t="priceListPdf">Price list PDF</a>
+    </div>
+    <div id="pMsg"></div>
+    <h3 data-t="waiting">Waiting for approval</h3>
+    <div id="pPending"></div>
+    <table><thead><tr><th data-t="group">Group</th><th data-t="item">Item</th><th data-t="price">Price (ETB)</th><th data-t="newPrice">New price</th><th data-t="reason">Reason</th><th></th></tr></thead><tbody id="pRows"></tbody></table>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="pPrev">‹</button><span id="pPage" class="muted"></span><button class="btn ghost" id="pNext">›</button></div>
+    <h3 data-t="decided">Decided changes</h3>
+    <div id="pDone"></div>
+  </section>
+
+  <section id="tab-settings" class="hide">
+    <div style="display:flex;gap:28px;flex-wrap:wrap">
+      <form id="facForm" style="flex:1;min-width:320px">
+        <h3 data-t="facility">Hospital or clinic</h3>
+        <div id="facFields"></div>
+        <button class="btn green" data-t="save">Save</button> <span id="facMsg" class="muted"></span>
+      </form>
+      <div style="width:320px">
+        <h3 data-t="logo">Logo</h3>
+        <div style="border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;min-height:120px">
+          <img id="logoPreview" alt="" style="max-width:260px;max-height:140px"><p id="noLogo" class="muted" data-t="noLogo">No logo yet</p>
+        </div>
+        <label class="btn" style="margin-top:10px"><span data-t="uploadLogo">Upload logo</span><input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+        <p class="muted" data-t="logoHelp">Shown on the login and home pages, this portal and every PDF.</p>
+        <h3 data-t="plan">Plan</h3>
+        <div id="planBox" class="muted"></div>
+      </div>
+    </div>
+
+    <h3 data-t="appearance">Appearance</h3>
+    <p class="muted" data-t="appearanceHelp">Changes show on this page straight away. Press Save to use them on every screen, the help panel, the training hub and this portal.</p>
+    <div class="row" id="presetRow"></div>
+    <div class="ap-grid">
+      <div>
+        <h4 data-t="coloursLight">Colours, light mode</h4>
+        <div class="ap-fields" data-group="light"></div>
+        <h4 data-t="coloursDark">Colours, dark mode</h4>
+        <div class="ap-fields" data-group="dark"></div>
+      </div>
+      <div>
+        <h4 data-t="buttonsHeadings">Buttons, headings and text</h4>
+        <div class="ap-fields" data-group="shape"></div>
+        <div class="ap-preview" id="apPreview">
+          <h3 style="margin-top:0" data-t="previewHeading">Patient queue</h3>
+          <p class="muted" data-t="previewText">This is how headings, text and buttons will look.</p>
+          <div class="row"><button type="button" class="btn" data-t="save">Save</button><button type="button" class="btn ghost" data-t="cancel">Cancel</button><button type="button" class="btn green" data-t="approve">Approve</button></div>
+          <div class="msg" data-t="previewNote">Next step: send the patient to the laboratory.</div>
+        </div>
+      </div>
+    </div>
+    <div class="row"><button class="btn green" id="apSave" data-t="saveAppearance">Save appearance</button>
+      <button class="btn ghost" id="apReset" data-t="resetAppearance">Back to the original look</button><span id="apMsg" class="muted"></span></div>
+  </section>
+
+  <section id="tab-history" class="hide">
+    <table><thead><tr><th data-t="when">When</th><th data-t="who">Who</th><th data-t="what">What</th><th data-t="lang">Language</th><th data-t="word">Word</th><th data-t="old">Before</th><th data-t="new">After</th></tr></thead>
+      <tbody id="hist"></tbody></table>
+  </section>
+</main>
+</div>
+
+<dialog id="langDlg"><form method="dialog" id="langForm">
+  <h3 data-t="addLang">Add language</h3>
+  <p class="muted" data-t="addLangHelp">After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.</p>
+  <div class="row"><input id="lCode" placeholder="code, e.g. gez" required pattern="[a-z]{2,3}(_[A-Z]{2})?" size="10">
+    <input id="lName" placeholder="Name in English, e.g. Ge'ez" required>
+    <input id="lNative" placeholder="Name in the language, e.g. ግዕዝ"></div>
+  <div class="row"><button class="btn" value="ok" data-t="save">Save</button><button class="btn ghost" value="cancel" formnovalidate data-t="cancel">Cancel</button></div>
+</form></dialog>
+
+<dialog id="impDlg"><form method="dialog" id="impForm">
+  <h3 data-t="import">Import CSV / PDF</h3>
+  <p class="muted" data-t="importHelp">CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.</p>
+  <input type="file" id="impFile" accept=".csv,.txt,.pdf" required>
+  <label class="row"><input type="checkbox" id="impOver"> <span data-t="overwrite">Replace words that already have a translation</span></label>
+  <div id="impResult"></div>
+  <div class="row"><button class="btn" id="impPreview" value="preview" data-t="preview">Preview</button>
+    <button class="btn green hide" id="impApply" value="apply" data-t="apply">Apply</button>
+    <button class="btn ghost" value="cancel" formnovalidate data-t="close">Close</button></div>
+</form></dialog>
+
+<dialog id="acctDlg"><form id="acctForm" method="dialog">
+  <h3 id="acctTitle"></h3>
+  <div class="ap-fields">
+    <label><span data-t="givenName">First name</span><input name="given_name" required></label>
+    <label><span data-t="familyName">Father's name</span><input name="family_name" required></label>
+    <label><span data-t="username">User name</span><input name="username" required autocomplete="off"></label>
+    <label><span data-t="gender">Sex</span><select name="gender"><option value="F" data-t="female">Female</option><option value="M" data-t="male">Male</option><option value="U" data-t="unknown">Not stated</option></select></label>
+    <label><span data-t="f_phone">Phone</span><input name="phone" inputmode="tel"></label>
+  </div>
+  <h4 data-t="roles">Roles</h4>
+  <input type="search" id="roleFind" data-tp="findRole">
+  <div id="roleList" class="checks"></div>
+  <h4 data-t="departments">Departments they may sign in to</h4>
+  <div id="depList" class="checks"></div>
+  <div id="acctMsg"></div>
+  <div class="row"><button class="btn green" id="acctSave" value="save" data-t="save">Save</button><button class="btn ghost" value="cancel" formnovalidate data-t="cancel">Cancel</button></div>
+</form></dialog>
+
+<dialog id="pwDlg"><h3 data-t="tempPassword">Temporary password</h3>
+  <p><b id="pwUser"></b></p><p id="pwValue" style="font-size:24px;letter-spacing:1px;user-select:all"></p>
+  <p class="muted" data-t="pwHelp">Give it to the person now. It is not shown again. Ask them to change it when they sign in.</p>
+  <div id="pwWarn"></div>
+  <div class="row"><button class="btn" onclick="pwDlg.close()" data-t="close">Close</button></div></dialog>
+
+<dialog id="userDlg"><div id="userBody"></div><div class="row"><a class="btn green" id="userPdf" data-t="pdf">Download PDF</a><button class="btn ghost" onclick="userDlg.close()" data-t="close">Close</button></div></dialog>
+
+<script>
+(function(){
+  var API = "/openmrs/shone-portal/api";
+  var T = {
+    en:{avail:"Availability",availHelp:"Doctors cannot order what is listed here, so no patient pays for it. Take it off the list when it is back.",medicines:"Medicines",tests:"Lab and radiology tests",findItem:"Search by name…",pickReason:"Choose a reason",otherReason:"Other (write it)",writeReason:"Write the reason",backBy:"Expected back",markOut:"Mark not available",notAvail:"Not available now",isBack:"Available again",allAvail:"Everything is available.",followStock:"Also block a medicine when its stock count is zero (turn on only when stock counts are kept up to date)",alreadyOrdered:"Already ordered: check before the patient pays",patientCol:"Patient",nothingDue:"Nothing to check.",reasonList:"Reasons in the drop-down",addReason:"Add reason",hideIt:"Hide",showIt:"Show",noMatch:"Nothing matches.",chooseItem:"Tick at least one item.",deletedBy:"Deleted by",bin:"Recycle bin",binHelp:"Nothing is erased when someone deletes it. It waits here and can be put back. Only the super admin can erase it for good.",binSearch:"Search deleted items…",refresh:"Refresh",deletedWhen:"Deleted",device:"Device",restore:"Restore",erase:"Delete for good",viewOnly:"View only",noDevice:"Not captured",binEmpty:"The recycle bin is empty.",writeWhy:"Write why you are deleting it:",askRestore:"Put this back?",askErase:"Delete this for good? It can never be brought back.",k_patient:"Patient",k_visit:"Visit",k_encounter:"Encounter",k_obs:"Observation",k_order:"Order",k_program:"Program",k_allergy:"Allergy",k_condition:"Condition",k_appointment:"Appointment",k_account:"Staff account",users:"Users",searchUsers:"Search by name, user name or role…",everyone:"Everyone",st_active:"Active",st_suspended:"Suspended",st_disabled:"Disabled",st_system:"System account",addUser:"+ Add user",newUser:"Add user",editUser:"Edit user",person:"Name",username:"User name",roles:"Roles",status:"Status",givenName:"First name",familyName:"Father's name",gender:"Sex",female:"Female",male:"Male",unknown:"Not stated",departments:"Departments they may sign in to",findRole:"Find a role…",edit:"Edit",resetPw:"Reset password",suspend:"Suspend",reactivate:"Reactivate",del:"Delete",askSuspend:"Suspend {u}? They will not be able to sign in until you reactivate them.",askDelete:"Move {u} to the recycle bin? They will not be able to sign in.",askReset:"Give {u} a new temporary password? The old one stops working.",tempPassword:"Temporary password",pwHelp:"Give it to the person now. It is not shown again. Ask them to change it when they sign in.",noUsers:"No one matches.",title:"{facility} EMR Portal",back:"Back",dict:"Language dictionary",reports:"Staff reports",history:"Change history",search:"Search words…",allScreens:"All screens",onlyMissing:"Only words not translated yet",addLang:"+ Add language",import:"Import CSV / PDF",export:"Export CSV",publish:"Publish to the screens",screen:"Screen",english:"English",translation:"Translation",by:"Last change",from:"From",to:"To",allRoles:"All roles",show:"Show",pdf:"Download PDF",when:"When",who:"Who",what:"What",lang:"Language",word:"Word",old:"Before",new:"After",save:"Save",cancel:"Cancel",preview:"Preview",apply:"Apply",close:"Close",overwrite:"Replace words that already have a translation",
+        reportHelp:"Each person is compared with the median (middle value) of everyone with the same main role. A low number is a question to ask — shifts, leave and department matter — not a verdict.",
+        addLangHelp:"After adding, translate words here or import a file, then press Publish. Words you have not translated show in English.",
+        importHelp:"CSV columns: english, translation (optional: module, key). A PDF can hold a two-column table: English | Translation. You see a preview first; nothing changes until you confirm.",
+        published:"Published. Staff see the change after they sign in again.",saved:"Saved",confirmPublish:"Publish all languages to the screens now?",
+        finance:"Finance and stock",prices:"Prices",settings:"Settings",appearance:"Appearance",appearanceHelp:"Changes show on this page straight away. Press Save to use them on every screen, the help panel, the training hub and this portal.",coloursLight:"Colours, light mode",coloursDark:"Colours, dark mode",buttonsHeadings:"Buttons, headings and text",previewHeading:"Patient queue",previewText:"This is how headings, text and buttons will look.",previewNote:"Next step: send the patient to the laboratory.",saveAppearance:"Save appearance",resetAppearance:"Back to the original look",modeLight:"Light",modeDark:"Dark",modeAuto:"Auto",
+        a_primary:"Main colour (buttons, links)",a_accent:"Highlight colour",a_background:"Page background",a_surface:"Panels and tables",a_text:"Text",a_success:"Confirm (green)",a_danger:"Warning (red)",a_dark_background:"Page background",a_dark_surface:"Panels and tables",a_dark_text:"Text",a_dark_primary:"Main colour",a_button_shape:"Button shape",a_button_style:"Button style",a_radius:"Corner roundness",a_heading_scale:"Heading size",a_heading_weight:"Heading weight",a_text_size:"Text size",a_default_mode:"Mode for everyone (each person can change it)",
+        o_rounded:"Rounded",o_square:"Square",o_pill:"Pill",o_filled:"Filled",o_outline:"Outline",o_soft:"Soft",o_light:"Light",o_dark:"Dark",o_auto:"Like the device",p_ink_daisy:"Ink and daisy",p_forest:"Forest",p_highland_sky:"Highland sky",p_coffee:"Coffee",facility:"Hospital or clinic",logo:"Logo",noLogo:"No logo yet",uploadLogo:"Upload logo",logoHelp:"Shown on the login and home pages, this portal and every PDF.",plan:"Plan",
+        f_system_name:"System name (shown on every screen)",f_name:"Name (English)",f_name_am:"Name (Amharic)",f_short_name:"Short name",f_address:"Address",f_city:"Town or city",f_region:"Region",f_phone:"Phone",f_email:"Email",sales:"Sales performance",salesPdf:"Sales PDF",revenue:"Revenue, CBHI and stock",pricesHelp:"A price change needs two people: one proposes, another approves. Only approved changes reach the bills.",searchItems:"Search items…",allGroups:"All groups",uploadPrices:"Upload price CSV",priceListPdf:"Price list PDF",waiting:"Waiting for approval",group:"Group",item:"Item",price:"Price (ETB)",newPrice:"New price",reason:"Reason",decided:"Decided changes",propose:"Propose",approve:"Approve",reject:"Reject",billed:"Billed",bills:"Bills",patients:"Patients billed",perPatient:"Average per patient",vsPrev:"vs previous period",noPending:"Nothing is waiting.",revenuePdf:"Revenue PDF",cbhiPdf:"CBHI claim PDF",cbhiCsv:"CBHI claim CSV",lowStock:"Items below minimum stock",serviceLine:"By service line",setting:"Outpatient and inpatient",byDoctor:"By ordering doctor",collected:"Collected",invoiced:"Invoiced",unpaid:"Unpaid (all time)",byScheme:"By payment scheme",byCashier:"By cashier",byDept:"By department",topItems:"Top items",cbhiTotal:"CBHI claim for the period",noLow:"No item is below its minimum."},
+    am:{avail:"አቅርቦት",availHelp:"እዚህ የተዘረዘረውን ሐኪም ማዘዝ አይችልም፤ ታካሚም አይከፍልበትም። ሲመለስ ከዝርዝሩ ያውጡት።",medicines:"መድኃኒቶች",tests:"የላብራቶሪና የራዲዮሎጂ ምርመራዎች",findItem:"በስም ፈልግ…",pickReason:"ምክንያት ይምረጡ",otherReason:"ሌላ (ይጻፉ)",writeReason:"ምክንያቱን ይጻፉ",backBy:"የሚመለስበት ቀን",markOut:"የለም ብለህ መዝግብ",notAvail:"አሁን የሌሉ",isBack:"ተመልሷል",allAvail:"ሁሉም አለ።",followStock:"ክምችቱ ዜሮ የሆነ መድኃኒትንም ከልክል (ክምችት በትክክል ሲመዘገብ ብቻ ያብሩ)",alreadyOrdered:"ቀድሞ የታዘዙ፦ ታካሚው ከመክፈሉ በፊት ያረጋግጡ",patientCol:"ታካሚ",nothingDue:"የሚረጋገጥ የለም።",reasonList:"በምርጫ ዝርዝር ውስጥ ያሉ ምክንያቶች",addReason:"ምክንያት ጨምር",hideIt:"ደብቅ",showIt:"አሳይ",noMatch:"የሚዛመድ የለም።",chooseItem:"ቢያንስ አንድ ይምረጡ።",deletedBy:"የሰረዘው",bin:"የተሰረዙ ቅርጫት",binHelp:"ሲሰረዝ ምንም ነገር አይጠፋም። እዚህ ይቆያል፤ መመለስም ይቻላል። ለዘለቄታው ማጥፋት የሚችለው ዋናው አስተዳዳሪ ብቻ ነው።",binSearch:"የተሰረዙትን ፈልግ…",refresh:"አድስ",deletedWhen:"የተሰረዘበት",device:"መሣሪያ",restore:"መልስ",erase:"ለዘለቄታው ሰርዝ",viewOnly:"ለማየት ብቻ",noDevice:"አልተመዘገበም",binEmpty:"ቅርጫቱ ባዶ ነው።",writeWhy:"የሚሰርዙበትን ምክንያት ይጻፉ፦",askRestore:"ይህ ይመለስ?",askErase:"ይህ ለዘለቄታው ይሰረዝ? መመለስ አይቻልም።",k_patient:"ታካሚ",k_visit:"ጉብኝት",k_encounter:"ምርመራ",k_obs:"ምልከታ",k_order:"ትዕዛዝ",k_program:"ፕሮግራም",k_allergy:"አለርጂ",k_condition:"የጤና ሁኔታ",k_appointment:"ቀጠሮ",k_account:"የሠራተኛ መለያ",users:"ተጠቃሚዎች",searchUsers:"በስም፣ በተጠቃሚ ስም ወይም በሚና ፈልግ…",everyone:"ሁሉም",st_active:"ንቁ",st_suspended:"ታግዷል",st_disabled:"ተሰናክሏል",st_system:"የሥርዓት መለያ",addUser:"+ ተጠቃሚ ጨምር",newUser:"ተጠቃሚ ጨምር",editUser:"ተጠቃሚ አስተካክል",person:"ስም",username:"የተጠቃሚ ስም",roles:"ሚናዎች",status:"ሁኔታ",givenName:"ስም",familyName:"የአባት ስም",gender:"ጾታ",female:"ሴት",male:"ወንድ",unknown:"አልተገለጸም",departments:"መግባት የሚችሉባቸው ክፍሎች",findRole:"ሚና ፈልግ…",edit:"አስተካክል",resetPw:"የይለፍ ቃል ቀይር",suspend:"አግድ",reactivate:"እገዳ አንሳ",del:"ሰርዝ",askSuspend:"{u} ይታገድ? እገዳው እስኪነሳ መግባት አይችሉም።",askDelete:"{u} ወደ መልሶ ማግኛ ቅርጫት ይግባ? መግባት አይችሉም።",askReset:"ለ{u} አዲስ ጊዜያዊ የይለፍ ቃል ይሰጥ? አሮጌው አይሠራም።",tempPassword:"ጊዜያዊ የይለፍ ቃል",pwHelp:"አሁን ለባለቤቱ ይስጡ። ዳግመኛ አይታይም። ሲገቡ እንዲቀይሩት ይንገሯቸው።",noUsers:"የሚዛመድ የለም።",title:"{facility} EMR ፖርታል",back:"ተመለስ",dict:"የቋንቋ መዝገበ ቃላት",reports:"የሠራተኞች ሪፖርት",history:"የለውጥ ታሪክ",search:"ቃላት ፈልግ…",allScreens:"ሁሉም ገጾች",onlyMissing:"ያልተተረጎሙ ቃላት ብቻ",addLang:"+ ቋንቋ ጨምር",import:"CSV / PDF አስገባ",export:"CSV አውጣ",publish:"ወደ ገጾቹ አትም",screen:"ገጽ",english:"እንግሊዝኛ",translation:"ትርጉም",by:"የመጨረሻ ለውጥ",from:"ከ",to:"እስከ",allRoles:"ሁሉም ሚናዎች",show:"አሳይ",pdf:"PDF አውርድ",when:"መቼ",who:"ማን",what:"ምን",lang:"ቋንቋ",word:"ቃል",old:"በፊት",new:"በኋላ",save:"አስቀምጥ",cancel:"ሰርዝ",preview:"ቅድመ እይታ",apply:"ተግብር",close:"ዝጋ",overwrite:"ትርጉም ያላቸውን ቃላትም ተካ",
+        reportHelp:"እያንዳንዱ ሰው ተመሳሳይ ዋና ሚና ካላቸው ሁሉ መካከለኛ (ሚዲያን) ቁጥር ጋር ይነጻጸራል። ዝቅተኛ ቁጥር ፍርድ ሳይሆን ጥያቄ ነው — ፈረቃ፣ ፈቃድና የሥራ ክፍል ይወስናሉ።",
+        addLangHelp:"ከጨመሩ በኋላ ቃላትን እዚህ ይተርጉሙ ወይም ፋይል ያስገቡ፣ ከዚያ «አትም» ይጫኑ። ያልተተረጎሙ ቃላት በእንግሊዝኛ ይታያሉ።",
+        importHelp:"የCSV አምዶች፦ english, translation (አማራጭ፦ module, key)። PDF ባለ ሁለት አምድ ሰንጠረዥ ሊይዝ ይችላል፦ እንግሊዝኛ | ትርጉም። መጀመሪያ ቅድመ እይታ ያያሉ፤ እስኪያረጋግጡ ምንም አይለወጥም።",
+        published:"ታትሟል። ሠራተኞች እንደገና ሲገቡ ለውጡን ያያሉ።",saved:"ተቀምጧል",confirmPublish:"ሁሉንም ቋንቋዎች አሁን ወደ ገጾቹ ላትም?",
+        finance:"ፋይናንስና ክምችት",prices:"ዋጋዎች",settings:"ቅንብሮች",appearance:"ገጽታ",appearanceHelp:"ለውጦች በዚህ ገጽ ወዲያው ይታያሉ። በሁሉም ገጾች፣ በእገዛ ፓነሉ፣ በሥልጠና ማዕከሉና በዚህ ፖርታል ለመጠቀም «አስቀምጥ» ይጫኑ።",coloursLight:"ቀለሞች፣ የብርሃን ገጽታ",coloursDark:"ቀለሞች፣ የጨለማ ገጽታ",buttonsHeadings:"ቁልፎች፣ ርዕሶችና ጽሑፍ",previewHeading:"የታካሚ ወረፋ",previewText:"ርዕሶች፣ ጽሑፍና ቁልፎች እንዲህ ይታያሉ።",previewNote:"ቀጣይ ደረጃ፦ ታካሚውን ወደ ላቦራቶሪ ይላኩ።",saveAppearance:"ገጽታውን አስቀምጥ",resetAppearance:"ወደ መጀመሪያው ገጽታ ተመለስ",modeLight:"ብርሃን",modeDark:"ጨለማ",modeAuto:"ራስ-ሰር",
+        a_primary:"ዋና ቀለም (ቁልፎች፣ አገናኞች)",a_accent:"የማጉያ ቀለም",a_background:"የገጽ ዳራ",a_surface:"ፓነሎችና ሰንጠረዦች",a_text:"ጽሑፍ",a_success:"ማረጋገጫ (አረንጓዴ)",a_danger:"ማስጠንቀቂያ (ቀይ)",a_dark_background:"የገጽ ዳራ",a_dark_surface:"ፓነሎችና ሰንጠረዦች",a_dark_text:"ጽሑፍ",a_dark_primary:"ዋና ቀለም",a_button_shape:"የቁልፍ ቅርጽ",a_button_style:"የቁልፍ ዓይነት",a_radius:"የማዕዘን ክብነት",a_heading_scale:"የርዕስ መጠን",a_heading_weight:"የርዕስ ውፍረት",a_text_size:"የጽሑፍ መጠን",a_default_mode:"ለሁሉም የሚሆን ገጽታ (እያንዳንዱ ሰው መቀየር ይችላል)",
+        o_rounded:"ክብ ማዕዘን",o_square:"አራት ማዕዘን",o_pill:"ሞላላ",o_filled:"የተሞላ",o_outline:"ዝርዝር",o_soft:"ቀላል",o_light:"ብርሃን",o_dark:"ጨለማ",o_auto:"እንደ መሣሪያው",p_ink_daisy:"ቀለም እና አደይ",p_forest:"ደን",p_highland_sky:"የደጋ ሰማይ",p_coffee:"ቡና",facility:"ሆስፒታል ወይም ክሊኒክ",logo:"አርማ",noLogo:"እስካሁን አርማ የለም",uploadLogo:"አርማ ጫን",logoHelp:"በሲስተሙ መግቢያና መነሻ ገጾች፣ በዚህ ፖርታልና በሁሉም PDF ላይ ይታያል።",plan:"የአገልግሎት ጥቅል",
+        f_system_name:"የሲስተሙ ስም (በሁሉም ገጽ ይታያል)",f_name:"ስም (እንግሊዝኛ)",f_name_am:"ስም (አማርኛ)",f_short_name:"አጭር ስም",f_address:"አድራሻ",f_city:"ከተማ",f_region:"ክልል",f_phone:"ስልክ",f_email:"ኢሜይል",sales:"የሽያጭ አፈጻጸም",salesPdf:"የሽያጭ PDF",revenue:"ገቢ፣ CBHI እና ክምችት",pricesHelp:"የዋጋ ለውጥ ሁለት ሰው ይፈልጋል፦ አንዱ ያቀርባል፣ ሌላው ያጸድቃል። የጸደቁ ለውጦች ብቻ ወደ ደረሰኝ ይደርሳሉ።",searchItems:"ዕቃ ፈልግ…",allGroups:"ሁሉም ምድቦች",uploadPrices:"የዋጋ CSV ጫን",priceListPdf:"የዋጋ ዝርዝር PDF",waiting:"ማጽደቅ የሚጠብቁ",group:"ምድብ",item:"ዕቃ",price:"ዋጋ (ብር)",newPrice:"አዲስ ዋጋ",reason:"ምክንያት",decided:"የተወሰኑ ለውጦች",propose:"አቅርብ",approve:"አጽድቅ",reject:"ውድቅ አድርግ",billed:"የተጠየቀ",bills:"ደረሰኞች",patients:"የተከፈለባቸው ታካሚዎች",perPatient:"አማካይ በታካሚ",vsPrev:"ከቀዳሚው ወቅት ጋር",noPending:"የሚጠብቅ የለም።",revenuePdf:"የገቢ PDF",cbhiPdf:"የCBHI ጥያቄ PDF",cbhiCsv:"የCBHI ጥያቄ CSV",lowStock:"ከዝቅተኛው ክምችት በታች ያሉ ዕቃዎች",serviceLine:"በአገልግሎት ዘርፍ",setting:"ተመላላሽና ተኝቶ",byDoctor:"በአዘዘው ሐኪም",collected:"የተሰበሰበ",invoiced:"የተጠየቀ",unpaid:"ያልተከፈለ (ሁሉም ጊዜ)",byScheme:"በክፍያ ዓይነት",byCashier:"በገንዘብ ተቀባይ",byDept:"በክፍል",topItems:"ዋና ዋና ዕቃዎች",cbhiTotal:"የወቅቱ የCBHI ጥያቄ",noLow:"ከዝቅተኛው በታች ያለ ዕቃ የለም።"}
+  };
+  var ui = (function(){ try { return localStorage.getItem("NG_TRANSLATE_LANG_KEY") === "en" ? "en" : (localStorage.getItem("shonePortalUi") || "am"); } catch(e){ return "am"; } })();
+  var facility = {};
+  function t(k){ return String((T[ui] && T[ui][k]) || T.en[k] || k).replace(/\{facility\}/g, facility.system_name || (ui === "am" && facility.name_am) || facility.name || ""); }
+  function paint(){
+    document.querySelectorAll("[data-t]").forEach(function(el){ el.textContent = t(el.dataset.t); });
+    document.querySelectorAll("[data-tp]").forEach(function(el){ el.placeholder = t(el.dataset.tp); });
+    document.getElementById("langBtn").textContent = ui === "am" ? "English" : "አማርኛ";
+  }
+  document.getElementById("langBtn").onclick = function(){ ui = ui === "am" ? "en" : "am"; try{localStorage.setItem("shonePortalUi", ui);}catch(e){} paint(); };
+
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function api(path, opts){
+    opts = opts || {}; opts.credentials = "same-origin";
+    if (opts.json){ opts.body = JSON.stringify(opts.json); opts.headers = {"Content-Type":"application/json"}; }
+    return fetch(API + path, opts).then(function(r){
+      var ct = r.headers.get("content-type") || "";
+      return (ct.indexOf("json") >= 0 ? r.json() : r.text()).then(function(b){ if(!r.ok) throw (b && b.error) || r.statusText; return b; });
+    });
+  }
+  function msg(id, text, isErr){ var el = document.getElementById(id); el.innerHTML = text ? '<div class="msg'+(isErr?' e':'')+'">'+esc(typeof text === "string" ? text : JSON.stringify(text))+'</div>' : ""; }
+
+  // Tabs
+  document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){
+    document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    ["dict","users","bin","avail","reports","finance","prices","settings","history"].forEach(function(id){ document.getElementById("tab-"+id).classList.toggle("hide", id !== b.dataset.tab); });
+    if (b.dataset.tab === "history") loadHistory();
+    if (b.dataset.tab === "users") loadUsers();
+    if (b.dataset.tab === "bin") loadBin();
+    if (b.dataset.tab === "avail") loadAvail();
+    if (b.dataset.tab === "reports" && !document.getElementById("rTable").innerHTML) runReport();
+    if (b.dataset.tab === "finance" && !document.getElementById("fCards").innerHTML) { runSales(); runFinance(); }
+    if (b.dataset.tab === "prices" && !document.getElementById("pRows").innerHTML) loadPrices();
+    if (b.dataset.tab === "settings") { loadSettings(); loadAppearance(); }
+  }; });
+
+  // ---------------- dictionary
+  var state = {lang:"am", page:1, langs:[]};
+  var MODULES = ["registration","clinical","adt","ipd","orders","ot","appointments","document-upload","reports","admin","home","shone-guide"];
+  MODULES.forEach(function(m){ var o = document.createElement("option"); o.value = m; o.textContent = m; document.getElementById("module").appendChild(o); });
+
+  function loadLangs(){
+    return api("/languages").then(function(d){
+      state.langs = d.languages;
+      var box = document.getElementById("langCards"); box.innerHTML = "";
+      d.languages.forEach(function(l){
+        var pct = d.total ? Math.round(100 * l.done / d.total) : 0;
+        var c = document.createElement("div"); c.className = "card" + (l.code === state.lang ? " on" : "");
+        c.innerHTML = "<b>"+esc(l.native_name)+"</b><span class='muted'>"+esc(l.name)+" · "+esc(l.code)+(l.enabled ? "" : " · off")+"</span>"+
+          "<div class='bar'><i style='width:"+pct+"%'></i></div><span class='muted'>"+l.done+" / "+d.total+" ("+pct+"%)</span>";
+        c.onclick = function(){ state.lang = l.code; state.page = 1; loadLangs(); loadRows(); };
+        box.appendChild(c);
+      });
+      document.getElementById("exportBtn").href = API + "/export?lang=" + encodeURIComponent(state.lang);
+    });
+  }
+  var timer;
+  function loadRows(){
+    var q = "/entries?lang="+encodeURIComponent(state.lang)+"&q="+encodeURIComponent(document.getElementById("q").value)+
+            "&module="+encodeURIComponent(document.getElementById("module").value)+"&missing="+(document.getElementById("missing").checked?1:0)+"&page="+state.page;
+    api(q).then(function(d){
+      var tb = document.getElementById("rows"); tb.innerHTML = "";
+      d.rows.forEach(function(r){
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td class='key'>"+esc(r.module)+"<br>"+esc(r.key)+"</td><td class='en'>"+esc(r.en)+"</td><td><textarea></textarea></td>"+
+          "<td class='muted'>"+esc(r.updated_by||"")+(r.updated_at? "<br>"+new Date(r.updated_at*1000).toLocaleString():"")+"</td>";
+        var ta = tr.querySelector("textarea"); ta.value = r.text || "";
+        ta.onchange = function(){
+          ta.classList.remove("saved","err");
+          api("/translation", {method:"PUT", json:{lang:state.lang, module:r.module, key:r.key, text:ta.value}})
+            .then(function(){ ta.classList.add("saved"); ta.title = t("saved"); })
+            .catch(function(e){ ta.classList.add("err"); ta.title = e; msg("dictMsg", e, true); });
+        };
+        tb.appendChild(tr);
+      });
+      var pages = Math.max(1, Math.ceil(d.count / 100));
+      document.getElementById("pageInfo").textContent = d.page + " / " + pages + " · " + d.count;
+      document.getElementById("prev").disabled = d.page <= 1; document.getElementById("next").disabled = d.page >= pages;
+    }).catch(function(e){ msg("dictMsg", e, true); });
+  }
+  document.getElementById("q").oninput = function(){ clearTimeout(timer); timer = setTimeout(function(){ state.page = 1; loadRows(); }, 300); };
+  document.getElementById("module").onchange = document.getElementById("missing").onchange = function(){ state.page = 1; loadRows(); };
+  document.getElementById("prev").onclick = function(){ state.page--; loadRows(); };
+  document.getElementById("next").onclick = function(){ state.page++; loadRows(); };
+
+  document.getElementById("addLangBtn").onclick = function(){ document.getElementById("langDlg").showModal(); };
+  document.getElementById("langForm").onsubmit = function(ev){
+    if (ev.submitter && ev.submitter.value === "cancel") return;
+    ev.preventDefault();
+    api("/languages", {method:"POST", json:{code:lCode.value.trim(), name:lName.value.trim(), native_name:lNative.value.trim()}})
+      .then(function(){ state.lang = lCode.value.trim(); document.getElementById("langDlg").close(); loadLangs(); loadRows(); })
+      .catch(function(e){ alertBox(e); });
+  };
+  function alertBox(e){ msg("dictMsg", e, true); }
+
+  document.getElementById("importBtn").onclick = function(){ document.getElementById("impResult").innerHTML = ""; document.getElementById("impApply").classList.add("hide"); document.getElementById("impDlg").showModal(); };
+  document.getElementById("impForm").onsubmit = function(ev){
+    var action = ev.submitter && ev.submitter.value;
+    if (action === "cancel") return;
+    ev.preventDefault();
+    var f = document.getElementById("impFile").files[0]; if (!f) return;
+    var fd = new FormData(); fd.append("file", f); fd.append("lang", state.lang);
+    fd.append("dry_run", action === "apply" ? "0" : "1"); fd.append("overwrite", document.getElementById("impOver").checked ? "1" : "0");
+    api("/import", {method:"POST", body:fd}).then(function(r){
+      var html = "<div class='msg'>"+(r.dry_run ? "Preview" : "Done")+": "+r.rows+" rows read · <b>"+r.will_change+"</b> words "+(r.dry_run?"will change":"changed")+
+        " · "+r.kept_existing+" kept (already translated) · "+r.not_found_count+" not found</div>";
+      if (r.placeholder_mismatch.length) html += "<p class='warn'>Skipped, special parts like {{name}} differ: "+esc(r.placeholder_mismatch.slice(0,10).join(" · "))+"</p>";
+      if (r.not_found.length) html += "<p class='muted'>Not found: "+esc(r.not_found.slice(0,30).join(" · "))+"</p>";
+      document.getElementById("impResult").innerHTML = html;
+      document.getElementById("impApply").classList.toggle("hide", !r.dry_run || !r.will_change);
+      if (!r.dry_run){ loadLangs(); loadRows(); }
+    }).catch(function(e){ document.getElementById("impResult").innerHTML = "<div class='msg e'>"+esc(e)+"</div>"; });
+  };
+
+  document.getElementById("publishBtn").onclick = function(){
+    if (!confirm(t("confirmPublish"))) return;
+    var b = this; b.disabled = true;
+    api("/publish", {method:"POST", json:{}}).then(function(r){ msg("dictMsg", t("published") + " (" + r.files + " files · " + r.allowed_locales + ")"); })
+      .catch(function(e){ msg("dictMsg", e, true); }).then(function(){ b.disabled = false; });
+  };
+
+  // ---------------- reports
+  var today = new Date(), first = new Date(today.getFullYear(), today.getMonth(), 1);
+  function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  rStart.value = iso(first); rEnd.value = iso(today);
+  function rq(){ return "start="+rStart.value+"&end="+rEnd.value+"&role="+encodeURIComponent(rRole.value); }
+  function runReport(){
+    rPdf.href = API + "/reports/staff.pdf?" + rq();
+    msg("rMsg", "…");
+    api("/reports/staff?" + rq()).then(function(d){
+      msg("rMsg", d.notes.length ? d.notes.join(" · ") : "", false);
+      if (!d.notes.length) document.getElementById("rMsg").innerHTML = "";
+      var roles = {}; d.staff.forEach(function(s){ (s.roles||"").split("; ").forEach(function(r){ if(r) roles[r]=1; }); });
+      if (rRole.options.length <= 1) Object.keys(roles).sort().forEach(function(r){ var o=document.createElement("option"); o.value=r; o.textContent=r.replace("Shone ",""); rRole.appendChild(o); });
+      var labels = d.labels.filter(function(l){ return d.staff.some(function(s){ return s.counts[l[0]]; }); });
+      // chart: days on Bahmni
+      var act = d.staff.filter(function(s){ return s.counts.days_active; }).sort(function(a,b){ return b.counts.days_active - a.counts.days_active; }).slice(0,25);
+      var max = Math.max.apply(null, act.map(function(s){ return s.counts.days_active; }).concat([1]));
+      document.getElementById("rCharts").innerHTML = act.length ? "<h3>"+(ui==="am"?"በሲስተሙ የሠሩባቸው ቀናት":"Days in the system")+"</h3>" + act.map(function(s){
+        return "<div class='hbar'><span title='"+esc(s.username)+"'>"+esc(s.name||s.username)+"</span><span class='b' style='width:"+(300*s.counts.days_active/max)+"px'></span><span>"+s.counts.days_active+"</span>"+
+               "<span class='m'>median "+(s.role_median ? s.role_median.days_active : 0)+"</span></div>"; }).join("") : "";
+      var head = "<tr><th>Staff</th><th>Main role</th>" + labels.map(function(l){ return "<th>"+esc(l[1])+"</th>"; }).join("") + "</tr>";
+      var body = d.staff.map(function(s){
+        return "<tr><td><a href='#' data-u='"+esc(s.username)+"'>"+esc(s.name||s.username)+"</a><br><span class='muted'>"+esc(s.username)+"</span></td><td>"+esc((s.main_role||"").replace("Shone ",""))+"</td>" +
+          labels.map(function(l){ var v = s.counts[l[0]]||0, m = s.role_median ? s.role_median[l[0]] : 0;
+            var cls = s.role_size > 2 && m ? (v < m/2 ? "below" : (v > m*1.5 ? "above" : "")) : "";
+            return "<td class='"+cls+"' title='median "+m+"'>"+v+"</td>"; }).join("") + "</tr>";
+      }).join("");
+      var tbl = document.getElementById("rTable"); tbl.innerHTML = "<thead>"+head+"</thead><tbody>"+body+"</tbody>";
+      tbl.querySelectorAll("a[data-u]").forEach(function(a){ a.onclick = function(e){ e.preventDefault(); openUser(a.dataset.u); }; });
+    }).catch(function(e){ msg("rMsg", e, true); });
+  }
+  rRun.onclick = runReport;
+  function openUser(u){
+    var q = "start="+rStart.value+"&end="+rEnd.value;
+    userPdf.href = API + "/reports/user/" + encodeURIComponent(u) + "?format=pdf&" + q;
+    userBody.innerHTML = "…"; userDlg.showModal();
+    api("/reports/user/" + encodeURIComponent(u) + "?" + q).then(function(d){
+      var s = d.summary || {counts:{}};
+      userBody.innerHTML = "<h3>"+esc((s.name||u))+"</h3><p class='muted'>"+esc(s.roles||"")+" · "+d.start+" → "+d.end+"</p>" +
+        "<table>"+d.labels.filter(function(l){ return s.counts[l[0]]; }).map(function(l){ return "<tr><td>"+esc(l[1])+"</td><td><b>"+s.counts[l[0]]+"</b></td><td class='muted'>median "+(s.role_median?s.role_median[l[0]]:0)+"</td></tr>"; }).join("")+"</table>" +
+        "<h4>"+(ui==="am"?"የተግባር መዝገብ":"Activity log")+" ("+d.events.length+")</h4><div style='max-height:40vh;overflow:auto'><table>"+
+        d.events.slice(0,300).map(function(ev){ return "<tr><td class='muted'>"+esc(ev.at)+"</td><td>"+esc(ev.what)+"</td><td>"+esc(ev.patient||"")+"</td></tr>"; }).join("")+"</table></div>";
+    }).catch(function(e){ userBody.innerHTML = "<div class='msg e'>"+esc(e)+"</div>"; });
+  }
+
+  // ---------------- finance
+  fStart.value = iso(first); fEnd.value = iso(today);
+  function money(v){ return (v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function tbl(title, rows, cols){
+    if (!rows || !rows.length) return "";
+    return "<h3>"+esc(t(title))+"</h3><table><tr>"+cols.map(function(c){ return "<th>"+esc(c[1])+"</th>"; }).join("")+"</tr>"+
+      rows.map(function(r){ return "<tr>"+cols.map(function(c){ var v = r[c[0]]; return "<td>"+esc(typeof v === "number" && c[2] ? money(v) : v)+"</td>"; }).join("")+"</tr>"; }).join("")+"</table>";
+  }
+  function runFinance(){
+    var q = "start="+fStart.value+"&end="+fEnd.value;
+    fPdf.href = API+"/finance/summary?format=pdf&"+q; cPdf.href = API+"/finance/cbhi?format=pdf&"+q; cCsv.href = API+"/finance/cbhi?format=csv&"+q;
+    msg("fMsg", "…");
+    Promise.all([api("/finance/summary?"+q), api("/finance/cbhi?"+q)]).then(function(r){
+      var d = r[0], c = r[1]; document.getElementById("fMsg").innerHTML = "";
+      fCards.innerHTML = [["collected", d.collected], ["invoiced", d.invoiced], ["unpaid", d.outstanding_all_time], ["cbhiTotal", c.total]].map(function(x){
+        return "<div class='card'><span class='muted'>"+esc(t(x[0]))+"</span><b>ETB "+money(x[1])+"</b></div>"; }).join("");
+      var max = Math.max.apply(null, d.by_day.map(function(x){ return x.amount; }).concat([1]));
+      fTables.innerHTML = (d.by_day.length ? "<h3>"+esc(t("collected"))+"</h3>"+d.by_day.map(function(x){
+          return "<div class='hbar'><span>"+esc(x.day)+"</span><span class='b' style='width:"+(300*x.amount/max)+"px'></span><span>"+money(x.amount)+"</span></div>"; }).join("") : "") +
+        tbl("byScheme", d.by_journal, [["name","Scheme"],["count","Payments"],["amount","ETB",1]]) +
+        tbl("byCashier", d.by_cashier, [["name","Cashier"],["count","Payments"],["amount","ETB",1]]) +
+        tbl("byDept", d.by_shop, [["name","Department"],["count","Orders"],["invoiced","Billed",1]]) +
+        tbl("topItems", d.top_items, [["name","Item"],["qty","Quantity"],["amount","ETB",1]]);
+    }).catch(function(e){ msg("fMsg", e, true); });
+    api("/stock/low").then(function(d){
+      lowTable.innerHTML = d.items.length ? "<tr><th>Item</th><th>On hand</th><th>Minimum</th><th>Suggested order</th><th>Location</th></tr>" + d.items.map(function(i){
+        return "<tr><td>"+esc(i.item)+"</td><td class='below'>"+i.on_hand+"</td><td>"+i.minimum+"</td><td>"+i.to_order+"</td><td class='muted'>"+esc(i.location)+"</td></tr>"; }).join("")
+        : "<tr><td class='muted'>"+esc(t("noLow"))+"</td></tr>";
+    }).catch(function(e){ lowTable.innerHTML = "<tr><td class='warn'>"+esc(e)+"</td></tr>"; });
+  }
+  fRun.onclick = runFinance;
+
+  // ---------------- sales performance
+  sStart.value = iso(first); sEnd.value = iso(today);
+  function growth(g){ return g == null ? "" : "<span class='"+(g >= 0 ? "above" : "below")+"'>"+(g >= 0 ? "▲ " : "▼ ")+Math.abs(g)+"% </span><span class='muted'>"+esc(t("vsPrev"))+"</span>"; }
+  function runSales(){
+    var q = "start="+sStart.value+"&end="+sEnd.value; sPdf.href = API+"/finance/sales?format=pdf&"+q;
+    api("/finance/sales?"+q).then(function(d){
+      var c = d.current, g = d.growth;
+      sCards.innerHTML = [["billed","billed",1],["collected","collected",1],["bills","orders"],["patients","patients"],["perPatient","per_patient",1]].map(function(x){
+        return "<div class='card'><span class='muted'>"+esc(t(x[0]))+"</span><b>"+(x[2] ? "ETB "+money(c[x[1]]) : c[x[1]])+"</b>"+growth(g[x[1]])+"</div>"; }).join("");
+      var max = Math.max.apply(null, d.trend.map(function(x){ return x.billed; }).concat([1]));
+      sTables.innerHTML = (d.trend.length ? d.trend.map(function(x){ return "<div class='hbar'><span>"+esc(x.when)+"</span><span class='b' style='width:"+(300*x.billed/max)+"px'></span><span>"+money(x.billed)+"</span></div>"; }).join("") : "") +
+        tbl("byDept", d.by_department, [["name","Department"],["orders","Bills"],["billed","ETB",1]]) +
+        tbl("serviceLine", d.by_category, [["name","Service line"],["billed","ETB",1]]) +
+        tbl("setting", d.by_setting, [["name","OPD / IPD"],["orders","Bills"],["billed","ETB",1]]) +
+        tbl("byDoctor", d.by_doctor, [["name","Doctor"],["orders","Bills"],["billed","ETB",1]]) +
+        tbl("byScheme", d.by_scheme, [["name","Scheme"],["orders","Bills"],["billed","ETB",1]]) +
+        tbl("topItems", d.top_items, [["name","Item"],["qty","Quantity"],["amount","ETB",1]]);
+    }).catch(function(e){ sCards.innerHTML = "<div class='msg e'>"+esc(e)+"</div>"; });
+  }
+  sRun.onclick = runSales;
+
+  // ---------------- prices
+  var pstate = {page:1, can_propose:false, can_approve:false, me:""};
+  pCsv.href = API+"/prices/export"; pPdfBtn.href = API+"/prices/export?format=pdf";
+  function loadPrices(){
+    api("/prices?q="+encodeURIComponent(pq.value)+"&category="+encodeURIComponent(pcat.value)+"&page="+pstate.page).then(function(d){
+      pstate.can_propose = d.can_propose; pstate.can_approve = d.can_approve;
+      pUploadLbl.classList.toggle("hide", !d.can_propose);
+      if (pcat.options.length <= 1) d.categories.forEach(function(cn){ var o = document.createElement("option"); o.value = cn; o.textContent = cn; pcat.appendChild(o); });
+      pRows.innerHTML = "";
+      d.items.forEach(function(it){
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td class='muted'>"+esc(it.category)+"</td><td>"+esc(it.name)+(it.code ? " <span class='muted'>"+esc(it.code)+"</span>" : "")+"</td><td><b>"+money(it.price)+"</b></td>"+
+          (d.can_propose ? "<td><input type='number' min='0' step='0.01' style='width:110px'></td><td><input placeholder='"+esc(t("reason"))+"' style='width:100%'></td><td><button class='btn'>"+esc(t("propose"))+"</button></td>" : "<td></td><td></td><td></td>");
+        var b = tr.querySelector("button");
+        if (b) b.onclick = function(){
+          var ins = tr.querySelectorAll("input");
+          if (ins[0].value === "") return;
+          api("/prices/propose", {method:"POST", json:{changes:[{product_id: it.id, new_price: ins[0].value, reason: ins[1].value}]}}).then(function(r){
+            msg("pMsg", r.proposed ? (ui === "am" ? "ቀርቧል፤ ሌላ ሰው ማጽደቅ አለበት።" : "Proposed. Someone else must approve it.") : r.skipped.join(" · "), !r.proposed); ins[0].value = ""; loadChanges();
+          }).catch(function(e){ msg("pMsg", e, true); });
+        };
+        pRows.appendChild(tr);
+      });
+      var pages = Math.max(1, Math.ceil(d.total/100)); pPage.textContent = d.page+" / "+pages+" · "+d.total;
+      pPrev.disabled = d.page <= 1; pNext.disabled = d.page >= pages;
+    }).catch(function(e){ msg("pMsg", e, true); });
+    loadChanges();
+  }
+  function changeRow(x, withButtons){
+    return "<tr><td>"+esc(x.product_name)+"</td><td>"+money(x.old_price)+" → <b>"+money(x.new_price)+"</b></td><td class='muted'>"+esc(x.reason||"")+"</td><td class='muted'>"+esc(x.proposed_by)+" · "+new Date(x.proposed_at*1000).toLocaleString()+"</td>"+
+      (withButtons ? "<td>"+(x.proposed_by !== pstate.me ? "<button class='btn green' data-ok='"+x.id+"'>"+esc(t("approve"))+"</button> <button class='btn ghost' data-no='"+x.id+"'>"+esc(t("reject"))+"</button>" : "")+"</td>"
+                   : "<td>"+esc(x.status)+" · "+esc(x.decided_by||"")+(x.note ? " · "+esc(x.note) : "")+"</td>")+"</tr>";
+  }
+  function loadChanges(){
+    api("/prices/changes").then(function(d){
+      pPending.innerHTML = d.rows.length ? "<table>"+d.rows.map(function(x){ return changeRow(x, pstate.can_approve); }).join("")+"</table>" : "<p class='muted'>"+esc(t("noPending"))+"</p>";
+      pPending.querySelectorAll("[data-ok],[data-no]").forEach(function(b){ b.onclick = function(){
+        var okId = b.dataset.ok, id = okId || b.dataset.no;
+        api("/prices/decide", {method:"POST", json:{ids:[id], approve: !!okId}}).then(function(r){ if (r.refused.length) msg("pMsg", r.refused.join(" · "), true); loadPrices(); })
+          .catch(function(e){ msg("pMsg", e, true); });
+      }; });
+    });
+    api("/prices/changes?status=all").then(function(d){
+      pDone.innerHTML = "<table>"+d.rows.filter(function(x){ return x.status !== "pending"; }).slice(0,100).map(function(x){ return changeRow(x, false); }).join("")+"</table>";
+    });
+  }
+  var ptimer; pq.oninput = function(){ clearTimeout(ptimer); ptimer = setTimeout(function(){ pstate.page = 1; loadPrices(); }, 300); };
+  pcat.onchange = function(){ pstate.page = 1; loadPrices(); };
+  pPrev.onclick = function(){ pstate.page--; loadPrices(); }; pNext.onclick = function(){ pstate.page++; loadPrices(); };
+  pFile.onchange = function(){
+    var f = pFile.files[0]; if (!f) return;
+    var fd = new FormData(); fd.append("file", f); fd.append("reason", prompt(t("reason")) || "CSV upload");
+    api("/prices/propose", {method:"POST", body: fd}).then(function(r){
+      msg("pMsg", r.proposed + (ui === "am" ? " ለውጦች ቀርበዋል።" : " changes proposed.") + (r.not_found.length ? " Not found: " + r.not_found.slice(0,20).join(", ") : "") + (r.skipped.length ? " · " + r.skipped.slice(0,10).join(" · ") : ""));
+      pFile.value = ""; loadChanges();
+    }).catch(function(e){ msg("pMsg", e, true); });
+  };
+
+  // ---------------- settings: name, logo, plan
+  var FAC_FIELDS = ["system_name","name","name_am","short_name","address","city","region","phone","email"];
+  function loadSettings(){
+    api("/facility").then(function(f){
+      facFields.innerHTML = FAC_FIELDS.map(function(k){
+        return "<label style='display:block;margin:8px 0'><span class='muted'>"+esc(t("f_"+k))+"</span><br><input name='"+k+"' value='"+esc(f[k]||"")+"' style='width:100%'"+(k==="name"?" required":"")+"></label>"; }).join("");
+      if (f.logo){ logoPreview.src = f.logo; logoPreview.classList.remove("hide"); noLogo.classList.add("hide"); } else { logoPreview.classList.add("hide"); noLogo.classList.remove("hide"); }
+      planBox.innerHTML = "<b>"+esc(f.plan_label||"—")+"</b><br>"+f.features.map(function(x){ return "<span class='tag' style='display:inline-block;background:#eef4f5;border-radius:20px;padding:2px 9px;margin:2px;font-size:12px'>"+esc(x)+"</span>"; }).join("");
+    }).catch(function(e){ facMsg.textContent = e; });
+  }
+  facForm.onsubmit = function(ev){
+    ev.preventDefault();
+    var body = {}; FAC_FIELDS.forEach(function(k){ body[k] = facForm.elements[k].value; });
+    api("/facility", {method:"PUT", json: body}).then(function(r){ facMsg.textContent = t("saved"); facility = r.facility; paint(); document.title = t("title"); })
+      .catch(function(e){ facMsg.textContent = e; });
+  };
+  logoFile.onchange = function(){
+    var f = logoFile.files[0]; if (!f) return;
+    var fd = new FormData(); fd.append("file", f);
+    api("/facility/logo", {method:"POST", body: fd}).then(function(r){ logoFile.value = ""; facility.logo = r.logo; loadSettings(); showLogo(); })
+      .catch(function(e){ facMsg.textContent = e; });
+  };
+  function showLogo(){
+    var h = document.querySelector("header h1");
+    var img = document.getElementById("hdrLogo");
+    if (facility.logo){ if (!img){ img = document.createElement("img"); img.id = "hdrLogo"; img.style.cssText = "height:34px;border-radius:6px;background:#fff;padding:2px"; h.parentNode.insertBefore(img, h); } img.src = facility.logo; }
+  }
+
+  // ---------------- appearance: colours, buttons, headings, light and dark
+  var AP = {light:["primary","accent","background","surface","text","success","danger"], dark:["dark_primary","dark_background","dark_surface","dark_text"],
+            shape:[["button_shape",["rounded","square","pill"]],["button_style",["filled","outline","soft"]],["radius",[0,24,1]],["heading_scale",[0.8,1.5,0.05]],
+                   ["heading_weight",[400,800,100]],["text_size",[13,19,1]],["default_mode",["light","dark","auto"]]]};
+  var apTheme = null, apDefaults = null;
+  function apRender(){
+    document.querySelector("[data-group=light]").innerHTML = AP.light.map(function(k){ return "<label>"+esc(t("a_"+k))+"<input type='color' name='"+k+"' value='"+apTheme[k]+"'></label>"; }).join("");
+    document.querySelector("[data-group=dark]").innerHTML = AP.dark.map(function(k){ return "<label>"+esc(t("a_"+k))+"<input type='color' name='"+k+"' value='"+apTheme[k]+"'></label>"; }).join("");
+    document.querySelector("[data-group=shape]").innerHTML = AP.shape.map(function(x){
+      var k = x[0], o = x[1];
+      if (typeof o[0] === "string") return "<label>"+esc(t("a_"+k))+"<select name='"+k+"'>"+o.map(function(v){ return "<option value='"+v+"'"+(apTheme[k]===v?" selected":"")+">"+esc(t("o_"+v))+"</option>"; }).join("")+"</select></label>";
+      return "<label>"+esc(t("a_"+k))+" <span class='muted' data-val='"+k+"'>"+apTheme[k]+"</span><input type='range' name='"+k+"' min='"+o[0]+"' max='"+o[1]+"' step='"+o[2]+"' value='"+apTheme[k]+"'></label>"; }).join("");
+    document.querySelectorAll(".ap-fields input,.ap-fields select").forEach(function(inp){ inp.oninput = inp.onchange = function(){
+      apTheme[inp.name] = inp.type === "range" ? Number(inp.value) : inp.value;
+      var v = document.querySelector("[data-val="+inp.name+"]"); if (v) v.textContent = inp.value;
+      apPreview(); }; });
+  }
+  function apPreview(){
+    var q = Object.keys(apTheme).map(function(k){ return encodeURIComponent(k)+"="+encodeURIComponent(apTheme[k]); }).join("&");
+    themeVars.href = API+"/theme/preview.css?"+q;
+  }
+  function loadAppearance(){
+    api("/theme").then(function(d){
+      apTheme = d.theme; apDefaults = d.defaults;
+      presetRow.innerHTML = Object.keys(d.presets).map(function(name){ var pr = d.presets[name];
+        return "<button type='button' class='swatch' data-preset='"+name+"'><i style='background:linear-gradient(135deg,"+pr.primary+" 50%,"+pr.accent+" 50%)'></i>"+esc(t("p_"+name.replace(/-/g,"_")))+"</button>"; }).join("");
+      presetRow.querySelectorAll("[data-preset]").forEach(function(b){ b.onclick = function(){ Object.assign(apTheme, d.presets[b.dataset.preset]); apRender(); apPreview(); }; });
+      apRender();
+    }).catch(function(e){ apMsg.textContent = e; });
+  }
+  apSave.onclick = function(){ api("/theme", {method:"PUT", json:{theme: apTheme}}).then(function(){ apMsg.textContent = t("saved"); themeVars.href = "/bahmni_config/openmrs/apps/facility/theme-vars.css?v="+Date.now(); }).catch(function(e){ apMsg.textContent = e; }); };
+  apReset.onclick = function(){ api("/theme", {method:"PUT", json:{reset:true}}).then(function(r){ apTheme = r.theme; apRender(); themeVars.href = "/bahmni_config/openmrs/apps/facility/theme-vars.css?v="+Date.now(); apMsg.textContent = t("saved"); }).catch(function(e){ apMsg.textContent = e; }); };
+
+  // light / dark for this person (shared with the ? panel on Bahmni screens)
+  function applyMode(){
+    var m = ""; try { m = localStorage.getItem("shoneMode") || ""; } catch(e){}
+    if (!m || m === "default") document.documentElement.removeAttribute("data-shg-mode");
+    else if (m === "auto") document.documentElement.setAttribute("data-shg-mode", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    else document.documentElement.setAttribute("data-shg-mode", m);
+    modeSwitch.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.dataset.mode === (m || "light") || (m === "default" && b.dataset.mode === "light")); });
+  }
+  modeSwitch.querySelectorAll("button").forEach(function(b){ b.onclick = function(){ try { localStorage.setItem("shoneMode", b.dataset.mode); } catch(e){} applyMode(); }; });
+  applyMode();
+
+  // ---------------- users
+  var U = {users:[], roles:[], departments:[], me:"", editing:null};
+  function loadUsers(){ return api("/users").then(function(d){ Object.assign(U, d); drawUsers(); }).catch(function(e){ msg("uMsg", e, true); }); }
+  function drawUsers(){
+    var q = uq.value.trim().toLowerCase(), st = ustatus.value;
+    var list = U.users.filter(function(u){ return (!st || u.status === st) && (!q || (u.name+" "+u.username+" "+u.roles.join(" ")).toLowerCase().indexOf(q) >= 0); });
+    function act(u, a, label, cls){ return "<button type='button' class='btn "+(cls||"ghost")+"' data-act='"+a+"' data-id='"+esc(u.uuid)+"'>"+esc(t(label))+"</button>"; }
+    uRows.innerHTML = list.map(function(u){
+      var acts = "";
+      if (!u.protected && u.status !== "disabled"){
+        if (u.status === "active") acts += act(u,"edit","edit");
+        if (u.uuid !== U.me){
+          acts += u.status === "active" ? act(u,"password","resetPw") + act(u,"suspend","suspend") : act(u,"reactivate","reactivate","green");
+          acts += act(u,"delete","del");
+        }
+      }
+      return "<tr><td>"+esc(u.name)+(u.departments.length ? "<div class='muted'>"+esc(u.departments.join(", "))+"</div>" : "")+"</td><td>"+esc(u.username)+"</td><td>"+
+        u.roles.map(function(r){ return "<span class='tag'>"+esc(r)+"</span>"; }).join("")+"</td><td class='"+(u.status === "active" ? "" : "below")+"'>"+
+        esc(t(u.protected ? "st_system" : "st_"+u.status))+"</td><td class='acts'>"+acts+"</td></tr>";
+    }).join("") || "<tr><td colspan='5' class='muted'>"+esc(t("noUsers"))+"</td></tr>";
+  }
+  uq.oninput = drawUsers; ustatus.onchange = drawUsers;
+  function checks(box, all, chosen){
+    box.innerHTML = all.map(function(n){ return "<label><input type='checkbox' value='"+esc(n)+"'"+(chosen.indexOf(n) >= 0 ? " checked" : "")+"> "+esc(n)+"</label>"; }).join("");
+  }
+  function ticked(box){ return Array.prototype.map.call(box.querySelectorAll("input:checked"), function(i){ return i.value; }); }
+  function openAccount(u){
+    U.editing = u; acctForm.reset(); msg("acctMsg", "");
+    var f = acctForm.elements;
+    acctTitle.textContent = t(u ? "editUser" : "newUser");
+    f.given_name.value = u ? u.given_name : ""; f.family_name.value = u ? u.family_name : "";
+    f.username.value = u ? u.username : ""; f.username.disabled = !!u;
+    f.gender.value = (u && u.gender) || "U"; f.phone.value = (u && u.phone) || "";
+    checks(roleList, U.roles, u ? u.roles : []); checks(depList, U.departments, u ? u.departments : []);
+    acctDlg.showModal();
+  }
+  roleFind.oninput = function(){ var q = roleFind.value.toLowerCase(); roleList.querySelectorAll("label").forEach(function(l){ l.classList.toggle("hide", l.textContent.toLowerCase().indexOf(q) < 0); }); };
+  uAdd.onclick = function(){ openAccount(null); };
+  function showPassword(r){
+    pwUser.textContent = r.username; pwValue.textContent = r.password; msg("pwWarn", r.warning || "", true); pwDlg.showModal();
+  }
+  pwDlg.addEventListener("close", function(){ pwValue.textContent = ""; });
+  acctForm.onsubmit = function(ev){
+    if (!ev.submitter || ev.submitter.value !== "save") return;
+    ev.preventDefault();
+    var f = acctForm.elements, u = U.editing;
+    var body = {given_name:f.given_name.value, family_name:f.family_name.value, username:f.username.value, gender:f.gender.value,
+                phone:f.phone.value, roles:ticked(roleList), departments:ticked(depList)};
+    acctSave.disabled = true;
+    api(u ? "/users/"+u.uuid : "/users", {method: u ? "PUT" : "POST", json: body}).then(function(r){
+      acctDlg.close(); msg("uMsg", t("saved")); if (!u) showPassword(r); return loadUsers();
+    }).catch(function(e){ msg("acctMsg", e, true); }).then(function(){ acctSave.disabled = false; });
+  };
+  uRows.onclick = function(ev){
+    var b = ev.target.closest("[data-act]"); if (!b) return;
+    var u = U.users.filter(function(x){ return x.uuid === b.dataset.id; })[0], a = b.dataset.act;
+    if (a === "edit") return api("/users/"+u.uuid).then(function(n){ openAccount(Object.assign({}, u, n)); }).catch(function(e){ msg("uMsg", e, true); });
+    var ask = {suspend:"askSuspend", password:"askReset"}[a], why = null;
+    if (ask && !confirm(t(ask).replace("{u}", u.username))) return;
+    if (a === "delete"){ why = askReason(t("askDelete").replace("{u}", u.username)); if (why === null) return; }
+    b.disabled = true; msg("uMsg", "");
+    api("/users/"+u.uuid+(a === "delete" ? "" : "/"+a), {method: a === "delete" ? "DELETE" : "POST", json: why ? {reason: why} : undefined}).then(function(r){
+      if (r.password) showPassword(r); else msg("uMsg", t("saved"));
+      return loadUsers();
+    }).catch(function(e){ msg("uMsg", e, true); b.disabled = false; });
+  };
+
+  // ---------------- recycle bin
+  var BIN = {rows:[]};
+  function askReason(question){
+    var why = prompt(question + "\n\n" + t("writeWhy"));
+    if (why === null) return null;
+    if (why.trim().length < 3){ alert(t("writeWhy")); return null; }
+    return why.trim();
+  }
+  function loadBin(){ return api("/recycle").then(function(d){ BIN = d; msg("bMsg", d.note, true); drawBin(); }).catch(function(e){ msg("bMsg", e, true); }); }
+  function drawBin(){
+    var q = bq.value.trim().toLowerCase();
+    var list = BIN.rows.filter(function(r){ return !q || [r.what, r.patient, r.number, r.by, r.reason, r.ip, r.mac, t("k_"+r.kind)].join(" ").toLowerCase().indexOf(q) >= 0; });
+    bRows.innerHTML = list.map(function(r){
+      var id = " data-kind='"+esc(r.kind)+"' data-id='"+esc(r.uuid)+"'";
+      var acts = r.restorable ? "<button type='button' class='btn green' data-bin='restore'"+id+">"+esc(t("restore"))+"</button>" : "<span class='muted'>"+esc(t("viewOnly"))+"</span>";
+      if (BIN.can_erase && r.restorable) acts += "<button type='button' class='btn ghost' data-bin='erase'"+id+">"+esc(t("erase"))+"</button>";
+      var dev = [r.ip, r.mac, r.email].filter(Boolean).join(" · ");
+      return "<tr><td class='muted'>"+new Date(r.ts*1000).toLocaleString()+"</td><td><b>"+esc(t("k_"+r.kind))+"</b> "+esc(r.what)+
+        (r.patient ? "<div class='muted'>"+esc(r.patient+" "+r.number)+"</div>" : "")+"</td><td>"+esc(r.by)+"</td><td>"+esc(r.reason)+
+        "</td><td class='muted' title='"+esc(r.browser || "")+"'>"+esc(dev || t("noDevice"))+"</td><td class='acts'>"+acts+"</td></tr>";
+    }).join("") || "<tr><td colspan='6' class='muted'>"+esc(t("binEmpty"))+"</td></tr>";
+  }
+  bq.oninput = drawBin; bReload.onclick = loadBin;
+  bRows.onclick = function(ev){
+    var b = ev.target.closest("[data-bin]"); if (!b) return;
+    var path = "/recycle/"+b.dataset.kind+"/"+b.dataset.id, opts;
+    if (b.dataset.bin === "restore"){ if (!confirm(t("askRestore"))) return; path += "/restore"; opts = {method:"POST"}; }
+    else { var why = askReason(t("askErase")); if (why === null) return; opts = {method:"DELETE", json:{reason: why}}; }
+    b.disabled = true;
+    api(path, opts).then(function(r){ if (r.password) showPassword(r); return loadBin().then(function(){ msg("bMsg", t("saved")); }); })
+      .catch(function(e){ msg("bMsg", e, true); b.disabled = false; });
+  };
+
+  // ---------------- availability
+  var AV = {items:[], reasons:{test:[],drug:[]}, rights:{}}, aTimer;
+  function loadAvail(){
+    return api("/availability").then(function(d){
+      AV = d;
+      if (!d.rights[aKind.value] && (d.rights.drug || d.rights.test)) aKind.value = d.rights.drug ? "drug" : "test";
+      msg("aMsg", d.note, true); drawAvail(); findItems();
+      if (d.rights.check) api("/availability/affected").then(function(x){
+        aDue.innerHTML = x.rows.map(function(r){ return "<tr><td class='muted'>"+esc(r.at)+"</td><td>"+esc((r.patient||"")+" "+(r.card||""))+"</td><td>"+esc(r.item)+"</td><td>"+esc(r.reason)+"</td></tr>"; }).join("") ||
+          "<tr><td colspan='4' class='muted'>"+esc(t("nothingDue"))+"</td></tr>";
+      }).catch(function(e){ msg("aMsg", e, true); });
+    }).catch(function(e){ msg("aMsg", e, true); });
+  }
+  function drawAvail(){
+    var kind = aKind.value, may = !!AV.rights[kind], was = aReason.value;
+    aEdit.classList.toggle("hide", !may);
+    aStockRow.classList.toggle("hide", !(AV.rights.drug && kind === "drug"));
+    aStock.checked = !!AV.follow_stock;
+    aReason.innerHTML = "<option value=''>"+esc(t("pickReason"))+"</option>" + AV.reasons[kind].filter(function(r){ return r.active; })
+      .map(function(r){ return "<option>"+esc(r.text)+"</option>"; }).join("") + "<option value='__other'>"+esc(t("otherReason"))+"</option>";
+    aReason.value = was; if (aReason.selectedIndex < 0) aReason.value = "";
+    aRows.innerHTML = AV.items.filter(function(r){ return r.kind === kind; }).map(function(r){
+      return "<tr><td>"+esc(r.name)+"</td><td>"+esc(r.reason)+"</td><td>"+esc(r.expected)+"</td><td class='muted'>"+esc(r.by_user)+(r.ts ? "<br>"+new Date(r.ts*1000).toLocaleString() : "")+
+        "</td><td class='acts'>"+(may && !r.auto ? "<button type='button' class='btn green' data-back='"+esc(r.uuid)+"'>"+esc(t("isBack"))+"</button>" : "")+"</td></tr>";
+    }).join("") || "<tr><td colspan='5' class='muted'>"+esc(t("allAvail"))+"</td></tr>";
+    aReasonsBox.classList.toggle("hide", !AV.manage_reasons);
+    aReasonRows.innerHTML = AV.reasons[kind].map(function(r){
+      return "<tr><td"+(r.active ? "" : " class='muted'")+">"+esc(r.text)+"</td><td class='acts'><button type='button' class='btn ghost' data-rename='"+r.id+"'>"+esc(t("edit"))+"</button> "+
+        "<button type='button' class='btn ghost' data-toggle='"+r.id+"' data-on='"+(r.active ? 0 : 1)+"'>"+esc(t(r.active ? "hideIt" : "showIt"))+"</button></td></tr>";
+    }).join("");
+  }
+  function findItems(){
+    if (!AV.rights[aKind.value]) return;
+    var picked = {}; aPick.querySelectorAll("input:checked").forEach(function(x){ picked[x.value] = x.parentNode.innerHTML; });
+    api("/availability/catalog?kind="+aKind.value+"&q="+encodeURIComponent(aq.value)).then(function(d){
+      var seen = {};
+      var html = d.items.map(function(i){ seen[i.uuid] = 1; return "<label style='display:block;padding:4px 0'><input type='checkbox' value='"+esc(i.uuid)+"'"+(picked[i.uuid] ? " checked" : "")+"> "+esc(i.name)+(i.blocked ? " <span class='muted'>("+esc(t("notAvail"))+")</span>" : "")+"</label>"; }).join("");
+      var keep = Object.keys(picked).filter(function(u){ return !seen[u]; }).map(function(u){ return "<label style='display:block;padding:4px 0'>"+picked[u].replace("<input ", "<input checked ")+"</label>"; }).join("");
+      aPick.innerHTML = keep + html || "<span class='muted'>"+esc(t("noMatch"))+"</span>";
+    }).catch(function(e){ msg("aMsg", e, true); });
+  }
+  function avSend(path, body){ return api(path, {method:"POST", json:body}).then(function(){ return loadAvail().then(function(){ msg("aMsg", t("saved")); }); }).catch(function(e){ msg("aMsg", e, true); }); }
+  aKind.onchange = function(){ aPick.innerHTML = ""; aq.value = ""; drawAvail(); findItems(); };
+  aReload.onclick = loadAvail;
+  aq.oninput = function(){ clearTimeout(aTimer); aTimer = setTimeout(findItems, 300); };
+  aReason.onchange = function(){ aOther.classList.toggle("hide", aReason.value !== "__other"); };
+  aMark.onclick = function(){
+    var ids = Array.prototype.map.call(aPick.querySelectorAll("input:checked"), function(x){ return x.value; });
+    var why = aReason.value === "__other" ? aOther.value.trim() : aReason.value;
+    if (!ids.length) return msg("aMsg", t("chooseItem"), true);
+    if (why.length < 3) return msg("aMsg", t("pickReason"), true);
+    aPick.innerHTML = ""; aOther.value = ""; aReason.value = ""; aOther.classList.add("hide");
+    avSend("/availability", {kind:aKind.value, uuids:ids, reason:why, expected:aBack.value});
+  };
+  aRows.onclick = function(ev){ var b = ev.target.closest("[data-back]"); if (b) avSend("/availability/clear", {kind:aKind.value, uuids:[b.dataset.back]}); };
+  aStock.onchange = function(){ avSend("/availability/follow-stock", {on:aStock.checked}); };
+  aAddReason.onclick = function(){ var v = aNewReason.value.trim(); if (v){ aNewReason.value = ""; avSend("/availability/reasons", {kind:aKind.value, text:v}); } };
+  aReasonRows.onclick = function(ev){
+    var b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.rename){ var text = prompt(t("writeReason"), b.closest("tr").cells[0].textContent); if (text) avSend("/availability/reasons/"+b.dataset.rename, {text:text}); }
+    else avSend("/availability/reasons/"+b.dataset.toggle, {active: b.dataset.on === "1"});
+  };
+
+  // ---------------- history
+  function loadHistory(){
+    api("/history").then(function(d){
+      document.getElementById("hist").innerHTML = d.rows.map(function(r){
+        return "<tr><td class='muted'>"+new Date(r.ts*1000).toLocaleString()+"</td><td>"+esc(r.user)+"</td><td>"+esc(r.action)+"</td><td>"+esc(r.lang)+"</td><td class='key'>"+esc(r.module)+" "+esc(r.key)+"</td><td>"+esc(r.old)+"</td><td>"+esc(r.new)+"</td></tr>";
+      }).join("");
+    });
+  }
+
+  // ---------------- start
+  paint();
+  fetch("/bahmni_config/openmrs/apps/facility/facility.json", {credentials:"same-origin"}).then(function(r){ return r.ok ? r.json() : {}; })
+    .then(function(f){ facility = f || {}; paint(); document.title = t("title"); showLogo(); }).catch(function(){});
+  api("/me").then(function(me){
+    document.getElementById("who").textContent = me.username;
+    var canReports = me.is_admin || me.privileges.indexOf("Shone Staff Reports") >= 0;
+    var canFinance = me.is_admin || me.privileges.indexOf("Shone Finance Reports") >= 0;
+    var canPrices = canFinance || me.privileges.indexOf("Shone Price Editor") >= 0 || me.privileges.indexOf("Shone Price Approver") >= 0;
+    pstate.me = me.username;
+    if (me.can_manage_users) document.querySelector("[data-tab=users]").classList.remove("hide");
+    if (me.can_see_bin) document.querySelector("[data-tab=bin]").classList.remove("hide");
+    var canAvail = !!(me.availability && me.availability.check);
+    if (canAvail) document.querySelector("[data-tab=avail]").classList.remove("hide");
+    if (!me.is_admin) document.querySelector("[data-tab=settings]").classList.add("hide");
+    var feats = me.features || [];
+    [["dict","dictionary"],["reports","staff_reports"],["finance","finance"],["prices","prices"]].forEach(function(x){
+      if (feats.indexOf(x[1]) < 0) document.querySelector("[data-tab="+x[0]+"]").classList.add("hide"); });
+    if (!canPrices) document.querySelector("[data-tab=prices]").classList.add("hide");
+    if (!canReports) document.querySelector("[data-tab=reports]").classList.add("hide");
+    if (!canFinance) document.querySelector("[data-tab=finance]").classList.add("hide");
+    if (!me.is_admin){
+      document.querySelector("[data-tab=dict]").classList.add("hide"); document.querySelector("[data-tab=history]").classList.add("hide");
+      document.getElementById("tab-dict").classList.add("hide");
+      if (canAvail){ document.querySelector("[data-tab=avail]").click(); }
+      else if (me.can_manage_users){ document.querySelector("[data-tab=users]").click(); }
+      else if (me.can_see_bin){ document.querySelector("[data-tab=bin]").click(); }
+      else if (canReports){ document.querySelector("[data-tab=reports]").click(); }
+      else if (canFinance){ document.querySelector("[data-tab=finance]").click(); }
+      else if (canPrices){ document.querySelector("[data-tab=prices]").click(); }
+      if (!canAvail && !me.can_manage_users && !me.can_see_bin && !canReports && !canFinance && !canPrices) { var d = document.getElementById("denied"); d.textContent = ui==="am" ? "ይህ ገጽ ለአስተዳዳሪዎች ብቻ ነው።" : "This page is for administrators only."; d.classList.remove("hide"); }
+      return;
+    }
+    if (location.hash === "#availability" && feats.indexOf("dictionary") < 0) { document.querySelector("[data-tab=avail]").click(); return; }
+    if (feats.indexOf("dictionary") < 0) {
+      var first = Array.prototype.filter.call(document.querySelectorAll("nav button"), function(b){ return !b.classList.contains("hide"); })[0];
+      document.getElementById("tab-dict").classList.add("hide"); if (first) first.click(); return;
+    }
+    loadLangs().then(loadRows);
+    if (location.hash === "#availability") document.querySelector("[data-tab=avail]").click();
+  }).catch(function(e){
+    var d = document.getElementById("denied"); d.textContent = e; d.classList.remove("hide");
+    document.getElementById("tab-dict").classList.add("hide");
+  });
+})();
+</script>
+</body>
+</html>

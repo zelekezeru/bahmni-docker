@@ -1,0 +1,100 @@
+{
+  "locales": [
+    {
+      "code": "am",
+      "nativeName": "አማርኛ"
+    },
+    {
+      "code": "om",
+      "nativeName": "Afaan Oromoo"
+    },
+    {
+      "code": "ti",
+      "nativeName": "ትግርኛ"
+    },
+    {
+      "code": "so",
+      "nativeName": "Af-Soomaali"
+    },
+    {
+      "code": "aa",
+      "nativeName": "Qafar af"
+    },
+    {
+      "code": "sid",
+      "nativeName": "Sidaamu Afoo"
+    },
+    {
+      "code": "en",
+      "nativeName": "English"
+    },
+    {
+      "code": "ar",
+      "nativeName": "العربية"
+    },
+    {
+      "code": "de",
+      "nativeName": "Deutsch"
+    },
+    {
+      "code": "el",
+      "nativeName": "Ελληνικά"
+    },
+    {
+      "code": "es",
+      "nativeName": "Español"
+    },
+    {
+      "code": "fr",
+      "nativeName": "Français"
+    },
+    {
+      "code": "hi",
+      "nativeName": "हिन्दी"
+    },
+    {
+      "code": "hr",
+      "nativeName": "Hrvatski"
+    },
+    {
+      "code": "it",
+      "nativeName": "Italiano"
+    },
+    {
+      "code": "km",
+      "nativeName": "ខ្មែរ"
+    },
+    {
+      "code": "ko",
+      "nativeName": "한국어"
+    },
+    {
+      "code": "lo",
+      "nativeName": "ລາວ"
+    },
+    {
+      "code": "pt",
+      "nativeName": "Português"
+    },
+    {
+      "code": "pt_BR",
+      "nativeName": "Português (Brasil)"
+    },
+    {
+      "code": "ru",
+      "nativeName": "Русский"
+    },
+    {
+      "code": "te",
+      "nativeName": "తెలుగు"
+    },
+    {
+      "code": "vi",
+      "nativeName": "Tiếng Việt"
+    },
+    {
+      "code": "zh",
+      "nativeName": "中文"
+    }
+  ]
+}

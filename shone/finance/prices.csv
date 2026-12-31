@@ -1,0 +1,16 @@
+category,item_name,code,price_etb,exempted,notes
+card,Registration card (new patient),CARD-NEW,,no,Fill in the hospital's approved fee
+card,Card renewal,CARD-RENEW,,no,
+consultation,OPD consultation,CONS-OPD,,no,
+consultation,Specialist consultation,CONS-SPEC,,no,
+consultation,Emergency consultation,CONS-EMR,,no,
+bed,Bed per day (ward),BED-WARD,,no,
+bed,Bed per day (ICU),BED-ICU,,no,
+bed,Bed per day (NICU),BED-NICU,,no,
+procedure,Minor procedure,PROC-MINOR,,no,
+procedure,Major surgery,PROC-MAJOR,,no,
+procedure,Normal delivery,DEL-NORMAL,0,yes,Maternal services are exempted in public facilities; change if not
+procedure,Antenatal care visit,ANC-VISIT,0,yes,
+lab,Malaria smear,,,no,Lab tests come from Bahmni; use the exact test name
+imaging,X-ray chest,,,no,Imaging tests come from Bahmni; use the exact name
+drug,Paracetamol 500mg tablet,,,no,Drugs come from Bahmni; use the exact drug name

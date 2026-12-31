@@ -1,0 +1,2 @@
+item_name,minimum,maximum,notes
+Paracetamol 500mg tablet,500,3000,Example: alert when fewer than 500 tablets are left

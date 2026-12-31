@@ -1,0 +1,3 @@
+username,shone_roles,login_locations,phone_number,national_id,given_name,family_name,gender
+example.nurse,Shone Triage Nurse,Central Triage,0911000000,,Example,Nurse,F
+example.doctor,Shone Emergency Doctor;Shone Ward Doctor,,,,Example,Doctor,M

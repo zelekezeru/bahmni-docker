@@ -20,11 +20,21 @@ services:
 
   proxy:
     image: 'bahmni/proxy:${PROXY_IMAGE_TAG:?}'
-    #volumes:
+    # Shone: load the Shone theme on every Bahmni screen
+    command: ["httpd-foreground", "-c", "Include conf/shone-theme.conf"]
+    volumes:
+      - '../shone/ui-and-language/proxy/shone-theme.conf:/usr/local/apache2/conf/shone-theme.conf:ro'
+      # Shone: the front page and error pages, without the software maker's name
+      - '../shone/ui-and-language/proxy/pages/index.html:/usr/local/apache2/htdocs/index.html:ro'
+      - '../shone/ui-and-language/proxy/pages/maintenance.html:/usr/local/apache2/htdocs/maintenance.html:ro'
+      - '../shone/ui-and-language/proxy/pages/internalError.html:/usr/local/apache2/htdocs/internalError.html:ro'
+      - '../shone/ui-and-language/proxy/pages/unauthorized.html:/usr/local/apache2/htdocs/unauthorized.html:ro'
+      # Shone: which device made each change (read by the portal's recycle bin)
+      - '${SHONE_DEVICE_DIR:-/opt/shone-bahmni/devices}:/var/log/shone'
       # - ${CERTIFICATE_PATH}:/etc/tls
     ports:
-      - '80:80'
-      - '443:443'
+      - '${PROXY_HTTP_PORT:-80}:80'
+      - '${PROXY_HTTPS_PORT:-443}:443'
     logging: *log-config
     restart: ${RESTART_POLICY}
     environment:
@@ -357,6 +367,32 @@ services:
     volumes:
      - 'bahmni-clinical-forms:/home/bahmni/clinical_forms'
 
+  shone-portal:
+    # Shone: language dictionary, staff reports, patient record PDF, help-panel data
+    build: ../shone/portal
+    image: shone/portal:1.0
+    profiles: ["emr","bahmni-standard"]
+    restart: unless-stopped
+    env_file:
+      - ${SHONE_PORTAL_ENV_FILE:-/opt/shone-bahmni/secrets/shone-portal.env}
+    environment:
+      TZ: ${TZ}
+      CONFIG_DIR: /config
+      OPENMRS_DB_HOST: ${OPENMRS_DB_HOST}
+      OPENMRS_DB_NAME: ${OPENMRS_DB_NAME}
+      OPENELIS_DB_HOST: ${OPENELIS_DB_HOST}
+      OPENELIS_DB_NAME: ${OPENELIS_DB_NAME}
+    volumes:
+      - "${CONFIG_VOLUME:?}:/config"
+      - "../shone/roles-and-access:/setup"
+      - "../shone/finance:/finance"
+      - "../shone/product:/product:ro"
+      - "/opt/shone-bahmni/secrets:/secrets"
+      - '${SHONE_DEVICE_DIR:-/opt/shone-bahmni/devices}:/devices:ro'
+      - "shone-portal-data:/data"
+    depends_on:
+      - openmrs
+
   bahmni-web:
     image: bahmni/bahmni-web:${BAHMNI_WEB_IMAGE_TAG:?}
     profiles: ["emr","bahmni-standard","bahmni-mart"]
@@ -490,7 +526,8 @@ services:
       DB_USERNAME: ${DCM4CHEE_DB_USERNAME:?}
       DB_PASSWORD: ${DCM4CHEE_DB_PASSWORD:?}
     ports:
-      - '8055:8055'
+      # image console: reachable on the server itself and through the proxy only
+      - '${SHONE_PACS_WEB_BIND:-127.0.0.1}:8055:8055'
       - '11112:11112'
     volumes:
       - 'dcm4chee-archive:/var/lib/bahmni/dcm4chee/server/default/archive'
@@ -646,6 +683,7 @@ services:
 
 
 volumes:
+  shone-portal-data:
   openelisdbdata:
   odoodbdata:
   odooappdata:

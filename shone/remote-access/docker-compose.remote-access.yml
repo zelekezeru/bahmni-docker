@@ -1,0 +1,24 @@
+# Added to the main compose file by install_remote_access.sh (through COMPOSE_FILE in .env).
+services:
+  proxy:
+    volumes:
+      # The real certificate for your domain replaces the image's self-signed one
+      - '/opt/shone-bahmni/tls:/etc/tls:ro'
+
+  # Secure way in from outside: the server dials out, so no router ports are opened
+  tunnel:
+    profiles: ["remote-access"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    env_file: /opt/shone-bahmni/secrets/tunnel.env
+    restart: unless-stopped
+    depends_on: [proxy]
+
+  # Optional: answers the hospital name inside the building, even with the internet down
+  local-dns:
+    profiles: ["local-dns"]
+    build: ../shone/remote-access/dns
+    network_mode: host
+    cap_add: [NET_ADMIN]
+    env_file: /opt/shone-bahmni/secrets/local-dns.env
+    restart: unless-stopped

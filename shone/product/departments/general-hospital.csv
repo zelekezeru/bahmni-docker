@@ -1,0 +1,35 @@
+location_name,amharic_name,section,roles_working_here
+Registration and Record Room,ምዝገባና የካርድ ክፍል,D,Shone Registration Clerk;Shone Records Officer
+Central Triage,ማዕከላዊ ትሪያጅ,D,Shone Triage Nurse
+OPD Room,ተመላላሽ ታካሚ ክፍል (OPD),D,Shone OPD Doctor;Shone OPD Nurse
+Medical-Surgical OPD,የውስጥ ደዌና ቀዶ ሕክምና OPD,D,Shone OPD Doctor;Shone OPD Nurse
+Pediatric OPD,የሕፃናት OPD,D,Shone OPD Doctor;Shone OPD Nurse
+Dental Clinic,የጥርስ ሕክምና,D,Shone OPD Doctor
+Ophthalmology Clinic,የዓይን ሕክምና,D,Shone OPD Doctor
+TB Inspection Room,የቲቢ ምርመራ ክፍል,D,Shone OPD Doctor;Shone Triage Nurse
+Central Pharmacy,ማዕከላዊ መድኃኒት ቤት,D,Shone Pharmacist
+Community Health Insurance Office,የማኅበረሰብ ጤና መድን ቢሮ,D,Shone Records Officer
+Adult Emergency,የአዋቂዎች ድንገተኛ,B,Shone Emergency Doctor;Shone Emergency Nurse
+Pediatric Emergency,የሕፃናት ድንገተኛ,B,Shone Emergency Doctor;Shone Emergency Nurse
+Emergency Laboratory,የድንገተኛ ላቦራቶሪ,B,Shone Lab Technician;Shone Lab Head
+OPD Laboratory,የOPD ላቦራቶሪ,B,Shone Lab Technician;Shone Lab Head
+Imaging (Radiology),ምስል (ራዲዮሎጂ),B,Shone Radiology Technician
+Finance,ፋይናንስ,B,Shone Cashier;Shone Auditor
+Liaison Office,የአገናኝ ቢሮ,B,Shone Records Officer
+Biomedical Workshop,ባዮሜዲካል,B,Shone Super Admin
+Inpatient Ward (IPD),ተኝቶ ሕክምና (IPD),C,Shone Ward Nurse;Shone Ward Doctor
+Medical Ward,የውስጥ ደዌ ዋርድ,C,Shone Ward Nurse;Shone Ward Doctor
+ICU,ጽኑ ሕሙማን ክፍል (ICU),C,Shone ICU Nurse;Shone Ward Doctor
+Operating Room Reception,የቀዶ ሕክምና መቀበያ,C,Shone Theatre Staff
+Operating Room,የቀዶ ሕክምና ክፍል,C,Shone Surgeon;Shone Theatre Staff
+Delivery Room,የወሊድ ክፍል,C,Shone Midwife
+NICU,የጨቅላ ሕፃናት ጽኑ ክፍል (NICU),C,Shone NICU Nurse;Shone Ward Doctor
+TB Inpatient,የቲቢ ተኝቶ ሕክምና,C,Shone Ward Nurse;Shone Ward Doctor
+Quality Office,የጥራት ቢሮ,C,Shone Quality Officer
+ANC Clinic,የቅድመ ወሊድ ክትትል (ANC),A,Shone ANC Midwife
+ART Clinic,የART ክሊኒክ,A,Shone ART Nurse;Shone OPD Doctor
+Community Laboratory,የማኅበረሰብ ላቦራቶሪ,A,Shone Lab Technician
+Drug Store,የመድኃኒት መጋዘን,A,Shone Store Keeper
+Human Resources,የሰው ኃይል,A,Shone HR Officer
+Medical Director Office,የሕክምና ዳይሬክተር ቢሮ,A,Shone Management
+CEO Office,የሥራ አስፈጻሚ ቢሮ,A,Shone Management

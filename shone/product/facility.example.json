@@ -1,0 +1,21 @@
+{
+  "system_name": "Shone General Hospital",
+  "name": "Shone General Hospital",
+  "name_am": "ሾኔ ጠቅላላ ሆስፒታል",
+  "short_name": "Shone GH",
+  "type": "general-hospital",
+  "plan": "hospital",
+  "address": "Shone City Administration, Hadiya Zone",
+  "city": "Shone",
+  "region": "Central Ethiopia",
+  "country": "ET",
+  "phone": "",
+  "email": "",
+  "logo": "",
+  "currency": "ETB",
+  "timezone": "Africa/Addis_Ababa",
+  "fiscal_year_end": "07-07",
+  "default_language": "am",
+  "departments_file": "departments.csv",
+  "calendar": "et"
+}

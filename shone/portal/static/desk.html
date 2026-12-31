@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front desk</title>
+<link rel="stylesheet" href="/bahmni_config/openmrs/apps/facility/theme-vars.css">
+<script>/* the light or dark choice made in the ? panel */
+(function(){try{var m=localStorage.getItem("shoneMode");if(m==="auto"){m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}if(m){document.documentElement.setAttribute("data-shg-mode",m);}}catch(e){}})();</script>
+<style>
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-024F,U+2000-206F}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-024F,U+2000-206F}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
+  @font-face{font-family:"Ui";src:url("/bahmni_config/openmrs/apps/shone-theme/fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2") format("woff2");font-weight:700;unicode-range:U+1200-139F,U+2D80-2DDF,U+AB00-AB2F}
+  :root{--paper:var(--t-bg,#F7F8FC);--surface:var(--t-surface,#FFFFFF);--ink:var(--t-ink,#1C2340);--text:var(--t-text,#1C2340);--ink-soft:var(--t-muted,#545C7E);--line:var(--t-line,#E2E5EF);--daisy:var(--t-accent,#E9A800);--daisy-tint:var(--t-accent-tint,#FFF6DA);--good:var(--t-good,#2F7D5C)}
+  html[data-shg-mode=dark]{--paper:var(--t-bg,#11162B);--surface:var(--t-surface,#1B2139);--ink:var(--t-ink,#8FA2FF);--text:var(--t-text,#E8EAF3);--ink-soft:var(--t-muted,#9699A7);--line:var(--t-line,#2E3452);--daisy-tint:var(--t-accent-tint,#2A3056);color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--text);font:400 16px/1.55 "Ui",system-ui,sans-serif}
+  header{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+  header h1{font-size:18px;margin:0;margin-right:auto}
+  nav{display:flex;flex-wrap:wrap;gap:4px}
+  button,.btn{font:700 14px/1.2 "Ui",sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+  button.go{background:var(--good);border-color:var(--good);color:#fff}
+  nav button.on{border-color:var(--daisy);box-shadow:inset 0 -3px 0 var(--daisy)}
+  :focus-visible{outline:2px solid var(--daisy);outline-offset:2px}
+  main{max-width:980px;margin:0 auto;padding:18px 16px 60px}
+  input,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;max-width:100%}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .row input[type=search]{flex:1;min-width:200px}
+  .item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  .item .who{margin-right:auto;min-width:160px}
+  .num{font:700 30px/1 "Ui",sans-serif;min-width:52px}
+  .called{border-color:var(--good);border-width:2px}
+  .late{border-color:#B8432F;border-width:2px}
+  .warn{color:#B8432F;font-weight:700}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .stats div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .stats b{display:block;font-size:22px}
+  summary{cursor:pointer;margin:6px 0}
+  details.item{display:block}
+  .row label input{width:90px}
+  .muted{color:var(--ink-soft);font-size:14px}
+  #msg{min-height:24px;color:var(--good);font-weight:700}
+  #msg.bad{color:#B8432F}
+  .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .board .tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .board .now{font:700 84px/1.1 "Ui",sans-serif;color:var(--good)}
+  .scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;background:var(--surface);font-size:14px;margin-bottom:22px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal;min-width:180px}
+  video{width:100%;max-width:360px;border-radius:10px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <nav id="tabs">
+    <button data-tab="patient" data-t="patient"></button><button data-tab="queue" data-t="queue"></button>
+    <button data-tab="board" data-t="board"></button><button data-tab="report" data-t="report" hidden></button><button data-tab="times" data-t="times"></button>
+  </nav>
+  <a class="btn" href="/bahmni/home/index.html" data-t="back"></a>
+</header>
+<main>
+  <p id="msg" role="status"></p>
+  <section id="patient">
+    <form class="row" id="find">
+      <input type="search" id="q" autocomplete="off" autofocus>
+      <button class="go" data-t="find"></button>
+      <button type="button" id="scan" data-t="scan" hidden></button>
+    </form>
+    <video id="cam" muted playsinline hidden></video>
+    <div class="row"><label data-t="sendTo"></label><select class="station" id="dest"></select>
+      <label><input type="checkbox" id="urgent"> <span data-t="urgent"></span></label>
+      <label><input type="checkbox" id="auto" checked> <span data-t="autoprint"></span></label>
+      </div>
+    <div class="row"><label data-t="language" for="lang"></label><select id="lang"></select>
+      <label data-t="paper" for="paper"></label><select id="paper">
+        <option value="auto" data-t="paperAuto"></option><option value="58">58 mm</option><option value="60">60 mm</option><option value="65">65 mm</option>
+        <option value="72">72 mm</option><option value="80">80 mm</option><option value="a6">A6</option><option value="a5">A5</option><option value="a4">A4</option>
+        <option value="custom" data-t="custom"></option></select>
+      <input type="number" id="width" min="40" max="220" style="width:110px" hidden>
+      <button type="button" id="keep" data-t="keep" hidden></button></div>
+    <div id="found"></div>
+  </section>
+  <section id="queue" hidden>
+    <div class="row"><select class="station" id="mine"></select><button class="go" id="next" data-t="next"></button></div>
+    <div id="alerts" role="alert"></div>
+    <div id="list"></div>
+  </section>
+  <section id="times" hidden>
+    <h3 data-t="lateNow"></h3><div id="lateList"></div>
+    <div id="reportsOnly" hidden>
+      <form class="row" id="tf"><label data-t="from" for="from"></label><input type="date" id="from"><label data-t="to" for="to"></label><input type="date" id="to">
+        <button class="go" data-t="show"></button></form>
+      <div id="tout"></div>
+    </div>
+    <details id="goals" hidden><summary data-t="goals"></summary><div id="goalList"></div></details>
+  </section>
+  <section id="board" hidden>
+    <div class="row"><button id="full" data-t="full"></button></div>
+    <div class="board" id="tiles"></div>
+  </section>
+  <section id="report" hidden>
+    <form class="row" id="rep">
+      <select id="cal"><option value="et" data-t="et"></option><option value="gc" data-t="gc"></option></select>
+      <select id="month"></select><input type="number" id="year" min="1901" max="2199" style="width:100px">
+      <button class="go" data-t="show"></button><a class="btn" id="csv" hidden data-t="csv"></a>
+    </form>
+    <p class="muted" data-t="note"></p>
+    <div id="out"></div>
+  </section>
+</main>
+<iframe id="printer" title="slip" style="position:fixed;width:1px;height:1px;border:0;left:-9px"></iframe>
+<script>
+(function () {
+  var API = "api/", lang = "", words = { signin: "Sign in to the hospital system first, then open this page again." };
+  function store(k, v) { try { if (v === undefined) { return localStorage.getItem(k) || ""; } localStorage.setItem(k, v); } catch (e) { return ""; } }
+  lang = store("shoneDeskLang");
+  var ET = ["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
+  var ET_LATIN = ["Meskerem","Tikimt","Hidar","Tahsas","Tir","Yekatit","Megabit","Miyazya","Ginbot","Sene","Hamle","Nehase","Pagume"];
+  var GC = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var tab = "patient", info = null, timer = null;
+  function $(id) { return document.getElementById(id); }
+  function t(k) { return words[k] || k; }
+  function place(s) { return words["st_" + s.toLowerCase().replace(/ /g, "_")] || s; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function say(text, bad) { $("msg").textContent = text || ""; $("msg").className = bad ? "bad" : ""; }
+  function call(url, body) {
+    return fetch(url, body ? { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { credentials: "same-origin" })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) { throw new Error(r.status === 401 ? t("signin") : (d.error && d.error.message) || d.error || r.status); }
+        return d; }); });
+  }
+  function fail(e) { say(e.message, true); }
+
+  function choice() { return "lang=" + encodeURIComponent($("lang").value) + "&paper=" + $("paper").value + "&width=" + encodeURIComponent($("width").value); }
+  function printSlip(number) { $("printer").src = API + "queue/slip/" + number + "?" + choice() + "&at=" + Date.now(); }
+  function search() {
+    var q = $("q").value.trim();
+    if (q.length < 2) { return; }
+    say("");
+    call("/openmrs/ws/rest/v1/patient?limit=20&q=" + encodeURIComponent(q) + "&v=custom:(uuid,identifiers:(identifier,preferred),person:(display,gender,age))").then(function (d) {
+      var found = d.results || [];
+      $("found").innerHTML = found.length ? "" : "<p>" + esc(t("none")) + "</p>";
+      found.forEach(function (p) {
+        var ids = p.identifiers || [], id = ((ids.filter(function (i) { return i.preferred; })[0] || ids[0]) || {}).identifier || "";
+        var row = document.createElement("div");
+        row.className = "item";
+        row.innerHTML = "<div class='who'><b>" + esc(p.person.display) + "</b><div class='muted'>" + esc(id) + " · " + esc(p.person.gender) + " · " + esc(p.person.age) + "</div></div>" +
+          "<a class='btn' target='_blank' rel='noopener' href='" + API + "desk/card/" + encodeURIComponent(p.uuid) + ".pdf?lang=" + encodeURIComponent($("lang").value) + "'>" + esc(t("card")) + "</a><button type='button' class='go'>" + esc(t("add")) + "</button>";
+        row.querySelector("button").onclick = function () {
+          call(API + "queue", { station: $("dest").value, patient_uuid: p.uuid, identifier: id, name: p.person.display, urgent: $("urgent").checked })
+            .then(function (r) { say(t("added") + " " + r.number + " · " + place($("dest").value)); $("urgent").checked = false; if ($("auto").checked) { printSlip(r.number); } }).catch(fail);
+        };
+        $("found").appendChild(row);
+      });
+    }).catch(fail);
+  }
+
+  function loadQueue() {
+    return call(API + "queue?station=" + encodeURIComponent($("mine").value)).then(function (d) {
+      // do not redraw while someone is choosing from a list
+      if (document.activeElement && document.activeElement.tagName === "SELECT" && $("list").contains(document.activeElement)) { return d.tickets; }
+      var lateBy = {};
+      (d.late || []).forEach(function (x) { lateBy[x.id] = x; });
+      $("alerts").innerHTML = (d.late || []).length ? "<p class='warn'>⚠ " + esc(t("lateNow")) + ": " + d.late.length + "</p>" : "";
+      $("list").innerHTML = d.tickets.length ? "" : "<p>" + esc(t("empty")) + "</p>";
+      d.tickets.forEach(function (k) {
+        var row = document.createElement("div");
+        var x = lateBy[k.id];
+        row.className = "item" + (k.status === "called" ? " called" : "") + (x ? " late" : "");
+        row.innerHTML = "<span class='num'>" + k.number + "</span><div class='who'><b>" + esc(k.name) + "</b><div class='muted'>" + esc(k.identifier) + (k.urgent ? " · " + esc(t("urgent")) : "") + (k.estimate !== undefined ? " · " + esc(t("about")) + " " + k.estimate + " " + esc(t("min")) : "") + "</div>" +
+          (x ? "<div class='warn'>" + esc(lateText(x)) + "</div>" : "") + "</div>" +
+          (k.status === "waiting" ? ["up", "down", "call", "done", "cancel", "slip"] : ["call", "done", "cancel", "slip"]).map(function (a) { return "<button type='button' data-a='" + a + "'>" + esc(t(a)) + "</button>"; }).join("");
+        Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) { b.onclick = function () { var a = b.getAttribute("data-a"); if (a === "slip") { printSlip(k.number); } else { move(k.id, a); } }; });
+        var send = document.createElement("select");
+        send.setAttribute("aria-label", t("sendNext"));
+        send.innerHTML = "<option value=''>" + esc(t("sendNext")) + "</option>" + info.stations.filter(function (s) { return s !== k.station; }).map(function (s) { return "<option value='" + esc(s) + "'>" + esc(place(s)) + "</option>"; }).join("");
+        send.onchange = function () { call(API + "queue/" + k.id + "/send", { station: send.value }).then(function () { send.blur(); loadQueue(); }).catch(function (e) { send.blur(); fail(e); }); };
+        var out = document.createElement("button");
+        out.type = "button"; out.textContent = t("discharge");
+        out.onclick = function () { move(k.id, "discharge"); };
+        row.appendChild(send); row.appendChild(out);
+        if (x) { row.appendChild(reasonBox(x)); }
+        $("list").appendChild(row);
+      });
+      return d.tickets;
+    }).catch(fail);
+  }
+  function move(id, action) { call(API + "queue/" + id + "/" + action, {}).then(function () { say(""); loadQueue(); }).catch(function (e) { fail(e); loadQueue(); }); }
+  function loadBoard() {
+    call(API + "queue/board").then(function (d) {
+      $("tiles").innerHTML = d.board.length ? d.board.map(function (s) {
+        return "<div class='tile'><b>" + esc(place(s.station)) + "</b><div class='now'>" + (s.now.join(" ") || "–") + "</div><div class='muted'>" + s.next.join(" · ") + "</div></div>";
+      }).join("") : "<p>" + esc(t("nothing")) + "</p>";
+    }).catch(fail);
+  }
+
+  var reasons = [];
+  function lateText(x) {
+    var text = x.stage_late ? t(x.state === "called" ? "serving" : "waiting") + " " + x.minutes + " " + t("min") + " (" + t("expected") + " " + x.limit + ")" : "";
+    if (x.visit_late) { text += (text ? " · " : "") + t("whole") + " " + x.total + " " + t("min"); }
+    return "⚠ " + text;
+  }
+  function reasonBox(x) {
+    var s = document.createElement("select");
+    s.setAttribute("aria-label", t("why"));
+    var list = reasons.indexOf(x.reason) < 0 && x.reason ? reasons.concat([x.reason]) : reasons;
+    s.innerHTML = "<option value=''>" + esc(t("why")) + "</option>" + list.map(function (r) { return "<option" + (r === x.reason ? " selected" : "") + ">" + esc(r) + "</option>"; }).join("");
+    s.onchange = function () { if (s.value) { call(API + "queue/" + x.id + "/reason", { reason: s.value }).then(function () { s.blur(); say(t("saved")); }).catch(fail); } };
+    return s;
+  }
+  function loadLate() {
+    call(API + "queue").then(function (d) {
+      var box = $("lateList");
+      if (box.contains(document.activeElement)) { return; }
+      box.innerHTML = d.late.length ? "" : "<p>" + esc(t("noLate")) + "</p>";
+      d.late.forEach(function (x) {
+        var row = document.createElement("div");
+        row.className = "item late";
+        row.innerHTML = "<span class='num'>" + x.number + "</span><div class='who'><b>" + esc(x.name) + "</b> · " + esc(place(x.station)) + "<div class='warn'>" + esc(lateText(x)) + "</div></div>";
+        row.appendChild(reasonBox(x));
+        box.appendChild(row);
+      });
+    }).catch(fail);
+  }
+  function grid(heads, rows) {
+    return "<div class='scroll'><table><tr>" + heads.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr>" +
+      rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(c === null ? "–" : c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>";
+  }
+  function timesReport() {
+    var q = "?from=" + $("from").value + "&to=" + $("to").value;
+    say("");
+    call(API + "times" + q).then(function (d) {
+      var g = d.general, link = function (k) { return " <a class='btn' href='" + API + "times.csv" + q + "&kind=" + k + "'>" + esc(t("csv")) + "</a>"; };
+      $("from").value = d.from; $("to").value = d.to;
+      var html = (d.warning ? "<p class='warn'>" + esc(d.warning) + "</p>" : "") + "<h3>" + esc(t("general")) + link("general") + "</h3><div class='stats'>" +
+        [["visitsN", g.visits], ["avg", g.average], ["med", g.median], ["longest", g.longest], ["over", g.over_target], ["slowest", g.slowest]].map(function (s) {
+          return "<div>" + esc(t(s[0])) + "<b>" + esc(s[1] === null || s[1] === "" ? "–" : s[1]) + "</b></div>"; }).join("") + "</div>";
+      html += "<h3>" + esc(t("departments")) + link("departments") + "</h3>" + grid(["dep", "n", "aw", "as", "at", "target", "latep", "mostly", "reasons"].map(t),
+        d.departments.map(function (x) { return [place(x.department), x.patients, x.avg_wait, x.avg_serve, x.avg_total, x.target, x.late_percent, x.mostly, x.reasons]; }));
+      html += "<h3>" + esc(t("cases")) + link("cases") + "</h3>" + grid(["cse", "visitsN", "avg", "med", "longest"].map(t),
+        d.cases.map(function (c) { return [c["case"], c.visits, c.average, c.median, c.longest]; }));
+      html += "<h3>" + esc(t("patientsT")) + link("patients") + "</h3>" + d.patients.slice(0, 200).map(function (v) {
+        var flag = v.late ? t("over") : v.longer_than_usual ? t("usual") : "";
+        return "<details class='item" + (flag ? " late" : "") + "'><summary><b>" + esc(v.name || v.identifier) + "</b> · " + esc(v.day) + " · " + (v.minutes === null ? esc(t("open")) : v.minutes + " " + esc(t("min"))) +
+          (flag ? " <span class='warn'>" + esc(flag) + "</span>" : "") + "</summary><div class='muted'>" + esc(v.identifier) + " · " + esc(v["case"]) + "</div>" +
+          (v.steps.length ? grid(["dep", "arrivedT", "waitT", "serveT", "inDep", "why"].map(t), v.steps.map(function (s) { return [place(s.station) + (s.late ? " (" + t("lateTag") + ")" : ""), s.arrived, s.wait, s.serve, s.total, s.reason]; })) : "<p class='muted'>" + esc(t("noSteps")) + "</p>") + "</details>";
+      }).join("");
+      $("tout").innerHTML = html;
+    }).catch(function (e) { $("tout").innerHTML = ""; fail(e); });
+  }
+  function openTimes() {
+    $("reportsOnly").hidden = !info.reports;
+    if (info.reports) { timesReport(); }
+    call(API + "times/settings").then(function (d) {
+      $("goals").hidden = !d.admin;
+      $("goalList").innerHTML = "";
+      Object.keys(d.targets).forEach(function (name) {
+        var row = document.createElement("form");
+        row.className = "row";
+        row.innerHTML = "<b style='min-width:130px'>" + esc(name) + "</b><label>" + esc(t("waitT")) + " <input type='number' min='0' style='width:90px' value='" + d.targets[name][0] + "'></label><label>" +
+          esc(t("serveT")) + " <input type='number' min='0' style='width:90px' value='" + d.targets[name][1] + "'></label><button>" + esc(t("save")) + "</button>";
+        row.onsubmit = function (e) {
+          e.preventDefault();
+          var n = row.querySelectorAll("input");
+          fetch(API + "times/target", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ station: name, wait: n[0].value, serve: n[1].value }) })
+            .then(function (r) { say(r.ok ? t("saved") : r.status, !r.ok); });
+        };
+        $("goalList").appendChild(row);
+      });
+    }).catch(fail);
+  }
+
+  function months() {
+    var am = $("lang").value === "am" || $("lang").value === "ti";
+    var et = $("cal").value === "et";
+    $("month").innerHTML = (et ? (am ? ET : ET_LATIN) : GC).map(function (m, i) { return "<option value='" + (i + 1) + "'>" + m + "</option>"; }).join("");
+    var now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
+    if (et) {  // Meskerem starts about 11 September
+      var start = new Date(y, 8, 11); if (now < start) { start = new Date(y - 1, 8, 11); }
+      m = Math.min(13, Math.floor((now - start) / 864e5 / 30) + 1); y = start.getFullYear() - 7;
+    }
+    $("month").value = m; $("year").value = y;
+  }
+  function table(title, rows, cols) {
+    return "<h3>" + esc(title) + "</h3>" + (rows.length ? "<div class='scroll'><table><tr><th></th>" + cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "<th>" + esc(t("total")) + "</th></tr>" +
+      rows.map(function (r) { return "<tr><td>" + esc(r.item) + "</td>" + cols.map(function (c) { return "<td>" + (r[c] || 0) + "</td>"; }).join("") + "<td><b>" + r.total + "</b></td></tr>"; }).join("") + "</table></div>"
+      : "<p>" + esc(t("nodata")) + "</p>");
+  }
+  function report() {
+    var q = "?calendar=" + $("cal").value + "&month=" + $("month").value + "&year=" + $("year").value;
+    $("csv").hidden = true; say("");
+    call(API + "monthly" + q).then(function (d) {
+      $("out").innerHTML = "<p class='muted'>" + esc(d.from) + " – " + esc(d.to) + "</p>" + table(t("visits"), d.visits, d.columns) + table(t("diagnoses"), d.diagnoses, d.columns);
+      $("csv").href = API + "monthly.csv" + q; $("csv").hidden = false;
+    }).catch(function (e) { $("out").innerHTML = ""; fail(e); });
+  }
+
+  function show(name) {
+    tab = name; say("");
+    ["patient", "queue", "board", "report", "times"].forEach(function (n) { $(n).hidden = n !== name; });
+    Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === name); });
+    clearInterval(timer);
+    var load = name === "queue" ? loadQueue : name === "board" ? loadBoard : name === "times" ? loadLate : null;
+    if (name === "times") { openTimes(); }
+    if (load) { load(); timer = setInterval(load, 8000); }
+    history.replaceState(null, "", "#" + name);
+  }
+
+  // phone or tablet camera, where the browser can read QR codes itself (needs https)
+  function scan() {
+    var v = $("cam"), detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (stream) {
+      v.srcObject = stream; v.hidden = false; v.play();
+      var tries = 0;
+      function stop() { stream.getTracks().forEach(function (k) { k.stop(); }); v.hidden = true; }
+      (function look() {
+        detector.detect(v).catch(function () { return []; }).then(function (codes) {
+          if (codes.length) { stop(); $("q").value = codes[0].rawValue; search(); }
+          else if (++tries < 200 && tab === "patient") { setTimeout(look, 250); } else { stop(); }
+        });
+      })();
+    }).catch(fail);
+  }
+
+  function label() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (n) { n.textContent = t(n.getAttribute("data-t")); });
+    $("q").placeholder = t("search");
+    $("width").setAttribute("aria-label", t("width"));
+    document.documentElement.lang = $("lang").value || "en";
+  }
+  function paperChanged() { $("width").hidden = $("paper").value !== "custom"; store("shonePaper", $("paper").value); store("shoneWidth", $("width").value); }
+  $("paper").onchange = $("width").onchange = paperChanged;
+  $("auto").checked = store("shoneAutoPrint") !== "0";
+  $("auto").onchange = function () { store("shoneAutoPrint", $("auto").checked ? "1" : "0"); };
+  $("lang").onchange = function () { store("shoneDeskLang", $("lang").value); location.reload(); };
+  $("keep").onclick = function () {
+    call(API + "desk/defaults", { lang: $("lang").value, paper: $("paper").value, width: $("width").value }).then(function () {
+      // this computer now follows the hospital default too
+      ["shoneDeskLang", "shonePaper", "shoneWidth"].forEach(function (k) { store(k, ""); });
+      say(t("kept"));
+    }).catch(fail);
+  };
+  $("find").onsubmit = function (e) { e.preventDefault(); search(); };
+  $("tf").onsubmit = function (e) { e.preventDefault(); timesReport(); };
+  $("rep").onsubmit = function (e) { e.preventDefault(); report(); };
+  $("cal").onchange = months;
+  $("mine").onchange = function () { try { localStorage.setItem("shoneStation", $("mine").value); } catch (e) { } loadQueue(); };
+  $("next").onclick = function () {
+    loadQueue().then(function (list) {
+      var k = (list || []).filter(function (x) { return x.status === "waiting"; })[0];
+      if (k) { move(k.id, "call"); } else { say(t("empty")); }
+    });
+  };
+  $("full").onclick = function () { $("tiles").requestFullscreen(); };
+  if (window.BarcodeDetector && navigator.mediaDevices) { $("scan").hidden = false; $("scan").onclick = scan; }
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.onclick = function () { show(b.getAttribute("data-tab")); }; });
+  call(API + "desk/info?lang=" + encodeURIComponent(lang)).then(function (d) {
+    info = d;
+    call(API + "times/settings").then(function (s) { reasons = s.reasons; }).catch(fail);
+    words = d.words;
+    $("lang").innerHTML = d.languages.map(function (x) { return "<option value='" + esc(x.code) + "'>" + esc(x.name) + "</option>"; }).join("");
+    $("lang").value = d.lang;
+    $("paper").value = store("shonePaper") || d.paper;
+    $("width").value = store("shoneWidth") || d.width;
+    $("width").hidden = $("paper").value !== "custom";
+    $("keep").hidden = !d.admin;
+    label();
+    $("title").textContent = d.name + " · " + t("title");
+    document.title = $("title").textContent;
+    Array.prototype.forEach.call(document.querySelectorAll(".station"), function (s) {
+      s.innerHTML = d.stations.map(function (n) { return "<option value='" + esc(n) + "'>" + esc(place(n)) + "</option>"; }).join("");
+    });
+    try { var kept = localStorage.getItem("shoneStation"); if (kept) { $("mine").value = kept; } } catch (e) { }
+    document.querySelector("[data-tab=report]").hidden = !d.reports;
+    $("cal").value = d.calendar === "gc" ? "gc" : "et"; months();
+    var want = location.hash.slice(1);
+    show(["queue", "board", "times"].indexOf(want) >= 0 || (want === "report" && d.reports) ? want : "patient");
+  }).catch(function (e) { $("title").textContent = "Front desk"; fail(e); });
+})();
+</script>
+</body>
+</html>

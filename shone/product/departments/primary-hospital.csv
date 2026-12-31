@@ -1,0 +1,20 @@
+location_name,amharic_name,section,roles_working_here
+Registration and Record Room,ምዝገባና የካርድ ክፍል,D,Shone Registration Clerk;Shone Records Officer
+Central Triage,ማዕከላዊ ትሪያጅ,D,Shone Triage Nurse
+OPD Room,ተመላላሽ ታካሚ ክፍል (OPD),D,Shone OPD Doctor;Shone OPD Nurse
+Pediatric OPD,የሕፃናት OPD,D,Shone OPD Doctor;Shone OPD Nurse
+Dental Clinic,የጥርስ ሕክምና,D,Shone OPD Doctor
+TB Inspection Room,የቲቢ ምርመራ ክፍል,D,Shone OPD Doctor;Shone Triage Nurse
+Central Pharmacy,ማዕከላዊ መድኃኒት ቤት,D,Shone Pharmacist
+Community Health Insurance Office,የማኅበረሰብ ጤና መድን ቢሮ,D,Shone Records Officer
+Adult Emergency,የአዋቂዎች ድንገተኛ,B,Shone Emergency Doctor;Shone Emergency Nurse
+OPD Laboratory,የOPD ላቦራቶሪ,B,Shone Lab Technician;Shone Lab Head
+Imaging (Radiology),ምስል (ራዲዮሎጂ),B,Shone Radiology Technician
+Finance,ፋይናንስ,B,Shone Cashier;Shone Auditor
+Inpatient Ward (IPD),ተኝቶ ሕክምና (IPD),C,Shone Ward Nurse;Shone Ward Doctor
+Operating Room,የቀዶ ሕክምና ክፍል,C,Shone Surgeon;Shone Theatre Staff
+Delivery Room,የወሊድ ክፍል,C,Shone Midwife
+ANC Clinic,የቅድመ ወሊድ ክትትል (ANC),A,Shone ANC Midwife
+ART Clinic,የART ክሊኒክ,A,Shone ART Nurse;Shone OPD Doctor
+Drug Store,የመድኃኒት መጋዘን,A,Shone Store Keeper
+Medical Director Office,የሕክምና ዳይሬክተር ቢሮ,A,Shone Management
