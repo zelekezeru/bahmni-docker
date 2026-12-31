@@ -35,7 +35,8 @@ tar czf "$OUT/bahmni_config.tgz" -C /opt/shone-bahmni bahmni_config || fail "bah
 # keep the newest $KEEP
 ls -1d "$DEST"/2* 2>/dev/null | sort | head -n -"$KEEP" | xargs -r rm -rf
 if [ -n "${BACKUP_COPY_TO:-}" ]; then
-  mountpoint -q "$BACKUP_COPY_TO" || [ -d "$BACKUP_COPY_TO" ] || fail "second disk $BACKUP_COPY_TO not mounted"
+  # An unmounted disk leaves an empty folder behind; never count a copy on the same disk as a second copy
+  [ -d "$BACKUP_COPY_TO" ] && [ "$(stat -c %d "$BACKUP_COPY_TO")" != "$(stat -c %d "$DEST")" ] || fail "second disk $BACKUP_COPY_TO is not mounted"
   rsync -a --delete "$DEST"/ "$BACKUP_COPY_TO"/shone-backups/ || fail "copy to $BACKUP_COPY_TO"
 fi
 SIZE=$(du -sh "$OUT" | cut -f1)
