@@ -6,16 +6,16 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 STD="$HERE/../../bahmni-standard"
-CONFIG=/opt/shone-bahmni/bahmni_config
-SECRETS=/opt/shone-bahmni/secrets
+CONFIG=${SHONE_CONFIG:-/opt/shone-bahmni/bahmni_config}
+SECRETS=${SHONE_SECRETS_DIR:-/opt/shone-bahmni/secrets}
 ENVF="$SECRETS/shone-portal.env"
 LOG="$HERE/install-$(date +%Y%m%d-%H%M).log"
 log(){ echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
-rand(){ tr -dc 'A-Za-z0-9' </dev/urandom | head -c 28; }
-cd "$STD"; set -a; source .env; set +a
+rand(){ LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 28; }
+cd "$STD"; set -a; source .env; [ -n "${SHONE_OVERRIDES:-}" ] && source "$SHONE_OVERRIDES"; set +a
 
 mkdir -p "$SECRETS"; chmod 700 "$SECRETS"; touch "$ENVF"; chmod 600 "$ENVF"
-setkey(){ grep -q "^$1=" "$ENVF" && sed -i "s|^$1=.*|$1=$2|" "$ENVF" || echo "$1=$2" >> "$ENVF"; }
+setkey(){ local rest; rest=$(grep -v "^$1=" "$ENVF" || true); { [ -z "$rest" ] || printf '%s\n' "$rest"; echo "$1=$2"; } > "$ENVF"; }
 
 log "1/6 Read-only database account for staff reports and medical record PDFs"
 if ! grep -q '^REPORTS_DB_PASSWORD=' "$ENVF"; then
@@ -40,8 +40,12 @@ fi
 
 log "2/6 Let the portal write translations, the language list and the facility settings (name, logo)"
 mkdir -p "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"
-chgrp -R 1500 "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"
-chmod -R g+rwX "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"
+if [ "$(id -u)" = 0 ]; then
+  chgrp -R 1500 "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"
+  chmod -R g+rwX "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"
+else
+  chmod -R a+rwX "$CONFIG/openmrs/i18n" "$CONFIG/openmrs/apps/home" "$CONFIG/openmrs/apps/facility"   # test copy on a laptop
+fi
 [ -f "$CONFIG/openmrs/apps/facility/facility.json" ] || log "   No facility set up yet: run  sudo python3 shone/product/setup_facility.py  (name, plan, departments)"
 
 log "3/6 Build and start the portal (needs internet once, for Python packages)"
@@ -49,7 +53,7 @@ docker compose build shone-portal 2>&1 | tail -5 | tee -a "$LOG"
 docker compose up -d shone-portal proxy 2>&1 | tee -a "$LOG"
 
 log "4/6 Roles, departments, staff and patient fields (you will be asked for the OpenMRS admin password)"
-docker compose run --rm --user root -e PORTAL_ENV_FILE=/secrets/shone-portal.env shone-portal python /setup/setup_access.py setup
+docker compose run --rm --user root -e PORTAL_ENV_FILE=/secrets/shone-portal.env -e OPENMRS_ADMIN_USER -e OPENMRS_ADMIN_PASSWORD shone-portal python /setup/setup_access.py setup
 
 log "5/6 Registration screen: phone, second phone and national ID; search by phone or ID; Amharic names allowed"
 python3 "$HERE/patch_registration_config.py" "$CONFIG" 2>&1 | tee -a "$LOG"

@@ -1,10 +1,21 @@
 # Shone General Hospital — Bahmni Standard 1.0.1 deployment
 
-This branch (`shone-standard-1.0.1`) moves Shone General Hospital from **Bahmni 0.93 on CentOS 7**
+This repository moves Shone General Hospital from **Bahmni 0.93 on CentOS 7**
 to **Bahmni Standard 1.0.1 on Docker**, on the **same server** (Dell R730, 192.168.1.5),
 **without losing any data**.
 
 It is based on the official upstream tag `1.0.1-standard`, so every version is pinned and stable.
+
+## Quick install (one command)
+
+```bash
+git clone https://github.com/zelekezeru/bahmni-docker && cd bahmni-docker
+./deploy.sh local          # test copy on a Mac or laptop (needs Docker Desktop, empty test data)
+sudo ./deploy.sh server    # hospital server
+```
+To update later: `git pull`, then the same command. `deploy.sh` never deletes data and never
+switches staff over; go-live is still step 5. The step-by-step below is what it does.
+Billing (step 3d), radiology and remote access are still set up separately.
 
 ## What you get
 
@@ -55,7 +66,7 @@ sudo yum install -y yum-utils git
 sudo yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
 sudo yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 sudo systemctl enable --now docker
-git clone -b shone-standard-1.0.1 https://github.com/zelekezeru/bahmni-docker /opt/shone-bahmni/bahmni-docker
+git clone https://github.com/zelekezeru/bahmni-docker /opt/shone-bahmni/bahmni-docker
 ```
 Alternative (cleaner): create an Ubuntu 22.04 virtual machine on the R730 and run steps 2–4 there.
 

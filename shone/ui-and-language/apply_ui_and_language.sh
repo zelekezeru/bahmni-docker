@@ -8,7 +8,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 STD="$HERE/../../bahmni-standard"
-CONFIG=/opt/shone-bahmni/bahmni_config
+CONFIG=${SHONE_CONFIG:-/opt/shone-bahmni/bahmni_config}
 LOG="$HERE/apply-$(date +%Y%m%d-%H%M).log"
 log(){ echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
 [ -d "$CONFIG/openmrs" ] || { echo "No bahmni_config at $CONFIG. Run 02_restore_on_new_bahmni.sh first."; exit 1; }
@@ -56,7 +56,7 @@ print(f"{len(rows)} hospital-specific labels need Amharic text: see {out}")
 PY
 
 log "Turning on the languages on the login page"
-cd "$STD"; source .env
+cd "$STD"; set -a; source .env; [ -n "${SHONE_OVERRIDES:-}" ] && source "$SHONE_OVERRIDES"; set +a
 LOCALES=$(cat "$HERE/allowed_locales.txt")
 docker compose exec -T openmrsdb mysql -u root --password="$MYSQL_ROOT_PASSWORD" "$OPENMRS_DB_NAME" -e "
  INSERT INTO global_property (property, property_value, uuid) VALUES ('locale.allowed.list', '${LOCALES}', UUID())

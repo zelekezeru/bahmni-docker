@@ -16,6 +16,9 @@ log(){ echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
 command -v docker >/dev/null || { echo "Docker is not installed. See shone/README.md step 2."; exit 1; }
 docker compose version >/dev/null || { echo "Docker Compose v2 is not installed."; exit 1; }
 
+# Compose refuses to run at all while this file is missing (install_portal.sh fills it later)
+mkdir -p /opt/shone-bahmni/secrets; chmod 700 /opt/shone-bahmni/secrets; touch /opt/shone-bahmni/secrets/shone-portal.env
+
 log "Checking backup integrity"
 ( cd "$BACKUP" && sha256sum -c --quiet checksums.sha256 ) && log "OK  checksums match" || { log "ERROR backup files do not match their checksums"; exit 1; }
 

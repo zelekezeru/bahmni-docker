@@ -42,6 +42,12 @@ services:
 
   bahmni-config:
     image: 'bahmni/standard-config:${CONFIG_IMAGE_TAG:?}'
+    # Shone: the stock image copies its own files over the folder on EVERY start, which would
+    # overwrite the hospital's forms, settings and translations. Fill it only when it is empty.
+    command:
+      - sh
+      - -c
+      - 'if [ -d /usr/local/bahmni_config/openmrs/apps/registration ]; then echo "Keeping the existing configuration"; else cp -r /etc/bahmni_config /usr/local/; fi; touch /usr/local/bahmni_config/.seeded; exec sleep infinity'
     volumes:
       - '${CONFIG_VOLUME:?}:/usr/local/bahmni_config'
     logging: *log-config
@@ -387,7 +393,7 @@ services:
       - "../shone/roles-and-access:/setup"
       - "../shone/finance:/finance"
       - "../shone/product:/product:ro"
-      - "/opt/shone-bahmni/secrets:/secrets"
+      - "${SHONE_SECRETS_DIR:-/opt/shone-bahmni/secrets}:/secrets"
       - '${SHONE_DEVICE_DIR:-/opt/shone-bahmni/devices}:/devices:ro'
       - "shone-portal-data:/data"
     depends_on:
