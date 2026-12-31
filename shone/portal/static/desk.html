@@ -74,7 +74,14 @@
     <div class="row"><label data-t="sendTo"></label><select class="station" id="dest"></select>
       <label><input type="checkbox" id="urgent"> <span data-t="urgent"></span></label>
       <label><input type="checkbox" id="auto" checked> <span data-t="autoprint"></span></label>
-      <select id="paper" aria-label="Paper width"><option value="80">80 mm</option><option value="58">58 mm</option></select></div>
+      </div>
+    <div class="row"><label data-t="language" for="lang"></label><select id="lang"></select>
+      <label data-t="paper" for="paper"></label><select id="paper">
+        <option value="auto" data-t="paperAuto"></option><option value="58">58 mm</option><option value="60">60 mm</option><option value="65">65 mm</option>
+        <option value="72">72 mm</option><option value="80">80 mm</option><option value="a6">A6</option><option value="a5">A5</option><option value="a4">A4</option>
+        <option value="custom" data-t="custom"></option></select>
+      <input type="number" id="width" min="40" max="220" style="width:110px" hidden>
+      <button type="button" id="keep" data-t="keep" hidden></button></div>
     <div id="found"></div>
   </section>
   <section id="queue" hidden>
@@ -108,28 +115,16 @@
 <iframe id="printer" title="slip" style="position:fixed;width:1px;height:1px;border:0;left:-9px"></iframe>
 <script>
 (function () {
-  var API = "api/", lang = "en";
-  try { if (/am/.test(localStorage.getItem("NG_TRANSLATE_LANG_KEY") || "")) { lang = "am"; } } catch (e) { }
-  var T = {
-    en: { title: "Front desk", patient: "Patient", queue: "Queue", board: "Waiting screen", report: "Monthly report", back: "Back",
-      find: "Find", scan: "Scan card", search: "Name or card number, or scan the card", sendTo: "Send to", urgent: "Urgent",
-      card: "Print card", add: "Add to queue", none: "No patient found.", next: "Call next", call: "Call", done: "Done", cancel: "Remove",
-      empty: "Nobody is waiting here.", full: "Full screen", nothing: "No tickets yet today.", added: "Ticket number", show: "Show",
-      csv: "Download spreadsheet", times:"Times and delays", lateNow:"Taking longer than it should, now", noLate:"Nothing is late.", waiting:"waiting", serving:"being served", expected:"expected", min:"min", whole:"in hospital", why:"Why?", from:"From", to:"To", goals:"Target times (minutes)", waitT:"Waiting", serveT:"Service", save:"Save", saved:"Saved.", sendNext:"Send to…", discharge:"Discharge", about:"about", general:"General", departments:"Departments", cases:"Cases", patientsT:"Patients", visitsN:"Visits", avg:"Average", med:"Middle", longest:"Longest", over:"Over target", slowest:"Takes longest", dep:"Department", n:"Patients", aw:"Avg wait", as:"Avg service", at:"Avg total", target:"Target", latep:"Late %", mostly:"Time goes on", reasons:"Reasons given", cse:"Case", usual:"Longer than usual", open:"not finished", lateTag:"late", arrivedT:"Arrived", inDep:"In department", noSteps:"Did not pass through the queue.", autoprint: "Print slip", slip: "Print slip", up: "Move up", down: "Move down", et: "Ethiopian calendar", gc: "European calendar", visits: "Visits", diagnoses: "Diagnoses", total: "Total",
-      nodata: "Nothing recorded in this month.", note: "A working tally from the records. Check it against the Ministry's current form before sending.",
-      signin: "Sign in to the hospital system first, then open this page again." },
-    am: { title: "መቀበያ", patient: "ታካሚ", queue: "ወረፋ", board: "የመጠበቂያ ማሳያ", report: "ወርሃዊ ሪፖርት", back: "ተመለስ",
-      find: "ፈልግ", scan: "ካርድ ቃኝ", search: "ስም ወይም የካርድ ቁጥር", sendTo: "ወደ", urgent: "አስቸኳይ",
-      card: "ካርድ አትም", add: "ወረፋ አስይዝ", none: "ታካሚ አልተገኘም።", next: "ቀጣይ ጥራ", call: "ጥራ", done: "ተጠናቋል", cancel: "አስወግድ",
-      empty: "እዚህ የሚጠብቅ የለም።", full: "ሙሉ ማሳያ", nothing: "ዛሬ ወረፋ የለም።", added: "የወረፋ ቁጥር", show: "አሳይ",
-      csv: "ሰንጠረዥ አውርድ", times:"ጊዜ እና መዘግየት", lateNow:"አሁን ከሚገባው በላይ እየቆዩ ያሉ", noLate:"የዘገየ የለም።", waiting:"በመጠበቅ ላይ", serving:"በአገልግሎት ላይ", expected:"የሚጠበቀው", min:"ደቂቃ", whole:"በሆስፒታሉ", why:"ምክንያት?", from:"ከ", to:"እስከ", goals:"የዒላማ ጊዜ (ደቂቃ)", waitT:"መጠበቅ", serveT:"አገልግሎት", save:"አስቀምጥ", saved:"ተቀምጧል።", sendNext:"ወደ … ላክ", discharge:"አሰናብት", about:"በግምት", general:"አጠቃላይ", departments:"ክፍሎች", cases:"ሕመሞች", patientsT:"ታካሚዎች", visitsN:"ጉብኝቶች", avg:"አማካይ", med:"መካከለኛ", longest:"ረጅሙ", over:"ከዒላማ በላይ", slowest:"ረጅም ጊዜ የሚወስደው", dep:"ክፍል", n:"ታካሚዎች", aw:"አማካይ ጥበቃ", as:"አማካይ አገልግሎት", at:"አማካይ ድምር", target:"ዒላማ", latep:"የዘገየ %", mostly:"ጊዜ የሚጠፋው", reasons:"የተሰጡ ምክንያቶች", cse:"ሕመም", usual:"ከተለመደው በላይ", open:"አልተጠናቀቀም", lateTag:"ዘግይቷል", arrivedT:"የደረሱበት", inDep:"በክፍሉ", noSteps:"በወረፋ አላለፉም።", autoprint: "ትኬት አትም", slip: "ትኬት አትም", up: "ወደ ላይ", down: "ወደ ታች", et: "የኢትዮጵያ ዘመን አቆጣጠር", gc: "የአውሮፓ ዘመን አቆጣጠር", visits: "ጉብኝቶች", diagnoses: "ምርመራ ውጤቶች", total: "ድምር",
-      nodata: "በዚህ ወር የተመዘገበ የለም።", note: "ከመዝገቡ የተቆጠረ ማጠቃለያ ነው። ከመላክዎ በፊት ከሚኒስቴሩ ቅጽ ጋር ያመሳክሩ።",
-      signin: "መጀመሪያ ወደ ሆስፒታሉ ሲስተም ይግቡ።" } };
+  var API = "api/", lang = "", words = { signin: "Sign in to the hospital system first, then open this page again." };
+  function store(k, v) { try { if (v === undefined) { return localStorage.getItem(k) || ""; } localStorage.setItem(k, v); } catch (e) { return ""; } }
+  lang = store("shoneDeskLang");
   var ET = ["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
+  var ET_LATIN = ["Meskerem","Tikimt","Hidar","Tahsas","Tir","Yekatit","Megabit","Miyazya","Ginbot","Sene","Hamle","Nehase","Pagume"];
   var GC = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var tab = "patient", info = null, timer = null;
   function $(id) { return document.getElementById(id); }
-  function t(k) { return T[lang][k] || k; }
+  function t(k) { return words[k] || k; }
+  function place(s) { return words["st_" + s.toLowerCase().replace(/ /g, "_")] || s; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function say(text, bad) { $("msg").textContent = text || ""; $("msg").className = bad ? "bad" : ""; }
   function call(url, body) {
@@ -140,7 +135,8 @@
   }
   function fail(e) { say(e.message, true); }
 
-  function printSlip(number) { $("printer").src = API + "queue/slip/" + number + "?width=" + $("paper").value + "&at=" + Date.now(); }
+  function choice() { return "lang=" + encodeURIComponent($("lang").value) + "&paper=" + $("paper").value + "&width=" + encodeURIComponent($("width").value); }
+  function printSlip(number) { $("printer").src = API + "queue/slip/" + number + "?" + choice() + "&at=" + Date.now(); }
   function search() {
     var q = $("q").value.trim();
     if (q.length < 2) { return; }
@@ -153,10 +149,10 @@
         var row = document.createElement("div");
         row.className = "item";
         row.innerHTML = "<div class='who'><b>" + esc(p.person.display) + "</b><div class='muted'>" + esc(id) + " · " + esc(p.person.gender) + " · " + esc(p.person.age) + "</div></div>" +
-          "<a class='btn' target='_blank' rel='noopener' href='" + API + "desk/card/" + encodeURIComponent(p.uuid) + ".pdf'>" + esc(t("card")) + "</a><button type='button' class='go'>" + esc(t("add")) + "</button>";
+          "<a class='btn' target='_blank' rel='noopener' href='" + API + "desk/card/" + encodeURIComponent(p.uuid) + ".pdf?lang=" + encodeURIComponent($("lang").value) + "'>" + esc(t("card")) + "</a><button type='button' class='go'>" + esc(t("add")) + "</button>";
         row.querySelector("button").onclick = function () {
           call(API + "queue", { station: $("dest").value, patient_uuid: p.uuid, identifier: id, name: p.person.display, urgent: $("urgent").checked })
-            .then(function (r) { say(t("added") + " " + r.number + " · " + $("dest").value); $("urgent").checked = false; if ($("auto").checked) { printSlip(r.number); } }).catch(fail);
+            .then(function (r) { say(t("added") + " " + r.number + " · " + place($("dest").value)); $("urgent").checked = false; if ($("auto").checked) { printSlip(r.number); } }).catch(fail);
         };
         $("found").appendChild(row);
       });
@@ -181,7 +177,7 @@
         Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) { b.onclick = function () { var a = b.getAttribute("data-a"); if (a === "slip") { printSlip(k.number); } else { move(k.id, a); } }; });
         var send = document.createElement("select");
         send.setAttribute("aria-label", t("sendNext"));
-        send.innerHTML = "<option value=''>" + esc(t("sendNext")) + "</option>" + info.stations.filter(function (s) { return s !== k.station; }).map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
+        send.innerHTML = "<option value=''>" + esc(t("sendNext")) + "</option>" + info.stations.filter(function (s) { return s !== k.station; }).map(function (s) { return "<option value='" + esc(s) + "'>" + esc(place(s)) + "</option>"; }).join("");
         send.onchange = function () { call(API + "queue/" + k.id + "/send", { station: send.value }).then(function () { send.blur(); loadQueue(); }).catch(function (e) { send.blur(); fail(e); }); };
         var out = document.createElement("button");
         out.type = "button"; out.textContent = t("discharge");
@@ -197,7 +193,7 @@
   function loadBoard() {
     call(API + "queue/board").then(function (d) {
       $("tiles").innerHTML = d.board.length ? d.board.map(function (s) {
-        return "<div class='tile'><b>" + esc(s.station) + "</b><div class='now'>" + (s.now.join(" ") || "–") + "</div><div class='muted'>" + s.next.join(" · ") + "</div></div>";
+        return "<div class='tile'><b>" + esc(place(s.station)) + "</b><div class='now'>" + (s.now.join(" ") || "–") + "</div><div class='muted'>" + s.next.join(" · ") + "</div></div>";
       }).join("") : "<p>" + esc(t("nothing")) + "</p>";
     }).catch(fail);
   }
@@ -224,7 +220,7 @@
       d.late.forEach(function (x) {
         var row = document.createElement("div");
         row.className = "item late";
-        row.innerHTML = "<span class='num'>" + x.number + "</span><div class='who'><b>" + esc(x.name) + "</b> · " + esc(x.station) + "<div class='warn'>" + esc(lateText(x)) + "</div></div>";
+        row.innerHTML = "<span class='num'>" + x.number + "</span><div class='who'><b>" + esc(x.name) + "</b> · " + esc(place(x.station)) + "<div class='warn'>" + esc(lateText(x)) + "</div></div>";
         row.appendChild(reasonBox(x));
         box.appendChild(row);
       });
@@ -244,14 +240,14 @@
         [["visitsN", g.visits], ["avg", g.average], ["med", g.median], ["longest", g.longest], ["over", g.over_target], ["slowest", g.slowest]].map(function (s) {
           return "<div>" + esc(t(s[0])) + "<b>" + esc(s[1] === null || s[1] === "" ? "–" : s[1]) + "</b></div>"; }).join("") + "</div>";
       html += "<h3>" + esc(t("departments")) + link("departments") + "</h3>" + grid(["dep", "n", "aw", "as", "at", "target", "latep", "mostly", "reasons"].map(t),
-        d.departments.map(function (x) { return [x.department, x.patients, x.avg_wait, x.avg_serve, x.avg_total, x.target, x.late_percent, x.mostly, x.reasons]; }));
+        d.departments.map(function (x) { return [place(x.department), x.patients, x.avg_wait, x.avg_serve, x.avg_total, x.target, x.late_percent, x.mostly, x.reasons]; }));
       html += "<h3>" + esc(t("cases")) + link("cases") + "</h3>" + grid(["cse", "visitsN", "avg", "med", "longest"].map(t),
         d.cases.map(function (c) { return [c["case"], c.visits, c.average, c.median, c.longest]; }));
       html += "<h3>" + esc(t("patientsT")) + link("patients") + "</h3>" + d.patients.slice(0, 200).map(function (v) {
         var flag = v.late ? t("over") : v.longer_than_usual ? t("usual") : "";
         return "<details class='item" + (flag ? " late" : "") + "'><summary><b>" + esc(v.name || v.identifier) + "</b> · " + esc(v.day) + " · " + (v.minutes === null ? esc(t("open")) : v.minutes + " " + esc(t("min"))) +
           (flag ? " <span class='warn'>" + esc(flag) + "</span>" : "") + "</summary><div class='muted'>" + esc(v.identifier) + " · " + esc(v["case"]) + "</div>" +
-          (v.steps.length ? grid(["dep", "arrivedT", "waitT", "serveT", "inDep", "why"].map(t), v.steps.map(function (s) { return [s.station + (s.late ? " (" + t("lateTag") + ")" : ""), s.arrived, s.wait, s.serve, s.total, s.reason]; })) : "<p class='muted'>" + esc(t("noSteps")) + "</p>") + "</details>";
+          (v.steps.length ? grid(["dep", "arrivedT", "waitT", "serveT", "inDep", "why"].map(t), v.steps.map(function (s) { return [place(s.station) + (s.late ? " (" + t("lateTag") + ")" : ""), s.arrived, s.wait, s.serve, s.total, s.reason]; })) : "<p class='muted'>" + esc(t("noSteps")) + "</p>") + "</details>";
       }).join("");
       $("tout").innerHTML = html;
     }).catch(function (e) { $("tout").innerHTML = ""; fail(e); });
@@ -279,8 +275,9 @@
   }
 
   function months() {
+    var am = $("lang").value === "am" || $("lang").value === "ti";
     var et = $("cal").value === "et";
-    $("month").innerHTML = (et ? ET : GC).map(function (m, i) { return "<option value='" + (i + 1) + "'>" + m + "</option>"; }).join("");
+    $("month").innerHTML = (et ? (am ? ET : ET_LATIN) : GC).map(function (m, i) { return "<option value='" + (i + 1) + "'>" + m + "</option>"; }).join("");
     var now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
     if (et) {  // Meskerem starts about 11 September
       var start = new Date(y, 8, 11); if (now < start) { start = new Date(y - 1, 8, 11); }
@@ -329,11 +326,24 @@
     }).catch(fail);
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (n) { n.textContent = t(n.getAttribute("data-t")); });
-  $("q").placeholder = t("search");
-  try { $("paper").value = localStorage.getItem("shonePaper") || "80"; $("auto").checked = localStorage.getItem("shoneAutoPrint") !== "0"; } catch (e) { }
-  $("paper").onchange = function () { try { localStorage.setItem("shonePaper", $("paper").value); } catch (e) { } };
-  $("auto").onchange = function () { try { localStorage.setItem("shoneAutoPrint", $("auto").checked ? "1" : "0"); } catch (e) { } };
+  function label() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (n) { n.textContent = t(n.getAttribute("data-t")); });
+    $("q").placeholder = t("search");
+    $("width").setAttribute("aria-label", t("width"));
+    document.documentElement.lang = $("lang").value || "en";
+  }
+  function paperChanged() { $("width").hidden = $("paper").value !== "custom"; store("shonePaper", $("paper").value); store("shoneWidth", $("width").value); }
+  $("paper").onchange = $("width").onchange = paperChanged;
+  $("auto").checked = store("shoneAutoPrint") !== "0";
+  $("auto").onchange = function () { store("shoneAutoPrint", $("auto").checked ? "1" : "0"); };
+  $("lang").onchange = function () { store("shoneDeskLang", $("lang").value); location.reload(); };
+  $("keep").onclick = function () {
+    call(API + "desk/defaults", { lang: $("lang").value, paper: $("paper").value, width: $("width").value }).then(function () {
+      // this computer now follows the hospital default too
+      ["shoneDeskLang", "shonePaper", "shoneWidth"].forEach(function (k) { store(k, ""); });
+      say(t("kept"));
+    }).catch(fail);
+  };
   $("find").onsubmit = function (e) { e.preventDefault(); search(); };
   $("tf").onsubmit = function (e) { e.preventDefault(); timesReport(); };
   $("rep").onsubmit = function (e) { e.preventDefault(); report(); };
@@ -348,20 +358,28 @@
   $("full").onclick = function () { $("tiles").requestFullscreen(); };
   if (window.BarcodeDetector && navigator.mediaDevices) { $("scan").hidden = false; $("scan").onclick = scan; }
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.onclick = function () { show(b.getAttribute("data-tab")); }; });
-  call(API + "desk/info").then(function (d) {
+  call(API + "desk/info?lang=" + encodeURIComponent(lang)).then(function (d) {
     info = d;
     call(API + "times/settings").then(function (s) { reasons = s.reasons; }).catch(fail);
+    words = d.words;
+    $("lang").innerHTML = d.languages.map(function (x) { return "<option value='" + esc(x.code) + "'>" + esc(x.name) + "</option>"; }).join("");
+    $("lang").value = d.lang;
+    $("paper").value = store("shonePaper") || d.paper;
+    $("width").value = store("shoneWidth") || d.width;
+    $("width").hidden = $("paper").value !== "custom";
+    $("keep").hidden = !d.admin;
+    label();
     $("title").textContent = d.name + " · " + t("title");
     document.title = $("title").textContent;
     Array.prototype.forEach.call(document.querySelectorAll(".station"), function (s) {
-      s.innerHTML = d.stations.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+      s.innerHTML = d.stations.map(function (n) { return "<option value='" + esc(n) + "'>" + esc(place(n)) + "</option>"; }).join("");
     });
     try { var kept = localStorage.getItem("shoneStation"); if (kept) { $("mine").value = kept; } } catch (e) { }
     document.querySelector("[data-tab=report]").hidden = !d.reports;
     $("cal").value = d.calendar === "gc" ? "gc" : "et"; months();
     var want = location.hash.slice(1);
     show(["queue", "board", "times"].indexOf(want) >= 0 || (want === "report" && d.reports) ? want : "patient");
-  }).catch(function (e) { $("title").textContent = t("title"); fail(e); });
+  }).catch(function (e) { $("title").textContent = "Front desk"; fail(e); });
 })();
 </script>
 </body>

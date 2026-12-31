@@ -9,7 +9,10 @@ import datetime as dt
 import io
 import time
 
+import re
+
 import reports
+from deskwords import words
 from pdftext import register
 
 STATIONS = ["Card office", "Triage", "OPD 1", "OPD 2", "OPD 3", "Emergency", "Laboratory",
@@ -136,27 +139,61 @@ def slip(conn, number):
     return {**dict(row), "ahead": ids.index(row["id"]) if row["id"] in ids else 0}
 
 
-def slip_html(t, facility, width):
-    """A page sized for a thermal roll; the browser prints it through the printer's own driver."""
+SHEETS = {"a6": "105mm 148mm", "a5": "A5 portrait", "a4": "A4 portrait"}
+SHEET_WIDTH = {"a6": 105, "a5": 148, "a4": 210}
+
+
+def paper_size(paper, width=None):
+    """('roll', mm) | ('sheet', name) | ('auto', None). Anything unknown leaves it to the printer."""
+    paper = str(paper or "").lower()
+    if paper in SHEETS:
+        return "sheet", paper
+    number = width if paper == "custom" else paper
+    try:
+        mm = int(number)
+    except (TypeError, ValueError):
+        return "auto", None
+    return ("roll", mm) if 40 <= mm <= 220 else ("auto", None)
+
+
+def station_key(station):
+    return "st_" + station.lower().replace(" ", "_")
+
+
+def slip_html(t, facility, lang, w, paper="80", width=None):
+    """The queue ticket in one language, laid out for a roll, a sheet, or whatever the printer holds."""
     from html import escape
-    e = lambda v: escape(str(v or ""))
+    e = lambda v: escape(str(v if v is not None else ""))
     when = dt.datetime.fromtimestamp(t["created_at"], dt.timezone.utc) + dt.timedelta(hours=3)
-    width = 58 if width == 58 else 80
-    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ticket {e(t['number'])}</title>
-<style>@page{{size:{width}mm auto;margin:0}}body{{width:{width - 8}mm;margin:0 auto;padding:3mm 0 8mm;color:#000;background:#fff;
-font:12px/1.4 Arial,"Noto Sans Ethiopic",sans-serif;text-align:center}}h1{{font-size:14px;margin:0}}.n{{font-size:54px;font-weight:700;line-height:1.1}}
-.s{{font-size:18px;font-weight:700}}hr{{border:0;border-top:1px dashed #000}}.u{{border:2px solid #000;font-weight:700}}</style></head><body>
-<h1>{e(facility.get('name'))}</h1><div>{e(facility.get('name_am'))}</div><hr>
-<div>Queue number / የወረፋ ቁጥር</div><div class="n">{e(t['number'])}</div><div class="s">{e(t['station'])}</div>
-{'<div class="u">URGENT / አስቸኳይ</div>' if t['urgent'] else ''}<hr>
-<div><b>{e(t['name'])}</b></div><div>{e(t['identifier'])}</div>
-<div>Waiting before you / ከእርስዎ በፊት: <b>{e(t['ahead'])}</b></div>
-<div>{when.strftime('%d/%m/%Y %H:%M')}</div><hr><div>Please wait until your number is called.<br>ቁጥርዎ እስኪጠራ ይጠብቁ።</div>
-<script>onload=function(){{print()}}</script></body></html>"""
+    kind, size = paper_size(paper, width)
+    mm = size if kind == "roll" else SHEET_WIDTH[size] if kind == "sheet" else 80
+    base = round(min(max(mm / 25, 2.5), 5.5), 2)  # letter size follows the paper
+    if kind == "roll":
+        page, body = "@page{margin:0}", f"width:{mm - 8}mm;margin:0 auto;padding:3mm 0 6mm"
+    elif kind == "sheet":
+        page = f"@page{{size:{SHEETS[size]};margin:8mm}}"
+        body = "width:100%;margin:0;padding:0"
+    else:
+        page, body = "@page{margin:3mm}", "max-width:100mm;margin:0 auto;padding:0"
+    name = facility.get("name_am") if lang in ("am", "ti") and facility.get("name_am") else facility.get("name")
+    station = w.get(station_key(t["station"]), t["station"])
+    # a roll has no fixed length: tell the printer how long this ticket is
+    fit = ("var h=Math.ceil(document.body.getBoundingClientRect().height*25.4/96)+4,s=document.createElement('style');"
+           f"s.textContent='@page{{size:{mm}mm '+Math.max(h,{mm}+1)+'mm;margin:0}}';document.head.appendChild(s);"
+           ) if kind == "roll" else ""
+    urgent = f'<div class="u">{e(w["urgent"])}</div>' if t["urgent"] else ""
+    return f"""<!DOCTYPE html><html lang="{e(lang)}"><head><meta charset="utf-8"><title>{e(t['number'])}</title>
+<style>{page}html,body{{background:#fff;color:#000}}body{{{body};text-align:center;overflow-wrap:break-word;
+font:{base}mm/1.4 Arial,"Noto Sans Ethiopic",sans-serif}}h1{{font-size:1.2em;margin:0}}.n{{font-size:4.5em;font-weight:700;line-height:1.1}}
+.s{{font-size:1.5em;font-weight:700}}hr{{border:0;border-top:1px dashed #000}}.u{{border:2px solid #000;font-weight:700}}</style></head><body>
+<h1>{e(name)}</h1><hr><div>{e(w['queueNumber'])}</div><div class="n">{e(t['number'])}</div><div class="s">{e(station)}</div>
+{urgent}<hr><div><b>{e(t['name'])}</b></div><div>{e(t['identifier'])}</div>
+<div>{e(w['before'])}: <b>{e(t['ahead'])}</b></div><div>{when.strftime('%d/%m/%Y %H:%M')}</div><hr><div>{e(w['wait'])}</div>
+<script>onload=function(){{{fit}print()}}</script></body></html>"""
 
 
 # ------------------------------------------------------------ patient card
-def card_pdf(patient, facility):
+def card_pdf(patient, facility, w_=None):
     from reportlab.graphics import renderPDF
     from reportlab.graphics.barcode.qr import QrCodeWidget
     from reportlab.graphics.shapes import Drawing
@@ -168,14 +205,19 @@ def card_pdf(patient, facility):
     w, h = 85.6 * mm, 54 * mm
     c = canvas.Canvas(out, pagesize=(w, h))
 
+    w_ = w_ or words("en")
+
     def line(text, x, y, size, width, bold=False):
-        text = str(text or "")
-        ethiopic = any("\u1200" <= ch <= "\u139f" for ch in text)
-        font = ("Ethiopic-Bold" if bold else "Ethiopic") if ethiopic else ("Helvetica-Bold" if bold else "Helvetica")
-        while size > 5 and stringWidth(text, font, size) > width:
+        # Latin and Ethiopic letters sit in different fonts, so draw run by run
+        fonts = ("Helvetica-Bold", "Ethiopic-Bold") if bold else ("Helvetica", "Ethiopic")
+        runs = [(r, fonts[1 if "\u1200" <= r[0] <= "\u139f" else 0])
+                for r in re.findall(r"[\u1200-\u139f]+(?:\s+[\u1200-\u139f]+)*|[^\u1200-\u139f]+", str(text or ""))]
+        while size > 5 and sum(stringWidth(r, f, size) for r, f in runs) > width:
             size -= 0.5
-        c.setFont(font, size)
-        c.drawString(x, y, text)
+        for r, f in runs:
+            c.setFont(f, size)
+            c.drawString(x, y, r)
+            x += stringWidth(r, f, size)
 
     c.setFillColorRGB(0.11, 0.14, 0.25)
     c.rect(0, h - 14 * mm, w, 14 * mm, fill=1, stroke=0)
@@ -186,9 +228,9 @@ def card_pdf(patient, facility):
     text_w = w - 36 * mm
     line(patient["name"], 4 * mm, h - 23 * mm, 11, text_w, True)
     line(patient["identifier"], 4 * mm, h - 31 * mm, 14, text_w, True)
-    line(f"Sex: {patient.get('gender') or '-'}    Born: {(patient.get('birthdate') or '-')[:4]}",
+    line(f"{w_['sex']}: {patient.get('gender') or '-'}    {w_['born']}: {(patient.get('birthdate') or '-')[:4]}",
          4 * mm, h - 38 * mm, 8, text_w)
-    line("Bring this card every visit.", 4 * mm, 4 * mm, 7, text_w)
+    line(w_["bring"], 4 * mm, 4 * mm, 7, text_w)
     side = 30 * mm
     qr = QrCodeWidget(patient["identifier"])
     x0, y0, x1, y1 = qr.getBounds()

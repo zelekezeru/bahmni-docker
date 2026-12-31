@@ -418,7 +418,7 @@
    ],
    "privileges": [],
    "does": {
-    "en": "Staff records are kept outside Bahmni; can use the training hub and own profile.",
+    "en": "Staff records are kept outside this system; can use the training hub and own profile.",
     "am": "የሠራተኛ መረጃ ከBahmni ውጭ ይያዛል፤ የሥልጠና ማዕከሉንና የራሱን መገለጫ ይጠቀማል።"
    }
   },

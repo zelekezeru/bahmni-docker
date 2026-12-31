@@ -337,6 +337,12 @@ def build(apps_out=None, write_words=True):
     en, am = {}, {}
     for k, (e, a) in UI.items():
         en[f"UI_{k}"], am[f"UI_{k}"] = e, a
+    import importlib.util  # the front desk, queue slip and patient card words
+    spec = importlib.util.spec_from_file_location("deskwords", os.path.join(HERE, "..", "portal", "deskwords.py"))
+    desk = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(desk)
+    for k, (e, a) in desk.WORDS.items():
+        en[f"UI_DESK_{k}"], am[f"UI_DESK_{k}"] = e, a
     screens = []
     for s in S:
         key = s["id"].upper().replace("-", "_")

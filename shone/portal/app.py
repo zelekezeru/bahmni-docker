@@ -783,13 +783,52 @@ def desk_page():
     return send_from_directory(app.static_folder, "desk.html")
 
 
+def desk_languages():
+    rows = db().execute("SELECT code,name,native_name FROM languages WHERE enabled=1 ORDER BY code<>'am', name").fetchall()
+    return [{"code": "en", "name": "English"}] + [{"code": r["code"], "name": r["native_name"] or r["name"]}
+                                                  for r in rows if r["code"] != "en"]
+
+
+def desk_choice():
+    """The language and paper asked for, else the hospital's default."""
+    f = _facility.load()
+    codes = {x["code"] for x in desk_languages()}
+    lang = next((x for x in (request.args.get("lang"), f.get("slip_language"), f.get("default_language"))
+                 if x in codes), "en")
+    return (lang, request.args.get("paper") or f.get("slip_paper") or "80",
+            request.args.get("width") or f.get("slip_width") or "80")
+
+
+def desk_words(lang):
+    return _desk.words(lang, read_json(custom_path("shone-guide", lang)))
+
+
 @app.get("/api/desk/info")
 @desk_staff
 def desk_info():
     f = _facility.load()
-    return jsonify(stations=_desk.STATIONS, name=_facility.system_name(), name_am=f.get("name_am", ""),
-                   calendar=f.get("calendar") or "et",
+    lang, paper, width = desk_choice()
+    return jsonify(stations=_desk.STATIONS, name=_facility.system_name(), calendar=f.get("calendar") or "et",
+                   languages=desk_languages(), lang=lang, paper=paper, width=width, words=desk_words(lang),
+                   admin=is_admin(g.user),
                    reports=is_admin(g.user) or "Shone Staff Reports" in g.user["privilege_names"])
+
+
+@app.post("/api/desk/defaults")
+@same_origin
+@desk_staff
+def desk_defaults():
+    if not is_admin(g.user):
+        return jsonify(error="Only the administrator can change the hospital default."), 403
+    b = request.get_json(force=True) or {}
+    lang, paper, width = str(b.get("lang")), str(b.get("paper")), str(b.get("width") or "")[:4]
+    known = paper == "auto" or _desk.paper_size(paper, width)[0] != "auto"
+    if lang not in {x["code"] for x in desk_languages()} or not known:
+        return jsonify(error="Choose a language and a paper size."), 400
+    _facility.set_desk_defaults(lang, paper, width, uname())
+    log(uname(), "facility-edit", key="slip", new=f"{lang} {paper} {width}")
+    db().commit()
+    return jsonify(ok=True)
 
 
 @app.get("/api/desk/card/<uuid>.pdf")
@@ -810,7 +849,8 @@ def desk_card(uuid):
     ident = next((i for i in ids if i.get("preferred")), ids[0])["identifier"]
     person = data.get("person") or {}
     pdf = _desk.card_pdf({"name": person.get("display", ""), "identifier": ident,
-                          "gender": person.get("gender"), "birthdate": person.get("birthdate")}, _facility.load())
+                          "gender": person.get("gender"), "birthdate": person.get("birthdate")}, _facility.load(),
+                         desk_words(desk_choice()[0]))
     log(uname(), "card-print", key=ident)
     db().commit()
     return Response(pdf, mimetype="application/pdf",
@@ -951,7 +991,8 @@ def queue_slip(number):
     ticket = _desk.slip(db(), number)
     if not ticket:
         return jsonify(error="No such ticket today."), 404
-    return Response(_desk.slip_html(ticket, _facility.load(), request.args.get("width", 80, type=int)),
+    lang, paper, width = desk_choice()
+    return Response(_desk.slip_html(ticket, _facility.load(), lang, desk_words(lang), paper, width),
                     mimetype="text/html")
 
 
@@ -1275,6 +1316,9 @@ def publish():
                         continue
                 else:
                     data = unflatten_like(template, values)  # every word, English where not yet translated
+                    if module == "shone-guide":  # leave untranslated desk words to the built-in ones
+                        for k in [k for k in data if k.startswith("UI_DESK_") and k not in values]:
+                            del data[k]
                 atomic_write(custom_path(module, code), data)
                 written += 1
         # Login screen language names

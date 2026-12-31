@@ -79,6 +79,14 @@ def save(values, user):
     return before, data
 
 
+def set_desk_defaults(language, paper, width, user):
+    """The language and paper the queue slip uses unless a computer chooses its own."""
+    data = dict(load())
+    data.update(slip_language=language, slip_paper=paper, slip_width=width,
+                updated_by=user, updated_at=time.strftime("%Y-%m-%d %H:%M"))
+    _write(data)
+
+
 def _write(data):
     os.makedirs(DIR, exist_ok=True)
     tmp = PATH + ".tmp"
