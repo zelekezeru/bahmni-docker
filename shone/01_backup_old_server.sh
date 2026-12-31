@@ -33,6 +33,10 @@ if mysql -u root --password="$MYSQL_PW" -e "use bahmni_reports" 2>/dev/null; the
 else log "SKIP bahmni_reports database (not present)"; fi
 
 # 3. Postgres databases, only those that exist on this server
+# If PostgreSQL is installed but stopped, its databases (lab, images, billing) would be missed without a word
+if [ -d /var/lib/pgsql ] && ! sudo -u postgres psql -lqt >/dev/null 2>&1; then
+  log "ERROR PostgreSQL is not answering, so lab data is NOT backed up. Start it (systemctl start postgresql) and run again."
+fi
 pgdump(){ # db file label
   if sudo -u postgres psql -lqt 2>/dev/null | cut -d'|' -f1 | grep -qw "$1"; then
     sudo -u postgres pg_dump "$1" > "$BACKUP/$2" && log "OK  $3 database"
@@ -61,9 +65,10 @@ mysql -u root --password="$MYSQL_PW" -N openmrs -e "
  UNION ALL SELECT 'orders', COUNT(*) FROM orders WHERE voided=0
  UNION ALL SELECT 'users', COUNT(*) FROM users WHERE retired=0;" > "$BACKUP/record_counts.txt" 2>>"$LOG"
 log "Record counts saved to record_counts.txt"
-( cd "$BACKUP" && find . -type f ! -name checksums.sha256 -exec sha256sum {} + > checksums.sha256 )
+( cd "$BACKUP" && find . -type f ! -name checksums.sha256 ! -name backup.log -exec sha256sum {} + > checksums.sha256 )
 log "Checksums saved to checksums.sha256"
 du -sh "$BACKUP" | tee -a "$LOG"
 
 tar -czf "$BACKUP.tar.gz" -C "$(dirname "$BACKUP")" "$(basename "$BACKUP")" && log "Archive: $BACKUP.tar.gz"
+if grep -q ' ERROR ' "$LOG"; then log "NOT COMPLETE: read the ERROR lines above before trusting this backup."; exit 1; fi
 log "Done. Copy $BACKUP.tar.gz to the external backup disk before going further."
