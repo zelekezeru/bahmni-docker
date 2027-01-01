@@ -49,7 +49,7 @@ fi
 [ -f "$CONFIG/openmrs/apps/facility/facility.json" ] || log "   No facility set up yet: run  sudo python3 shone/product/setup_facility.py  (name, plan, departments)"
 
 log "3/6 Build and start the portal (needs internet once, for Python packages)"
-docker compose build shone-portal 2>&1 | tail -5 | tee -a "$LOG"
+[ -n "${SHONE_OFFLINE:-}" ] || docker compose build shone-portal 2>&1 | tail -5 | tee -a "$LOG"
 docker compose up -d shone-portal proxy 2>&1 | tee -a "$LOG"
 
 log "4/6 Roles, departments, staff and patient fields (you will be asked for the OpenMRS admin password)"

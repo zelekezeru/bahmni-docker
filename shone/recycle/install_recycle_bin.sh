@@ -9,6 +9,6 @@ echo "* * * * * root /usr/bin/env bash $HERE/device_log.sh" > /etc/cron.d/shone-
 chmod 644 /etc/cron.d/shone-devices
 bash "$HERE/device_log.sh"
 cd "$HERE/../../bahmni-standard"
-docker compose build shone-portal
+[ -n "${SHONE_OFFLINE:-}" ] || docker compose build shone-portal
 docker compose up -d --force-recreate shone-portal proxy
 echo "Done. Recycle bin: EMR Portal > Recycle bin."

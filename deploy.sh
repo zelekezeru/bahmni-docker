@@ -111,7 +111,7 @@ if [ "$MODE" = server ] && [ ! -f /opt/shone-bahmni/.data-restored ]; then
 fi
 
 say "Downloading and starting Bahmni (the first time needs internet and several GB)"
-docker compose pull --ignore-buildable || echo "Could not download everything; using the images already here."
+[ -n "${SHONE_OFFLINE:-}" ] || docker compose pull --ignore-buildable || echo "Could not download everything; using the images already here."
 docker compose up -d bahmni-config
 for i in $(seq 1 60); do [ -f "$SHONE_CONFIG/.seeded" ] && break; sleep 2; done
 [ -d "$SHONE_CONFIG/openmrs" ] || die "The configuration folder $SHONE_CONFIG is still empty. See: docker compose logs bahmni-config"
