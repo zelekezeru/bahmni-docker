@@ -32,7 +32,21 @@ if [ "${1:-}" = "--force-translations" ]; then CPFLAG="-a"; log "Replacing all t
 log "Copying translations (Amharic, Afaan Oromo, Tigrinya, Somali, Afar, Sidaamu Afoo) and the language list"
 cp $CPFLAG "$HERE/bahmni_config_overlay/openmrs/i18n/." "$CONFIG/openmrs/i18n/"
 mkdir -p "$CONFIG/openmrs/apps/home"
-cp $CPFLAG "$HERE/bahmni_config_overlay/openmrs/apps/home/locale_languages.json" "$CONFIG/openmrs/apps/home/"
+# Bahmni ships its own language list (no Amharic), so add ours to it instead of skipping an existing file.
+python3 - "$HERE/bahmni_config_overlay/openmrs/apps/home/locale_languages.json" "$CONFIG/openmrs/apps/home/locale_languages.json" <<'PY' | tee -a "$LOG"
+import io, json, os, sys
+def load(p):
+    with io.open(p, encoding="utf-8-sig") as f:
+        return json.load(f)["locales"]
+ours = load(sys.argv[1])
+have = load(sys.argv[2]) if os.path.exists(sys.argv[2]) else []
+names = {x["code"]: x for x in ours}
+names.update({x["code"]: x for x in have if x["code"] not in names})
+order = [x["code"] for x in ours] + [x["code"] for x in have if x["code"] not in {o["code"] for o in ours}]
+with io.open(sys.argv[2], "w", encoding="utf-8") as f:
+    f.write(json.dumps({"locales": [names[c] for c in order]}, ensure_ascii=False, indent=2) + u"\n")
+print("Language list: " + ", ".join(order))
+PY
 
 # Shone's own screens (dashboards, forms, custom buttons) may have their own English labels.
 # List any of those that still have no Amharic text, so they can be translated too.
