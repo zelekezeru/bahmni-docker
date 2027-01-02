@@ -122,7 +122,8 @@ say "Shone look, languages and help"
 bash "$HERE/shone/ui-and-language/apply_ui_and_language.sh"
 if [ ! -f "$SHONE_CONFIG/openmrs/apps/facility/facility.json" ]; then
   say "Hospital name and departments"
-  CONFIG_DIR="$SHONE_CONFIG" python3 "$HERE/shone/product/setup_facility.py" --file "$HERE/shone/product/facility.example.json" --keep-profiles
+  CONFIG_DIR="$SHONE_CONFIG" python3 "$HERE/shone/product/setup_facility.py" --file "$HERE/shone/product/facility.example.json" --keep-profiles \
+    --departments "$HERE/shone/product/departments/shone-hospital.csv"
 fi
 wait_for_emr
 

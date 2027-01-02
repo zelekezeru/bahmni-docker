@@ -1,0 +1,35 @@
+location_name,amharic_name,section,roles_working_here
+ART Clinic,የART ክሊኒክ,A,Shone ART Nurse;Shone OPD Doctor
+CEO Office,የሥራ አስፈጻሚ ቢሮ,A,Shone Management
+Finance Admin Office,የፋይናንስ አስተዳደር ቢሮ,A,Shone Auditor;Shone Management
+ANC Clinic,የቅድመ ወሊድ ክትትል (ANC),A,Shone ANC Midwife
+Human Resources,የሰው ኃይል,A,Shone HR Officer
+Drug Store,የመድኃኒት መጋዘን,A,Shone Store Keeper
+Adult Emergency - Room 1,የአዋቂዎች ድንገተኛ - ክፍል 1,B,Shone Emergency Doctor;Shone Emergency Nurse
+Adult Emergency - Room 2,የአዋቂዎች ድንገተኛ - ክፍል 2,B,Shone Emergency Doctor;Shone Emergency Nurse
+Pediatric Emergency - Room 1,የሕፃናት ድንገተኛ - ክፍል 1,B,Shone Emergency Doctor;Shone Emergency Nurse
+Pediatric Emergency - Room 2,የሕፃናት ድንገተኛ - ክፍል 2,B,Shone Emergency Doctor;Shone Emergency Nurse
+Emergency Laboratory,የድንገተኛ ላቦራቶሪ,B,Shone Lab Technician;Shone Lab Head
+Biomedical Workshop,ባዮሜዲካል,B,Shone Super Admin
+OPD Laboratory,የOPD ላቦራቶሪ,B,Shone Lab Technician;Shone Lab Head
+Laboratory Head Office,የላቦራቶሪ ኃላፊ ቢሮ,B,Shone Lab Head
+Finance,ፋይናንስ,B,Shone Cashier;Shone Auditor
+Imaging (Radiology),ምስል (ራዲዮሎጂ),B,Shone Radiology Technician
+Liaison Office,የአገናኝ ቢሮ,B,Shone Records Officer
+Operating Room,የቀዶ ሕክምና ክፍል,C,Shone Surgeon;Shone Theatre Staff
+Operating Room Reception,የቀዶ ሕክምና መቀበያ,C,Shone Theatre Staff
+Delivery Room,የወሊድ ክፍል,C,Shone Midwife
+NICU,የጨቅላ ሕፃናት ጽኑ ክፍል (NICU),C,Shone NICU Nurse;Shone Ward Doctor
+Adult IPD,የአዋቂዎች ተኝቶ ሕክምና,C,Shone Ward Nurse;Shone Ward Doctor
+Pediatric IPD,የሕፃናት ተኝቶ ሕክምና,C,Shone Ward Nurse;Shone Ward Doctor
+ICU,ጽኑ ሕሙማን ክፍል (ICU),C,Shone ICU Nurse;Shone Ward Doctor
+Quality Office,የጥራት ቢሮ,C,Shone Quality Officer
+SC Room,SC ክፍል,C,Shone Ward Nurse;Shone Ward Doctor
+Medical-Surgical OPD,የውስጥ ደዌና ቀዶ ሕክምና OPD,D,Shone OPD Doctor;Shone OPD Nurse
+Ophthalmology Clinic,የዓይን ሕክምና,D,Shone OPD Doctor
+TB Inspection Room,የቲቢ ምርመራ ክፍል,D,Shone OPD Doctor;Shone Triage Nurse
+Dental Clinic,የጥርስ ሕክምና,D,Shone OPD Doctor
+Pediatric OPD,የሕፃናት OPD,D,Shone OPD Doctor;Shone OPD Nurse
+Registration and Record Room,ምዝገባና የካርድ ክፍል,D,Shone Registration Clerk;Shone Records Officer
+Central Triage,ማዕከላዊ ትሪያጅ,D,Shone Triage Nurse
+Central Pharmacy,ማዕከላዊ መድኃኒት ቤት,D,Shone Pharmacist
