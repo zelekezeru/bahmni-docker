@@ -15,6 +15,30 @@ from finance import Reader, _label
 SELLABLE = [("sale_ok", "=", True), ("categ_id.complete_name", "not ilike", "PoS")]
 PRICES_USER = os.environ.get("ODOO_PRICES_USER", "")
 PRICES_PASSWORD = os.environ.get("ODOO_PRICES_PASSWORD", "")
+# Groups whose items may be added here. Drugs and tests are added in Bahmni and reach billing by themselves.
+NEW_GROUPS = {"card": "Consultation and card", "consultation": "Consultation and card", "bed": "Inpatient and bed",
+              "procedure": "Procedures and surgery", "service": "Other services"}
+TEMPLATE_FILE = os.environ.get("PRICE_TEMPLATE", "/finance/prices.csv")
+COLUMNS = ["category", "item_name", "code", "price_etb", "exempted", "notes"]
+
+
+def _norm(name):
+    return " ".join((name or "").lower().split())
+
+
+def template_csv():
+    """The file to fill in and upload. Works before billing is set up."""
+    try:
+        with open(TEMPLATE_FILE, encoding="utf-8-sig") as f:
+            return "\ufeff" + f.read()
+    except OSError:
+        return "\ufeff" + ",".join(COLUMNS) + "\n"
+
+
+def prepare(conn):
+    conn.executescript(SCHEMA)
+    if "code" not in [c[1] for c in conn.execute("PRAGMA table_info(price_changes)")]:
+        conn.execute("ALTER TABLE price_changes ADD COLUMN code TEXT")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS price_changes(id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER, product_name TEXT,
@@ -51,7 +75,33 @@ def propose(conn, user, changes, batch=""):
     ids = [int(c["product_id"]) for c in changes if c.get("product_id")]
     current = {x["id"]: x for x in r.read("product.template", [("id", "in", ids)], ["name", "list_price", "categ_id"])} if ids else {}
     made, skipped = 0, []
+    known = None
     for c in changes:
+        if not c.get("product_id") and c.get("name"):
+            if known is None:
+                known = {_norm(x["name"]) for x in r.read("product.template", SELLABLE, ["name"])}
+            name = " ".join(str(c["name"]).split())[:200]
+            group = NEW_GROUPS.get(_norm(c.get("category")).rstrip("s"))
+            try:
+                price = round(float(c.get("new_price")), 2)
+            except (TypeError, ValueError):
+                skipped.append(f"{name}: price is not a number")
+                continue
+            if not group:
+                skipped.append(f"{name}: choose card, consultation, bed, procedure or service (add drugs and tests in Bahmni)")
+            elif not 0 <= price < float("inf"):
+                skipped.append(f"{name}: price must be 0 or more")
+            elif _norm(name) in known:
+                skipped.append(f"{name}: already on the price list")
+            elif any(_norm(x[0]) == _norm(name) for x in conn.execute(
+                    "SELECT product_name FROM price_changes WHERE status='pending' AND product_id=0")):
+                skipped.append(f"{name}: already waiting for approval")
+            else:
+                conn.execute("INSERT INTO price_changes(product_id,product_name,category,old_price,new_price,reason,proposed_by,proposed_at,batch,code) "
+                             "VALUES(0,?,?,NULL,?,?,?,?,?,?)", (name, group, price, (c.get("reason") or "").strip()[:300],
+                                                               user, time.time(), batch, (c.get("code") or "").strip()[:40]))
+                made += 1
+            continue
         pid = int(c.get("product_id") or 0)
         if pid not in current:
             skipped.append(f"unknown item {pid}")
@@ -94,9 +144,13 @@ def propose_from_csv(conn, user, raw, reason):
             continue
         if (row.get("exempted") or "").strip().lower() in ("yes", "y", "1", "true"):
             price = "0"
-        pid = by_code.get((row.get("code") or "").strip()) or by_name.get(" ".join(name.lower().split()))
+        pid = by_code.get((row.get("code") or "").strip()) or by_name.get(_norm(name))
+        group = _norm(row.get("category")).rstrip("s")
         if pid:
             changes.append({"product_id": pid, "new_price": price, "reason": reason or "CSV upload"})
+        elif group in NEW_GROUPS:
+            changes.append({"name": name, "category": group, "code": row.get("code"), "new_price": price,
+                            "reason": reason or "CSV upload"})
         else:
             not_found.append(name)
     out = propose(conn, user, changes, batch=f"csv-{int(time.time())}")
@@ -127,6 +181,18 @@ def decide(conn, user, ids, approve, note=""):
             done.append(cid)
             continue
         try:
+            if not row["product_id"]:
+                if writer.read("product.template", [("name", "=ilike", row["product_name"])], ["id"]):
+                    raise RuntimeError("an item with this name now exists; propose a price change instead")
+                found = writer.read("product.category", [("name", "=", row["category"])], ["id"], limit=1)
+                categ = found[0]["id"] if found else writer.call("product.category", "create", {"name": row["category"]})
+                writer.call("product.template", "create", {"name": row["product_name"], "default_code": row["code"] or False,
+                                                           "detailed_type": "service", "list_price": row["new_price"],
+                                                           "categ_id": categ, "sale_ok": True})
+                conn.execute("UPDATE price_changes SET status='applied', decided_by=?, decided_at=?, note=? WHERE id=?",
+                             (user, time.time(), note, cid))
+                done.append(cid)
+                continue
             now = writer.read("product.template", [("id", "=", row["product_id"])], ["list_price"])
             if now and abs((now[0]["list_price"] or 0) - (row["old_price"] or 0)) > 0.005:
                 note2 = f"price changed in Odoo since the proposal ({row['old_price']} -> {now[0]['list_price']})"

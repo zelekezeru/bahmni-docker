@@ -1630,7 +1630,7 @@ PRICE_APPROVE = "Shone Price Approver"
 
 def _price_db():
     import prices
-    db().executescript(prices.SCHEMA)
+    prices.prepare(db())
     return db()
 
 
@@ -1657,6 +1657,14 @@ def price_items():
     data["can_propose"] = PRICE_EDIT in p
     data["can_approve"] = PRICE_APPROVE in p
     return jsonify(data)
+
+
+@app.get("/api/prices/template")
+@price_access
+def price_template():
+    import prices
+    return Response(prices.template_csv(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=shone_price_template.csv"})
 
 
 @app.get("/api/prices/export")
